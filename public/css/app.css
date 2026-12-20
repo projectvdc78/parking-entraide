@@ -149,6 +149,8 @@ p {
 .map-wrap {
   position: relative;
   flex: 0 0 auto;
+  /* garde les couches de Leaflet (z-index jusqu'à 1000) sous les fenêtres de l'appli */
+  isolation: isolate;
 }
 .map {
   width: 100%;
@@ -1184,4 +1186,22 @@ p {
   color: var(--red, #b91c1c);
   font-weight: 600;
   margin: 4px 0;
+}
+
+/* ---------- connexion Google ---------- */
+.google-login {
+  margin: 8px 0;
+}
+.google-slot {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+.google-login.busy .google-slot {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.account-ok {
+  font-weight: 700;
+  color: var(--green);
 }

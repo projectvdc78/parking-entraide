@@ -19,18 +19,18 @@ export class RemoteBackend {
     this.onAuthLost = null;
   }
 
-  /** Le serveur répond-il ? -> { online, demo } (demo : un code d'accès démo est configuré). */
+  /** Le serveur répond-il ? -> { online, demo, google } (demo : code démo configuré ; google : ID client). */
   static async probe(apiBase, timeoutMs = 3000) {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       const res = await fetch(`${apiBase.replace(/\/$/, '')}/health`, { signal: ctrl.signal, cache: 'no-store' });
       clearTimeout(t);
-      if (!res.ok) return { online: false, demo: false };
+      if (!res.ok) return { online: false, demo: false, google: null };
       const j = await res.json();
-      return { online: !!(j && j.ok === true), demo: !!(j && j.demo) };
+      return { online: !!(j && j.ok === true), demo: !!(j && j.demo), google: (j && typeof j.google === 'string' && j.google) || null };
     } catch {
-      return { online: false, demo: false };
+      return { online: false, demo: false, google: null };
     }
   }
 
@@ -82,7 +82,7 @@ export class RemoteBackend {
     return Date.now() + this.offset;
   }
 
-  async request(path, body) {
+  async request(path, body, { logoutOn401 = true } = {}) {
     const headers = { 'Content-Type': 'application/json' };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     let res;
@@ -94,7 +94,7 @@ export class RemoteBackend {
     }
     this.setOnline(true);
     const json = await res.json().catch(() => ({}));
-    if (res.status === 401) {
+    if (res.status === 401 && logoutOn401) {
       this.logout();
       this.onAuthLost?.();
       throw Object.assign(new Error(json.error?.message || 'Session expirée'), { code: 'auth' });
@@ -117,6 +117,21 @@ export class RemoteBackend {
     this.emit(j.view);
     this.schedule();
     return j.view;
+  }
+
+  /**
+   * Connexion avec Google. Renvoie { needPseudo, suggestion } pour un nouveau compte sans pseudo,
+   * sinon enregistre la session sur ce téléphone et renvoie { view, linked }.
+   * link : rattacher Google au profil actuel de ce téléphone.
+   */
+  async loginGoogle(credential, { pseudo, link = false } = {}) {
+    const j = await this.request('/login', { credential, pseudo, link }, { logoutOn401: false });
+    if (j.needPseudo) return { needPseudo: true, suggestion: j.suggestion || '' };
+    this.token = j.token;
+    localStorage.setItem(TOKEN_KEY, j.token);
+    this.emit(j.view);
+    this.schedule();
+    return { view: j.view, linked: !!j.linked };
   }
 
   async call(action, payload = {}) {

@@ -49,6 +49,8 @@ le même code que la fonction Netlify (état enregistré dans `.data/dev-state.j
 - `npm run dev -- --memory` : état en mémoire, effacé à l'arrêt.
 - `DEMO_CODE=monCode npm run dev` : active l'accès démo avec ce code.
 - `npm run dev -- --static` : sans API (l'application affiche alors « service indisponible »).
+- Le bouton Google ne fonctionne en local que si `http://localhost:8888` est dans les origines
+  autorisées du client Google (voir plus bas) ; sinon, « Continuer sans compte Google ».
 
 **Tester à deux sur un seul ordinateur** : ouvrez une fenêtre normale et une fenêtre de navigation
 privée (chacune a son propre compte), puis utilisez la **position simulée** : « Me placer sur la
@@ -87,6 +89,35 @@ npx netlify-cli deploy --prod
 
 (Le glisser-déposer « Netlify Drop » ne gère pas les fonctions : l'application n'y fonctionnerait pas.)
 
+### Connexion avec Google
+
+À l'accueil, « Continuer avec Google » crée le profil ou le retrouve : pseudonyme, véhicules, points et
+historique suivent la personne sur tous ses téléphones. « Continuer sans compte Google » reste possible
+(profil lié au téléphone), et un tel profil peut être rattaché à Google plus tard depuis *Mon profil*.
+Les autres conducteurs ne voient toujours que le pseudonyme.
+
+L'ID client Google est dans `public/config.js` (`googleClientId`). Il est public, ce n'est pas un secret.
+Le serveur vérifie la signature du jeton envoyé par Google (avec les clés publiques de Google), qu'il est
+bien destiné à cet ID client et qu'il n'a pas expiré. Il ne garde que l'identifiant Google du compte :
+ni e-mail, ni nom, ni photo.
+
+Réglages dans <https://console.cloud.google.com>, *Google Auth Platform* :
+
+1. *Clients* → votre client « Application Web » → **Origines JavaScript autorisées** : ajoutez
+   `https://<votre-site>.netlify.app` (et votre propre domaine si vous en ajoutez un). Pour tester
+   en local : `http://localhost` et `http://localhost:8888`. Aucune URI de redirection n'est nécessaire.
+2. *Audience* → **Publier l'application** : tant qu'elle est « en test », seuls les comptes ajoutés
+   comme testeurs peuvent se connecter.
+3. *Branding* : nom de l'application et e-mail d'assistance. Google peut demander un lien vers une
+   politique de confidentialité.
+
+Les aperçus de déploiement de Netlify (`deploy-preview-…--<votre-site>.netlify.app`) ont une autre
+adresse : le bouton Google n'y fonctionne que si elle est ajoutée aux origines autorisées.
+
+Pour changer d'ID client sans toucher au code : variable Netlify `GOOGLE_CLIENT_ID` (elle remplace
+celle de `config.js`, pour le serveur comme pour le bouton). Pour retirer la connexion Google :
+`googleClientId: ''` dans `public/config.js`. La démo n'utilise jamais Google.
+
 ### GitHub
 
 GitHub garde le code et lance les tests automatiques à chaque envoi (workflow `.github/workflows/tests.yml`,
@@ -94,7 +125,8 @@ onglet *Actions*). L'application elle-même est hébergée sur Netlify : elle a 
 (comptes, annonces, réservations), ce que GitHub Pages ne sait pas faire.
 
 Le dépôt peut être public ou privé. S'il est public, tout le monde peut lire le code : c'est sans
-risque, aucun secret n'y est écrit (le code démo et les futures clés sont dans les variables Netlify).
+risque, aucun secret n'y est écrit (le code démo est dans les variables Netlify ; l'ID client Google
+n'est pas un secret).
 
 ---
 
@@ -156,11 +188,12 @@ public/                      site statique (aucune étape de build)
     geo.js, format.js
   js/backend/local.js        mode démo : moteur dans le navigateur (localStorage)
   js/backend/remote.js       mode en ligne : appels à l'API + actualisation
-  js/services/               GPS / position simulée, adresses, sons et notifications
+  js/services/               GPS / position simulée, adresses, sons et notifications, Google
   js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap)
   vendor/                    Preact/htm et Leaflet embarqués (aucun CDN)
 server/
-  handler.js                 API HTTP (inscription, actions), écriture concurrente sûre
+  handler.js                 API HTTP (inscription, connexion, actions), écriture concurrente sûre
+  google.js                  vérification des jetons Google (signature RS256, destinataire, date)
   stores.js                  stockage : Netlify Blobs, mémoire, fichier
   dev-server.mjs             serveur local
 netlify/functions/api.mjs    fonction Netlify → /api/*
@@ -169,9 +202,10 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 
 - **Un seul moteur** (`engine.js`) applique toutes les règles. En ligne, il tourne **sur le serveur**
   (qui fait autorité : un téléphone ne peut pas s'attribuer des points) ; en démo, dans le navigateur.
-- **API** : `POST /api/register` (pseudonyme → jeton), `POST /api/rpc` (`{ action, payload, position }`
-  → vue de l'utilisateur), `GET /api/health`. Le jeton est conservé par le téléphone ; le serveur n'en
-  garde qu'une empreinte SHA-256.
+- **API** : `POST /api/register` (pseudonyme → jeton), `POST /api/login` (jeton Google → jeton de
+  l'appli, nouveau compte, ou rattachement avec `link`), `POST /api/rpc` (`{ action, payload, position }`
+  → vue de l'utilisateur), `POST /api/demo` (code démo), `GET /api/health`. Chaque téléphone a son
+  propre jeton ; le serveur n'en garde qu'une empreinte SHA-256 (10 téléphones par compte au plus).
 - **Stockage** : l'état est un document JSON dans Netlify Blobs, écrit avec contrôle de version (ETag) :
   deux téléphones qui agissent en même temps ne s'écrasent pas. Les positions en direct sont stockées à
   part, **seulement pendant une réservation**, puis supprimées.
@@ -186,17 +220,21 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-44 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+47 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
-A à 2 min passe avant B à 5 min même avec 600 points).
+A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
+(signature falsifiée, mauvaise clé, jeton expiré, mauvais destinataire… sont refusés).
 
 ```bash
 npm run test:e2e
 ```
 
-Quatre scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
-accès démo réservé (invisible sans code, mauvais code refusé), et les deux rôles en mode démo.
+Cinq scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
+accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, et les
+comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant),
+avec un faux Google de test. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
+contient ce texte.
 Prérequis, une seule fois :
 
 ```bash
@@ -209,10 +247,11 @@ npm i -D playwright && npx playwright install chromium
 
 Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service réelle :
 
-- **Désactiver la position simulée** : `allowSimulatedPosition: false` dans `public/config.js`
-  (sinon un utilisateur pourrait tricher sur sa position).
-- **Comptes** : anonymes, liés au téléphone (jeton dans le navigateur). Effacer les données du
-  navigateur fait perdre le compte. Prévoir une connexion (e-mail, Apple/Google) pour la suite.
+- **Position simulée** : désactivée en ligne (`allowSimulatedPosition: false` dans `public/config.js`),
+  à laisser ainsi : sinon un utilisateur pourrait tricher sur sa position.
+- **Comptes** : avec Google, le profil suit la personne. Sans Google, il est lié au téléphone : effacer
+  les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail, ni de bouton
+  « supprimer mon compte ».
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
   Pendant une réservation, l'écran doit rester allumé. Une application native (ou Capacitor) sera
   nécessaire pour les notifications push et le suivi en arrière-plan.

@@ -7,6 +7,7 @@ import { createApi } from '../server/handler.js';
 import { memoryStore, netlifyBlobsStore } from '../server/stores.js';
 import { CENTER, CAPTUR, P208, metersForEta } from './helpers.js';
 import { destinationPoint } from '../public/js/core/geo.js';
+import { fakeGoogle, TEST_CLIENT_ID } from './google-fake.js';
 
 function client(api, base = 'https://app.test') {
   const call = async (path, body, token) => {
@@ -118,6 +119,78 @@ describe('API — stockage mémoire', () => {
     const { data } = await store.getState();
     assert.equal(Object.keys(data.users).length, 12);
     assert.equal(Object.keys(data.vehicles).length, 12);
+  });
+});
+
+describe('API — connexion Google', () => {
+  async function setup() {
+    const g = await fakeGoogle();
+    const api = createApi({ store: memoryStore(), google: { clientId: TEST_CLIENT_ID, getKey: g.getKey } });
+    return { g, c: client(api) };
+  }
+
+  test('nouveau compte : pseudo demandé, puis compte créé ; second téléphone : même compte', async () => {
+    const { g, c } = await setup();
+    assert.equal((await c.call('/api/health')).body.google, TEST_CLIENT_ID);
+    const first = await c.call('/api/login', { credential: await g.token() });
+    assert.equal(first.status, 200);
+    assert.deepEqual(first.body, { needPseudo: true, suggestion: 'Paul' });
+    const created = await c.call('/api/login', { credential: await g.token(), pseudo: 'Paulo' });
+    assert.equal(created.status, 200);
+    assert.equal(created.body.view.me.pseudo, 'Paulo');
+    assert.equal(created.body.view.me.account, 'google');
+    const s1 = JSON.stringify(created.body);
+    assert.ok(!s1.includes('1000000000001') && !s1.includes('paul@example.com'), 'ni identifiant Google ni e-mail renvoyés');
+    // le compte garde ses données d'un téléphone à l'autre
+    const tokenA = created.body.token;
+    assert.equal((await c.call('/api/rpc', { action: 'addVehicle', payload: CAPTUR }, tokenA)).status, 200);
+    const phoneB = await c.call('/api/login', { credential: await g.token() });
+    assert.equal(phoneB.status, 200);
+    assert.equal(phoneB.body.view.me.id, created.body.view.me.id);
+    assert.equal(phoneB.body.view.vehicles.length, 1);
+    assert.notEqual(phoneB.body.token, tokenA);
+    // les deux téléphones restent connectés
+    assert.equal((await c.call('/api/rpc', { action: 'sync' }, tokenA)).status, 200);
+    assert.equal((await c.call('/api/rpc', { action: 'sync' }, phoneB.body.token)).status, 200);
+  });
+
+  test('lier Google à un profil existant garde ses points et véhicules', async () => {
+    const { g, c } = await setup();
+    const reg = await c.call('/api/register', { pseudo: 'Léa' });
+    const token = reg.body.token;
+    await c.call('/api/rpc', { action: 'addVehicle', payload: P208 }, token);
+    assert.equal(reg.body.view.me.account, 'device');
+    const linked = await c.call('/api/login', { credential: await g.token({ sub: '2002' }), link: true }, token);
+    assert.equal(linked.status, 200);
+    assert.equal(linked.body.linked, true);
+    assert.equal(linked.body.view.me.id, reg.body.view.me.id);
+    assert.equal(linked.body.view.me.account, 'google');
+    // sur un autre téléphone, Google retrouve ce profil
+    const other = await c.call('/api/login', { credential: await g.token({ sub: '2002' }) });
+    assert.equal(other.body.view.me.pseudo, 'Léa');
+    assert.equal(other.body.view.vehicles.length, 1);
+    // un compte Google déjà utilisé ne peut pas être lié à un autre profil
+    const reg2 = await c.call('/api/register', { pseudo: 'Karim' });
+    const clash = await c.call('/api/login', { credential: await g.token({ sub: '2002' }), link: true }, reg2.body.token);
+    assert.equal(clash.status, 409);
+  });
+
+  test('jetons refusés : falsifié, expiré, autre application, autre émetteur, Google non configuré', async () => {
+    const { g, c } = await setup();
+    const good = await g.token();
+    const [h, p] = good.split('.');
+    const forged = `${h}.${p}.${good.split('.')[2].slice(0, -4)}AAAA`;
+    assert.equal((await c.call('/api/login', { credential: forged, pseudo: 'X1' })).status, 401);
+    const other = await fakeGoogle({ kid: 'test-key-1' }); // même kid, autre clé
+    assert.equal((await c.call('/api/login', { credential: await other.token(), pseudo: 'X2' })).status, 401);
+    assert.equal((await c.call('/api/login', { credential: await g.token({ exp: Math.floor(Date.now() / 1000) - 600 }), pseudo: 'X3' })).body.error.code, 'google_expired');
+    assert.equal((await c.call('/api/login', { credential: await g.token({ aud: 'autre-appli' }), pseudo: 'X4' })).status, 401);
+    assert.equal((await c.call('/api/login', { credential: await g.token({ iss: 'https://evil.example' }), pseudo: 'X5' })).status, 401);
+    assert.equal((await c.call('/api/login', { credential: await g.token({}, { header: { alg: 'none' } }), pseudo: 'X6' })).status, 401);
+    assert.equal((await c.call('/api/login', { credential: 'pas-un-jwt', pseudo: 'X7' })).status, 401);
+    const off = client(createApi({ store: memoryStore() }));
+    assert.equal((await off.call('/api/health')).body.google, null);
+    assert.equal((await off.call('/api/login', { credential: good, pseudo: 'X8' })).status, 401);
   });
 });
 

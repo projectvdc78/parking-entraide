@@ -10,19 +10,27 @@
 //   2. Accès démo : invisible sans code configuré, mauvais code refusé, bon code accepté.
 //   3. Démo : je libère ma place pour un conducteur virtuel.
 //   4. Démo : je cherche une place et un conducteur virtuel me la transmet.
+//   5. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil.
 //
-// Les tuiles de carte sont remplacées par une image vide (aucun accès réseau externe nécessaire).
+// Les tuiles de carte sont remplacées par une image vide, et Google par un faux Google de test
+// (jetons au même format, signés par une clé de test) : aucun accès réseau externe nécessaire.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fakeGoogle, TEST_CLIENT_ID } from '../google-fake.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
 const NODEMO_PORT = Number(process.env.E2E_NODEMO_PORT || 8892);
 const DEMO_CODE = 'code-e2e-2027';
 const HEADED = process.argv.includes('--headed');
+// --only=google : ne lance que les scénarios dont le nom contient ce texte.
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).toLowerCase();
 const SHOTS = process.env.E2E_SHOTS || null; // dossier où enregistrer des captures (facultatif)
 
 async function loadPlaywright() {
@@ -58,12 +66,26 @@ async function waitHttp(url, timeoutMs = 10000) {
   throw new Error(`Serveur injoignable : ${url}`);
 }
 
+// Faux script Google Identity Services : un bouton qui renvoie le jeton préparé par le test.
+const FAKE_GIS = `window.google = { accounts: { id: {
+  initialize(o) { window.__gis = o; },
+  renderButton(el) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Google (test)';
+    b.onclick = () => window.__gis.callback({ credential: window.__googleCredential });
+    el.appendChild(b);
+  },
+  disableAutoSelect() {},
+} } };`;
+
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
 const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
 
 async function phone(browser, base, name, { mode, pos, forceSim = true }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
+  await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
   if (forceSim) await ctx.route(/\/config\.js$/, async (r) => {
     const res = await r.fetch();
@@ -113,9 +135,26 @@ async function shot(page, label) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${page.label}-${label}.png` });
 }
 
-async function onboard(page, pseudo, vehicle) {
+async function onboard(page, pseudo, vehicle, { viaGoogle = null } = {}) {
+  if (viaGoogle) {
+    await googleClick(page, viaGoogle);
+    await until(page, 'pseudo demandé après Google', async () => /Choisissez votre pseudonyme/.test(await text(page)), 10);
+  } else {
+    const noGoogle = page.getByRole('button', { name: 'Continuer sans compte Google' });
+    await page.getByPlaceholder('ex. Paul').or(noGoogle).first().waitFor({ timeout: 10000 });
+    if (await noGoogle.isVisible()) await click(page, 'Continuer sans compte Google', 300);
+  }
   await page.getByPlaceholder('ex. Paul').fill(pseudo);
   await click(page, 'Créer mon profil', 600);
+  await finishVehicle(page, vehicle);
+}
+
+async function googleClick(page, credential) {
+  await page.evaluate((c) => (window.__googleCredential = c), credential);
+  await click(page, 'Google (test)', 600);
+}
+
+async function finishVehicle(page, vehicle) {
   await page.getByPlaceholder('ex. Renault Captur 2023 rouge').fill(vehicle);
   await click(page, 'Identifier mon véhicule');
   await page.locator('.list-item').first().click();
@@ -231,6 +270,43 @@ async function scenarioDemoAccess(browser) {
   return [plain, page];
 }
 
+async function scenarioGoogle(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const g = google;
+  // Téléphone A : nouveau compte Google -> pseudo proposé (prénom Google), modifiable
+  const a = await phone(browser, base, 'google-a', { mode: 'online' });
+  await button(a, 'Google (test)').waitFor({ timeout: 10000 });
+  await shot(a, 'accueil');
+  await googleClick(a, await g.token({ sub: 'G-100', given_name: 'Paul' }));
+  await until(a, 'pseudo demandé', async () => /Choisissez votre pseudonyme/.test(await text(a)), 10);
+  assert.equal(await a.getByPlaceholder('ex. Paul').inputValue(), 'Paul');
+  await a.getByPlaceholder('ex. Paul').fill('PaulG');
+  await click(a, 'Créer mon profil', 600);
+  await finishVehicle(a, 'Renault Captur 2023 rouge');
+  await a.locator('button.me').click();
+  await until(a, 'compte lié affiché', async () => /Lié à votre compte Google/.test(await text(a)), 5);
+  await shot(a, 'profil-google');
+
+  // Téléphone B : « Continuer avec Google » retrouve le même profil et son véhicule
+  const b = await phone(browser, base, 'google-b', { mode: 'online' });
+  await googleClick(b, await g.token({ sub: 'G-100', given_name: 'Paul' }));
+  await until(b, 'profil retrouvé', async () => /JE CHERCHE UNE PLACE/i.test(await text(b)), 10);
+  await b.locator('button.me').click();
+  await b.waitForTimeout(300);
+  assert.equal(await b.locator('.overlay input.input').first().inputValue(), 'PaulG');
+  assert.match(await text(b), /Renault Captur rouge/);
+
+  // Téléphone C : profil sans Google, puis rattaché à Google depuis « Mon profil »
+  const c = await phone(browser, base, 'google-c', { mode: 'online' });
+  await onboard(c, 'Inès', 'Fiat 500 2020 blanche');
+  await c.locator('button.me').click();
+  await until(c, 'invitation à lier Google', async () => /n'existe que sur ce téléphone/.test(await text(c)), 5);
+  await shot(c, 'profil-sans-google');
+  await googleClick(c, await g.token({ sub: 'G-200', given_name: 'Inès' }));
+  await until(c, 'compte lié', async () => /Lié à votre compte Google/.test(await text(c)), 10);
+  return [a, b, c];
+}
+
 async function scenarioDemoGive(browser) {
   const me = await demoPhone(browser, 'demo-donneur');
   await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
@@ -270,7 +346,12 @@ async function scenarioDemoSearch(browser) {
 // ---------------------------------------------------------------------------
 
 const { chromium } = await loadPlaywright();
-const servers = [startServer(ONLINE_PORT, ['--memory'], { DEMO_CODE }), startServer(NODEMO_PORT, ['--memory'])];
+const google = await fakeGoogle();
+const tmp = mkdtempSync(join(tmpdir(), 'pe-e2e-'));
+const jwksFile = join(tmp, 'jwks.json');
+writeFileSync(jwksFile, JSON.stringify(google.jwks));
+const googleEnv = { GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_TEST_JWKS_FILE: jwksFile };
+const servers = [startServer(ONLINE_PORT, ['--memory'], { DEMO_CODE, ...googleEnv }), startServer(NODEMO_PORT, ['--memory'], { GOOGLE_CLIENT_ID: '' })];
 let failed = 0;
 try {
   await waitHttp(`http://localhost:${ONLINE_PORT}/api/health`);
@@ -281,7 +362,8 @@ try {
     ['Accès démo réservé (code)', scenarioDemoAccess],
     ['Démo : je libère ma place', scenarioDemoGive],
     ['Démo : je cherche une place', scenarioDemoSearch],
-  ]) {
+    ['Comptes Google', scenarioGoogle],
+  ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {
       const pages = await fn(browser);
@@ -297,6 +379,7 @@ try {
   await browser.close();
 } finally {
   for (const s of servers) s.kill();
+  rmSync(tmp, { recursive: true, force: true });
 }
 console.log(failed ? `\n${failed} scénario(s) en échec` : '\nTous les scénarios E2E sont passés.');
 process.exit(failed ? 1 : 0);

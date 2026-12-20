@@ -11,6 +11,12 @@ export default {
   // Si le site est sur GitHub Pages et l'API sur Netlify : 'https://VOTRE-SITE.netlify.app/api'
   apiBase: '/api',
 
+  // Connexion « Continuer avec Google » : ID client OAuth (public, ce n'est pas un secret).
+  // Créé sur console.cloud.google.com > Google Auth Platform > Clients (type « Application Web »),
+  // avec l'adresse du site dans « Origines JavaScript autorisées ».
+  // Laisser '' pour ne proposer que les comptes liés au téléphone.
+  googleClientId: '242900296128-prmb34vfl99nvrnubes05qk0uq35i8e4.apps.googleusercontent.com',
+
   // Autoriser la « position simulée » (indispensable pour tester sans rouler).
   // À mettre à false pour une utilisation réelle : la triche serait sinon possible.
   allowSimulatedPosition: false,

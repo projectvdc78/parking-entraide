@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { networkInterfaces } from 'node:os';
 import { createApi } from './handler.js';
 import { fileStore, memoryStore } from './stores.js';
+import CONFIG from '../public/config.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const pub = join(root, 'public');
@@ -19,7 +20,17 @@ const args = process.argv.slice(2);
 const port = Number(process.env.PORT || 8888);
 const staticOnly = args.includes('--static');
 const store = args.includes('--memory') ? memoryStore() : fileStore(join(root, '.data', 'dev-state.json'));
-const api = staticOnly ? null : createApi({ store, demoCode: process.env.DEMO_CODE || '' });
+// Connexion Google : même ID client que le site. GOOGLE_TEST_JWKS_FILE (tests E2E uniquement) remplace
+// les clés publiques de Google par des clés de test.
+async function googleOptions() {
+  const clientId = process.env.GOOGLE_CLIENT_ID ?? CONFIG.googleClientId ?? '';
+  if (!clientId || !process.env.GOOGLE_TEST_JWKS_FILE) return { clientId };
+  const { keys } = JSON.parse(await readFile(process.env.GOOGLE_TEST_JWKS_FILE, 'utf8'));
+  const map = new Map();
+  for (const k of keys) map.set(k.kid, await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
+  return { clientId, getKey: async (kid) => map.get(kid) || null };
+}
+const api = staticOnly ? null : createApi({ store, demoCode: process.env.DEMO_CODE || '', google: await googleOptions() });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

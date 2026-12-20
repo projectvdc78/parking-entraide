@@ -14,13 +14,19 @@
 // Routes :
 //   GET  /api/health                         -> { ok: true, demo }  (demo : un code démo est configuré)
 //   POST /api/demo { code }                  -> { ok: true } si le code démo est bon, sinon 403
-//   POST /api/register { pseudo }            -> { token, view }
+//   POST /api/register { pseudo }            -> { token, view }   (compte lié à ce téléphone)
+//   POST /api/login { credential, pseudo?, link? } -> connexion Google :
+//        { token, view } si le compte existe (ou vient d'être créé avec pseudo),
+//        { needPseudo: true, suggestion } pour un nouveau compte sans pseudo,
+//        link: true (+ jeton actuel) lie Google au compte de ce téléphone.
 //   POST /api/rpc { action, payload, position } (Authorization: Bearer <token>) -> { view, result, error }
 
 import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError } from '../public/js/core/engine.js';
+import { verifyGoogleIdToken, googleKeys, GoogleAuthError } from './google.js';
 
 const MAX_BODY = 20000;
 const MAX_USERS = 20000;
+const MAX_DEVICES = 10; // nombre de téléphones connectés en même temps à un même compte
 
 const enc = new TextEncoder();
 async function sha256(s) {
@@ -54,8 +60,11 @@ export class HttpError extends Error {
  * @param {string} [o.allowOrigin]  origine autorisée (CORS), « * » par défaut
  * @param {string} [o.demoCode]  code d'accès au mode démo (variable DEMO_CODE) ; vide = démo désactivée
  * @param {number} [o.demoFailDelayMs]  pause après un mauvais code (freine les essais en série)
+ * @param {object} [o.google]  connexion Google : { clientId, getKey? } (getKey : clés publiques, pour les tests)
  */
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800 } = {}) {
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null } = {}) {
+  const googleClientId = google?.clientId || null;
+  const googleGetKey = googleClientId ? google.getKey || googleKeys() : null;
   const demoCodeHash = demoCode ? sha256(String(demoCode).trim()) : null;
   const cors = {
     'Access-Control-Allow-Origin': allowOrigin,
@@ -115,16 +124,80 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     }
   }
 
-  async function authenticate(state, request) {
+  async function authenticate(state, request, { optional = false } = {}) {
     const h = request.headers.get('authorization') || '';
     const m = /^Bearer\s+([A-Za-z0-9]+)\.([A-Za-z0-9_-]{16,})$/.exec(h);
-    if (!m) throw new HttpError(401, 'auth', 'Session absente ou invalide.');
+    if (!m) {
+      if (optional) return null;
+      throw new HttpError(401, 'auth', 'Session absente ou invalide.');
+    }
     const [, uid, secret] = m;
     const u = state.users[uid];
-    if (!u || u.bot || !safeEqual(u.secretHash || '', await sha256(secret))) {
+    const hash = await sha256(secret);
+    // un jeton par téléphone : celui de l'inscription (secretHash) et ceux des connexions Google
+    const known = u && !u.bot && [u.secretHash, ...(u.tokenHashes || [])].some((x) => safeEqual(x || '', hash));
+    if (!known) {
+      if (optional) return null;
       throw new HttpError(401, 'auth', 'Compte introuvable sur ce serveur. Créez un nouveau profil.');
     }
     return uid;
+  }
+
+  function addDevice(u, hash) {
+    u.tokenHashes = [...(u.tokenHashes || []), hash].slice(-MAX_DEVICES);
+  }
+
+  /** Connexion avec Google (le jeton d'identité est vérifié avant toute écriture). */
+  async function login(request) {
+    const body = await readBody(request);
+    let g;
+    try {
+      g = await verifyGoogleIdToken(body.credential, { clientId: googleClientId, getKey: googleGetKey, now: clock() });
+    } catch (e) {
+      if (e instanceof GoogleAuthError) throw new HttpError(e.code === 'google_unavailable' ? 503 : 401, e.code, e.message);
+      throw e;
+    }
+    const secret = randomSecret();
+    const hash = await sha256(secret);
+    return transact(async (state) => {
+      const now = clock();
+      const current = await authenticate(state, request, { optional: true });
+      const owner = Object.values(state.users).find((u) => u.googleSub === g.sub && !u.bot);
+      if (owner) {
+        if (body.link && current && current !== owner.id) {
+          throw new HttpError(409, 'google_used', 'Ce compte Google est déjà lié à un autre profil. Déconnectez-vous puis reconnectez-vous avec Google pour le retrouver.');
+        }
+        addDevice(owner, hash);
+        owner.lastSeenAt = now;
+        tick(state, now);
+        return { uid: owner.id, token: `${owner.id}.${secret}`, view: buildView(state, owner.id, now) };
+      }
+      if (body.link && current) {
+        // le profil de ce téléphone (points, véhicules…) est rattaché au compte Google
+        const u = state.users[current];
+        u.googleSub = g.sub;
+        addDevice(u, hash);
+        tick(state, now);
+        return { uid: current, token: `${current}.${secret}`, view: buildView(state, current, now), linked: true };
+      }
+      if (typeof body.pseudo !== 'string' || !body.pseudo.trim()) {
+        return { needPseudo: true, suggestion: (g.givenName || '').slice(0, 24) };
+      }
+      if (Object.keys(state.users).length >= MAX_USERS) throw new HttpError(503, 'full', 'Nombre maximal de comptes atteint.');
+      let uid;
+      try {
+        uid = registerUser(state, { pseudo: body.pseudo }, now);
+      } catch (e) {
+        if (e instanceof EngineError) throw new HttpError(400, e.code, e.message);
+        throw e;
+      }
+      const u = state.users[uid];
+      u.googleSub = g.sub;
+      u.lastSeenAt = now;
+      addDevice(u, hash);
+      tick(state, now);
+      return { uid, token: `${uid}.${secret}`, view: buildView(state, uid, now) };
+    });
   }
 
   async function register(request) {
@@ -181,7 +254,15 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     const route = (/\/api\/([a-z]+)\/?$/.exec(url.pathname) || [])[1];
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-      if (route === 'health' && request.method === 'GET') return json(200, { ok: true, mode: 'online', demo: !!demoCodeHash, time: clock() });
+      if (route === 'health' && request.method === 'GET') {
+        // google : l'ID client OAuth (public) pour afficher le bouton « Continuer avec Google »
+        return json(200, { ok: true, mode: 'online', demo: !!demoCodeHash, google: googleClientId, time: clock() });
+      }
+      if (route === 'login' && request.method === 'POST') {
+        const out = await login(request);
+        if (out.needPseudo) return json(200, { needPseudo: true, suggestion: out.suggestion });
+        return json(200, { token: out.token, view: out.view, linked: !!out.linked });
+      }
       if (route === 'demo' && request.method === 'POST') {
         // Le mode démo tourne entièrement dans le navigateur (aucune donnée du serveur) :
         // le code sert seulement à le réserver aux testeurs, pas à protéger des données.

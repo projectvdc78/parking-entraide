@@ -2,6 +2,7 @@
 import { html, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Field, Section, Banner, Card } from '../components.js';
 import { VehicleWizard } from './vehicle.js';
+import { GoogleButton } from '../google-button.js';
 
 /** Accès au mode démo réservé aux testeurs : lien discret, puis saisie du code. */
 export function DemoUnlock({ ctx }) {
@@ -46,6 +47,9 @@ export function Onboarding({ ctx }) {
   const { view, backend, modeInfo } = ctx;
   const [pseudo, setPseudo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [google, setGoogle] = useState(null); // nouveau compte Google : { credential } en attente du pseudo
+  const [noGoogle, setNoGoogle] = useState(false);
+  const googleId = backend.mode === 'online' ? modeInfo.googleClientId : null;
 
   if (view?.me && !view.vehicles.length) {
     return html`<div class="onboarding">
@@ -57,13 +61,50 @@ export function Onboarding({ ctx }) {
   const create = async () => {
     setBusy(true);
     try {
-      await backend.register(pseudo.trim());
+      if (google) await backend.loginGoogle(google.credential, { pseudo: pseudo.trim() });
+      else await backend.register(pseudo.trim());
     } catch (e) {
       ctx.toast(e.message, 'warn');
+      if (google && /expir|invalide/i.test(e.message)) setGoogle(null); // reconnexion Google nécessaire
     } finally {
       setBusy(false);
     }
   };
+
+  // Compte existant : la session s'ouvre directement. Nouveau compte : on demande un pseudonyme.
+  const onGoogle = async (credential) => {
+    const r = await backend.loginGoogle(credential);
+    if (r.needPseudo) {
+      setGoogle({ credential });
+      setPseudo(r.suggestion || '');
+    }
+  };
+
+  const pseudoForm = (title) => html`<${Section} title=${title} step="1">
+    <${Field} label="Pseudonyme" hint="Visible par les conducteurs avec qui vous échangez une place. Pas de nom complet ni de téléphone.">
+      <input class="input" maxlength="24" value=${pseudo} placeholder="ex. Paul" onInput=${(e) => setPseudo(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && pseudo.trim().length >= 2 && create()} />
+    </${Field}>
+    <${Btn} big kind="primary" disabled=${pseudo.trim().length < 2} busy=${busy} onClick=${create}>Créer mon profil</${Btn}>
+  </${Section}>`;
+
+  let account;
+  if (googleId && google) {
+    account = html`${pseudoForm('Choisissez votre pseudonyme')}
+      <p class="muted small">Connecté avec Google. Votre adresse e-mail n'est jamais montrée aux autres conducteurs.</p>`;
+  } else if (googleId && !noGoogle) {
+    account = html`<${Section} title="Votre compte" step="1">
+      <p class="muted">Connectez-vous pour retrouver votre profil, vos véhicules et vos points sur n'importe quel téléphone.</p>
+      <${GoogleButton} clientId=${googleId} onCredential=${onGoogle} />
+      <p class="muted small">Les autres conducteurs ne voient que votre pseudonyme, jamais votre nom ni votre e-mail.</p>
+      <button type="button" class="link center small" onClick=${() => setNoGoogle(true)}>Continuer sans compte Google</button>
+    </${Section}>`;
+  } else {
+    account = html`${pseudoForm('Votre profil')}
+      ${googleId
+        ? html`<${Banner} tone="warn" icon="!">Sans compte Google, votre profil reste sur ce téléphone : en changer ou effacer les données du navigateur le fait perdre. Vous pourrez lier Google plus tard dans « Mon profil ».</${Banner}>
+            <button type="button" class="link center small" onClick=${() => setNoGoogle(false)}>Revenir à la connexion Google</button>`
+        : null}`;
+  }
 
   const humans = backend.mode === 'demo' ? view?.demo?.humans || backend.demoInfo?.(backend.load())?.humans || [] : [];
 
@@ -107,12 +148,7 @@ export function Onboarding({ ctx }) {
         </${Card}>`
       : null}
 
-    <${Section} title="Votre profil" step="1">
-      <${Field} label="Pseudonyme" hint="Visible par les conducteurs avec qui vous échangez une place. Pas de nom complet ni de téléphone.">
-        <input class="input" maxlength="24" value=${pseudo} placeholder="ex. Paul" onInput=${(e) => setPseudo(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && pseudo.trim().length >= 2 && create()} />
-      </${Field}>
-      <${Btn} big kind="primary" disabled=${pseudo.trim().length < 2} busy=${busy} onClick=${create}>Créer mon profil</${Btn}>
-    </${Section}>
+    ${account}
     <${DemoUnlock} ctx=${ctx} />
     ${backend.mode === 'demo'
       ? html`<${Banner} tone="info" icon="i">Astuce : ouvrez l'appli dans deux fenêtres de ce navigateur avec deux profils différents pour simuler deux téléphones.</${Banner}>`

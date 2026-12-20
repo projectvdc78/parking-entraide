@@ -1531,6 +1531,7 @@ export function buildView(state, userId, now) {
       reliability: u.reliability,
       reliabilityLabel: reliabilityLabel(u.reliability),
       settings: u.settings,
+      account: u.googleSub ? 'google' : 'device', // compte Google, ou lié à ce téléphone seulement
       defaultVehicleId: u.defaultVehicleId,
       rewardCooldownUntil:
         u.lastRewardAt && now - u.lastRewardAt < RULES.giverRewardCooldownMin * MIN ? u.lastRewardAt + RULES.giverRewardCooldownMin * MIN : null,

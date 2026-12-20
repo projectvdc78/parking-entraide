@@ -3,6 +3,7 @@
 import { getStore } from '@netlify/blobs';
 import { createApi } from '../../server/handler.js';
 import { netlifyBlobsStore } from '../../server/stores.js';
+import CONFIG from '../../public/config.js';
 
 let api = null;
 
@@ -16,6 +17,8 @@ export default async (request) => {
       // Code d'accès au mode démo (Site configuration > Environment variables > DEMO_CODE).
       // Sans cette variable, le mode démo n'est proposé à personne.
       demoCode: process.env.DEMO_CODE || '',
+      // Connexion Google : ID client de public/config.js (ou variable GOOGLE_CLIENT_ID)
+      google: { clientId: process.env.GOOGLE_CLIENT_ID || CONFIG.googleClientId || '' },
     });
   }
   return api(request);

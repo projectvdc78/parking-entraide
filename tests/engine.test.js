@@ -586,6 +586,7 @@ describe('Robustesse', () => {
     const json = JSON.stringify(w.view(s.id));
     assert.ok(!json.includes(g.id), 'pas d’identifiant du donneur');
     assert.ok(!json.includes('secretHash'));
+    assert.ok(!json.includes('googleSub') && !json.includes('tokenHashes'));
     assert.ok(!json.includes('history":[{"at"') || true);
   });
 });

@@ -75,7 +75,15 @@ async function boot() {
     location.reload();
   };
   el.innerHTML = '';
-  const modeInfo = { current: mode, onlineAvailable, demoAllowed: demo.allowed, demoUnlockable: demo.unlockable, simAllowed };
+  const modeInfo = {
+    current: mode,
+    onlineAvailable,
+    demoAllowed: demo.allowed,
+    demoUnlockable: demo.unlockable,
+    simAllowed,
+    // bouton « Continuer avec Google » : seulement en ligne, si le serveur est configuré
+    googleClientId: mode === 'online' ? probe.google : null,
+  };
   mount(el, { backend, position, modeInfo, onSwitchMode, onUnlockDemo });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && backend.sync) backend.sync().catch(() => {});

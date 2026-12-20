@@ -7,6 +7,29 @@ import { COMFORT_LABELS, RULES } from '../../core/rules.js';
 import { BEHAVIORS } from '../../core/demo.js';
 import { soundEnabled, setSoundEnabled, systemNotificationsState, askSystemNotifications } from '../../services/notify.js';
 import { DemoUnlock } from './onboarding.js';
+import { GoogleButton } from '../google-button.js';
+import { googleSignedOut } from '../../services/google.js';
+
+/** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
+function AccountSection({ ctx }) {
+  const { backend, view, modeInfo } = ctx;
+  if (backend.mode !== 'online') return null;
+  const google = view.me.account === 'google';
+  const link = async (credential) => {
+    await backend.loginGoogle(credential, { link: true });
+    ctx.toast('Compte Google lié : vous retrouverez ce profil sur tous vos téléphones.', 'success');
+  };
+  return html`<${Section} title="Mon compte">
+    ${google
+      ? html`<p class="account-ok">✓ Lié à votre compte Google</p>
+          <p class="muted small">Sur un autre téléphone, choisissez « Continuer avec Google » pour retrouver ce profil, vos véhicules et vos points.</p>`
+      : html`<p class="muted">Ce profil n'existe que sur ce téléphone : en changer ou effacer les données du navigateur le fait perdre.</p>
+          ${modeInfo.googleClientId
+            ? html`<p class="muted small">Liez-le à Google pour le garder (points et véhicules conservés) :</p>
+                <${GoogleButton} clientId=${modeInfo.googleClientId} onCredential=${link} text="signin_with" />`
+            : null}`}
+  </${Section}>`;
+}
 
 function VehicleRow({ ctx, v, isDefault }) {
   const [edit, setEdit] = useState(false);
@@ -74,6 +97,8 @@ export function Profile({ ctx, onClose }) {
         <${Btn} kind="primary" disabled=${pseudo.trim() === me.pseudo} onClick=${() => ctx.act('updateProfile', { pseudo }, { okToast: 'Pseudonyme modifié.' })}>OK</${Btn}>
       </div>
     </${Section}>
+
+    <${AccountSection} ctx=${ctx} />
 
     <${Section} title="Mes véhicules">
       ${view.vehicles.map((v) => html`<${VehicleRow} ctx=${ctx} v=${v} isDefault=${v.id === me.defaultVehicleId} key=${v.id} />`)}
@@ -166,7 +191,15 @@ export function Profile({ ctx, onClose }) {
         : null}
       <${DemoUnlock} ctx=${ctx} />
       ${backend.mode === 'online'
-        ? html`<${Btn} kind="ghost" onClick=${() => confirm('Se déconnecter ? Sans email, ce profil ne pourra pas être récupéré.') && (backend.logout(), location.reload())}>Se déconnecter</${Btn}>`
+        ? html`<${Btn}
+            kind="ghost"
+            onClick=${() =>
+              confirm(
+                me.account === 'google'
+                  ? 'Se déconnecter de ce téléphone ? Vous pourrez revenir avec « Continuer avec Google ».'
+                  : 'Se déconnecter ? Ce profil n’est pas lié à Google : il ne pourra pas être récupéré.',
+              ) && (googleSignedOut(), backend.logout(), location.reload())}
+            >Se déconnecter</${Btn}>`
         : null}
       <p class="muted small">Parking Entraide — prototype MVP. Fond de carte © OpenStreetMap.</p>
     </${Section}>
