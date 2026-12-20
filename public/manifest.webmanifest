@@ -1,6 +1,6 @@
 {
-  "name": "ParkAlert",
-  "short_name": "ParkAlert",
+  "name": "Parklib",
+  "short_name": "Parklib",
   "description": "Transmettez votre place de stationnement à un conducteur qui en cherche une.",
   "lang": "fr",
   "start_url": "./",

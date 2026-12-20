@@ -1,4 +1,4 @@
-// Règles métier calibrables de ParkAlert.
+// Règles métier calibrables de Parklib.
 // Toutes les valeurs « à calibrer pendant les tests » du cahier des charges sont ici,
 // au même endroit, pour pouvoir les ajuster sans toucher au moteur.
 

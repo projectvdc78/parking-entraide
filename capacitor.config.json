@@ -1,0 +1,9 @@
+{
+  "appId": "fr.parklib.app",
+  "appName": "Parklib",
+  "webDir": "public",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0f172a"
+  }
+}

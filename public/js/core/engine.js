@@ -1,4 +1,4 @@
-// Moteur de ParkAlert.
+// Moteur de Parklib.
 //
 // Ce module est « pur » : il ne dépend ni du navigateur ni du serveur. Il reçoit un état
 // (objet JSON), un utilisateur, une action et l'heure courante, et modifie l'état.

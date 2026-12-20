@@ -112,7 +112,7 @@ export function Onboarding({ ctx }) {
   return html`<div class="onboarding">
     <div class="hero">
       <div class="hero-logo" aria-hidden="true">P</div>
-      <h1>ParkAlert</h1>
+      <h1>Parklib</h1>
       <p class="tagline">Transmettez votre place à un conducteur qui en cherche une.</p>
     </div>
     <div class="principle">

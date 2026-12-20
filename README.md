@@ -1,4 +1,4 @@
-# ParkAlert
+# Parklib
 
 Application web mobile (PWA) pour **transmettre sa place de stationnement** à un conducteur qui en cherche une.
 Prototype MVP réalisé d'après le *Cahier des charges fonctionnel complet* (39 sections) : chaque règle
@@ -124,7 +124,7 @@ Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **«
 jamais pendant une recherche, un départ ou une réservation (la personne conduit), ni à l'inscription.
 Tant que `adsense` est vide dans `public/config.js`, aucun script publicitaire n'est chargé.
 
-1. **Un nom de domaine** (ex. `parkalert.fr`, environ 10 € par an), branché sur Netlify : *Domain
+1. **Un nom de domaine** (ex. `parklib.fr`, environ 10 € par an), branché sur Netlify : *Domain
    management → Add a domain*. AdSense demande un site que vous contrôlez : une adresse en
    `.netlify.app` est en général refusée.
 2. Sur <https://adsense.google.com> : créez le compte et ajoutez le site. Pour l'**associer**, choisissez la

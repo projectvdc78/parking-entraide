@@ -13,6 +13,7 @@
 //   5. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil,
 //      suppression du compte.
 //   6. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
+//   7. Application iPhone simulée : API sur un autre domaine, sans Google web ni AdSense.
 //
 // Les tuiles de carte sont remplacées par une image vide, et Google par un faux Google de test
 // (jetons au même format, signés par une clé de test) : aucun accès réseau externe nécessaire.
@@ -29,6 +30,7 @@ import { fakeGoogle, TEST_CLIENT_ID } from '../google-fake.js';
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
 const NODEMO_PORT = Number(process.env.E2E_NODEMO_PORT || 8892);
+const APP_PORT = Number(process.env.E2E_APP_PORT || 8893); // pages seules, comme dans l'application iPhone
 const DEMO_CODE = 'code-e2e-2027';
 const HEADED = process.argv.includes('--headed');
 // --only=google : ne lance que les scénarios dont le nom contient ce texte.
@@ -91,14 +93,17 @@ const FAKE_ADSENSE = `(() => {
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
 const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
 
-async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false }) {
+async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false, nativeApi = null }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
-  if (forceSim || ads) await ctx.route(/\/config\.js$/, async (r) => {
+  // Application iPhone simulée : Capacitor présent, API sur un autre domaine (comme capacitor://localhost)
+  if (nativeApi) await ctx.addInitScript(() => (window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }));
+  if (forceSim || ads || nativeApi) await ctx.route(/\/config\.js$/, async (r) => {
     const res = await r.fetch();
     let body = await res.text();
+    if (nativeApi) body = body.replace(/appApiBase:\s*''/, `appApiBase: '${nativeApi}'`);
     if (forceSim) body = body.replace(/allowSimulatedPosition:\s*false/, 'allowSimulatedPosition: true');
     if (ads) body = body.replace(/adsense:\s*\{[^}]*\}/, `adsense: { client: '${TEST_AD_CLIENT}', slot: '1234567890' }`);
     await r.fulfill({ response: res, body });
@@ -356,6 +361,23 @@ async function scenarioAds(browser) {
   return [p];
 }
 
+async function scenarioNativeApp(browser) {
+  // Pages servies sans API (comme les fichiers embarqués dans l'application), API sur un autre domaine
+  const p = await phone(browser, `http://localhost:${APP_PORT}/`, 'app-ios', {
+    mode: 'online',
+    pos: { lat: 48.8606, lng: 2.3376 },
+    ads: true,
+    nativeApi: `http://localhost:${ONLINE_PORT}/api`,
+  });
+  await p.getByPlaceholder('ex. Paul').waitFor({ timeout: 10000 });
+  assert.equal(await p.getByRole('button', { name: 'Google (test)' }).count(), 0, 'pas de bouton Google web dans l’application');
+  await onboard(p, 'Iphone', 'Toyota Yaris 2022 grise');
+  assert.match(await text(p), /EN LIGNE/);
+  assert.equal(await p.locator('.ad').count(), 0, 'pas d’AdSense dans l’application');
+  assert.equal(await p.evaluate(() => navigator.serviceWorker?.controller ?? null), null);
+  return [p];
+}
+
 async function scenarioDemoGive(browser) {
   const me = await demoPhone(browser, 'demo-donneur');
   await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
@@ -400,11 +422,16 @@ const tmp = mkdtempSync(join(tmpdir(), 'pe-e2e-'));
 const jwksFile = join(tmp, 'jwks.json');
 writeFileSync(jwksFile, JSON.stringify(google.jwks));
 const googleEnv = { GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_TEST_JWKS_FILE: jwksFile };
-const servers = [startServer(ONLINE_PORT, ['--memory'], { DEMO_CODE, ...googleEnv }), startServer(NODEMO_PORT, ['--memory'], { GOOGLE_CLIENT_ID: '' })];
+const servers = [
+  startServer(ONLINE_PORT, ['--memory'], { DEMO_CODE, ...googleEnv }),
+  startServer(NODEMO_PORT, ['--memory'], { GOOGLE_CLIENT_ID: '' }),
+  startServer(APP_PORT, ['--static']),
+];
 let failed = 0;
 try {
   await waitHttp(`http://localhost:${ONLINE_PORT}/api/health`);
   await waitHttp(`http://localhost:${NODEMO_PORT}/api/health`);
+  await waitHttp(`http://localhost:${APP_PORT}/index.html`);
   const browser = await chromium.launch({ headless: !HEADED });
   for (const [name, fn] of [
     ['En ligne : transmission entre deux téléphones', scenarioOnline],
@@ -413,6 +440,7 @@ try {
     ['Démo : je cherche une place', scenarioDemoSearch],
     ['Comptes Google', scenarioGoogle],
     ['Publicité', scenarioAds],
+    ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {

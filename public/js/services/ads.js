@@ -4,10 +4,13 @@
 // (RGPD) est demandé par le message « Confidentialité et messages » d'AdSense, que Google affiche
 // lui-même avant toute annonce personnalisée.
 import CONFIG from '../../config.js';
+import { isNativeApp } from './native.js';
 
 const SRC = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
 
 export function adsConfig() {
+  // AdSense est réservé aux sites web : l'application iPhone utilisera AdMob.
+  if (isNativeApp) return null;
   const a = CONFIG.adsense || {};
   return /^ca-pub-\d{10,20}$/.test(a.client || '') && /^\d{4,20}$/.test(String(a.slot || '')) ? { client: a.client, slot: String(a.slot) } : null;
 }

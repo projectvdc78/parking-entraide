@@ -256,7 +256,7 @@ export function Profile({ ctx, onClose }) {
         : null}
       <${DeleteAccount} ctx=${ctx} />
       <${InfoLinks} />
-      <p class="muted small">ParkAlert — prototype. Fond de carte © OpenStreetMap.</p>
+      <p class="muted small">Parklib — prototype. Fond de carte © OpenStreetMap.</p>
     </${Section}>
   </div>`;
 }

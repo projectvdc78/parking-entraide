@@ -280,7 +280,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
         <span class="logo" aria-hidden="true">P</span>
-        <span class="brand-name">ParkAlert</span>
+        <span class="brand-name">Parklib</span>
         <span class=${`mode mode-${backend.mode}`}>${backend.mode === 'demo' ? `DÉMO${view?.demo?.scale > 1 ? ` ×${view.demo.scale}` : ''}` : 'EN LIGNE'}</span>
       </div>
       ${me

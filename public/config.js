@@ -11,6 +11,11 @@ export default {
   // Si le site est sur GitHub Pages et l'API sur Netlify : 'https://VOTRE-SITE.netlify.app/api'
   apiBase: '/api',
 
+  // Application iPhone : elle contient les pages, mais pas le serveur. Elle a donc besoin de
+  // l'adresse complète de l'API en ligne, ex. 'https://parklib.netlify.app/api'
+  // (ou 'https://parklib.fr/api' une fois le nom de domaine branché).
+  appApiBase: '',
+
   // Connexion « Continuer avec Google » : ID client OAuth (public, ce n'est pas un secret).
   // Créé sur console.cloud.google.com > Google Auth Platform > Clients (type « Application Web »),
   // avec l'adresse du site dans « Origines JavaScript autorisées ».
