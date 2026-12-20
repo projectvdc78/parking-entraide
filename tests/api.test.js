@@ -70,6 +70,22 @@ async function fullFlow(api, clock) {
 }
 
 describe('API — stockage mémoire', () => {
+  test('accès démo : désactivé sans code, sinon réservé à qui a le bon code', async () => {
+    const off = client(createApi({ store: memoryStore() }));
+    assert.equal((await off.call('/api/health')).body.demo, false);
+    assert.equal((await off.call('/api/demo', { code: 'x' })).status, 404);
+
+    const on = client(createApi({ store: memoryStore(), demoCode: ' Parking-2027 ', demoFailDelayMs: 0 }));
+    assert.equal((await on.call('/api/health')).body.demo, true);
+    const bad = await on.call('/api/demo', { code: 'parking-2027' });
+    assert.equal(bad.status, 403);
+    assert.equal(bad.body.error.message, 'Code incorrect.');
+    assert.equal((await on.call('/api/demo', {})).status, 403);
+    const good = await on.call('/api/demo', { code: 'Parking-2027' });
+    assert.equal(good.status, 200);
+    assert.equal(good.body.ok, true);
+  });
+
   test('santé, inscription, authentification', async () => {
     const api = createApi({ store: memoryStore() });
     const c = client(api);

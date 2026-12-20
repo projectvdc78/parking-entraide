@@ -119,7 +119,7 @@ function mapSpec(screen, view, ui, pos) {
   return { layers: L, fit, size };
 }
 
-export function App({ backend, position, modeInfo, onSwitchMode }) {
+export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo }) {
   const [view, setView] = useState(backend.lastView || null);
   const [ui, setUiState] = useState({ screen: 'home', draft: null, pick: null, overlay: null });
   const [pos, setPos] = useState(position.get());
@@ -246,6 +246,7 @@ export function App({ backend, position, modeInfo, onSwitchMode }) {
     config: CONFIG,
     modeInfo,
     onSwitchMode,
+    onUnlockDemo,
     now: () => backend.now(),
     toast,
     setModal,

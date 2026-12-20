@@ -14,13 +14,16 @@ double confirmation et points.
 
 ## Essayer tout de suite
 
-| Mode | Où | Pour quoi faire |
+| Mode | Pour qui | Pour quoi faire |
 |---|---|---|
-| **En ligne** | site hébergé sur **Netlify** | Vrais utilisateurs : tester la transmission entre deux téléphones |
-| **Démo** | **GitHub Pages**, Netlify, ou en local | Seul sur un téléphone : 10 conducteurs virtuels jouent l'autre rôle |
+| **En ligne** | tout le monde, sur le site Netlify | Vrais utilisateurs : la transmission entre téléphones |
+| **Démo** | **testeurs uniquement, avec un code** | Seul sur un téléphone : 10 conducteurs virtuels jouent l'autre rôle |
 
-Le mode est choisi automatiquement : si l'API répond (Netlify), le mode en ligne est proposé, sinon
-l'application passe en mode démo. On peut changer de mode sur l'écran d'accueil ou dans le profil.
+Le public ne voit que le mode en ligne. Le mode démo est **réservé aux testeurs** : il n'apparaît
+que si un code est défini sur Netlify (variable `DEMO_CODE`), et seulement après l'avoir saisi via le
+lien discret « Accès démo (testeurs) » en bas de l'écran d'accueil ou du profil. Sans `DEMO_CODE`,
+la démo n'existe pour personne. Ce code réserve la démo aux testeurs ; il ne protège aucune donnée
+(la démo tourne entièrement dans le navigateur, sans toucher aux comptes réels).
 
 En mode démo, réglez dans *Mon profil* la **vitesse du temps** (×1, ×2, ×5) et le **comportement des
 conducteurs virtuels** (ponctuels, en retard, voiture trop grande, annulent) pour voir chaque règle
@@ -44,10 +47,11 @@ Ouvrez <http://localhost:8888>. Le serveur de développement sert le site **et**
 le même code que la fonction Netlify (état enregistré dans `.data/dev-state.json`).
 
 - `npm run dev -- --memory` : état en mémoire, effacé à l'arrêt.
-- `npm run dev -- --static` : sans API, comme sur GitHub Pages (mode démo seul).
+- `DEMO_CODE=monCode npm run dev` : active l'accès démo avec ce code.
+- `npm run dev -- --static` : sans API, comme sur GitHub Pages.
 
 **Tester à deux sur un seul ordinateur** : ouvrez une fenêtre normale et une fenêtre de navigation
-privée (chacune a son propre compte), choisissez « En ligne » dans les deux, puis utilisez la
+privée (chacune a son propre compte), puis utilisez la
 **position simulée** (activée par défaut pour les tests) : « Me placer sur la carte », et pendant une
 réservation le trajet se fait tout seul (boutons *Arrêt / Normal / Rapide*).
 
@@ -69,6 +73,9 @@ Netlify héberge le site (`public/`) **et** l'API (`netlify/functions/api.mjs`),
    dans `netlify/functions`, Node 22). Cliquez sur *Deploy*.
 4. Ouvrez l'adresse `https://<votre-site>.netlify.app` sur deux téléphones : le badge **EN LIGNE**
    s'affiche.
+5. Pour donner accès à la démo aux testeurs : *Site configuration → Environment variables → Add a
+   variable*, nom `DEMO_CODE`, valeur : votre code (8 caractères ou plus). Puis *Deploys → Trigger
+   deploy → Deploy site*. Pour couper la démo, supprimez la variable et redéployez.
 
 En ligne de commande, c'est aussi possible :
 
@@ -76,9 +83,9 @@ En ligne de commande, c'est aussi possible :
 npx netlify-cli deploy --prod
 ```
 
-(Le glisser-déposer « Netlify Drop » ne gère pas les fonctions : il ne donnerait que le mode démo.)
+(Le glisser-déposer « Netlify Drop » ne gère pas les fonctions : l'application n'y fonctionnerait pas.)
 
-### GitHub Pages — mode démo
+### GitHub Pages — vitrine démo (facultatif)
 
 Le workflow `.github/workflows/pages.yml` lance les tests puis publie `public/` à chaque push sur `main`.
 
@@ -87,9 +94,12 @@ Le workflow `.github/workflows/pages.yml` lance les tests puis publie `public/` 
    workflow lance seulement les tests et ne publie rien.
 2. Dans le dépôt : *Settings → Pages → Build and deployment → Source : **GitHub Actions***.
 3. Relancez le workflow si besoin (*Actions → Tests et publication GitHub Pages → Run workflow*).
-4. L'application est disponible sur `https://<compte>.github.io/<dépôt>/` en mode démo.
+4. Dans `public/config.js`, mettez `demo: 'open'` : sans serveur, il n'y a ni mode en ligne ni
+   vérification de code, donc la démo doit être ouverte à tous pour que la page serve à quelque chose.
+5. L'application est disponible sur `https://<compte>.github.io/<dépôt>/` en mode démo.
 
-GitHub Pages ne sert que des fichiers statiques : pas d'API, donc pas de mode en ligne.
+GitHub Pages ne sert que des fichiers statiques : pas d'API, donc pas de mode en ligne. Avec le
+réglage par défaut (`demo: 'code'`), une page GitHub Pages afficherait « service indisponible ».
 
 ### GitHub Pages + API Netlify (optionnel)
 
@@ -150,7 +160,7 @@ Toutes ces valeurs sont dans **`public/js/core/rules.js`**, commentées, pour ê
 ```
 public/                      site statique (aucune étape de build)
   index.html, sw.js, manifest.webmanifest, icons/
-  config.js                  mode, adresse de l'API, fond de carte… (à adapter)
+  config.js                  accès démo, adresse de l'API, fond de carte… (à adapter)
   js/core/                   ⚙ moteur métier pur, partagé navigateur / serveur / tests
     rules.js                 toutes les règles calibrables
     engine.js                état, actions, priorités, réservations, points, fiabilité
@@ -190,7 +200,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-43 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+44 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points).
@@ -199,8 +209,9 @@ A à 2 min passe avant B à 5 min même avec 600 points).
 npm run test:e2e
 ```
 
-Trois scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**, et
-les deux rôles en mode démo. Prérequis, une seule fois :
+Quatre scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
+accès démo réservé (invisible sans code, mauvais code refusé), et les deux rôles en mode démo.
+Prérequis, une seule fois :
 
 ```bash
 npm i -D playwright && npx playwright install chromium

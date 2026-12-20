@@ -6,19 +6,44 @@ import { PositionService } from './services/position.js';
 import { mount } from './ui/app.js';
 
 const MODE_KEY = 'pe-mode';
+const DEMO_UNLOCK_KEY = 'pe-demo-unlocked';
 
 function fatal(msg) {
   const el = document.getElementById('app');
   el.innerHTML = `<div class="fatal"><h1>Parking Entraide</h1><p>${msg}</p><button onclick="location.reload()">Recharger</button></div>`;
 }
 
+/**
+ * Le mode démo n'est proposé que si config.js le permet :
+ *  - 'open' : à tous ;
+ *  - 'code' : à ceux qui ont saisi le bon code (vérifié par le serveur, variable DEMO_CODE).
+ *    Si le serveur n'a plus de code configuré, l'accès est retiré.
+ */
+function demoAccess(probe) {
+  const setting = CONFIG.demo || 'code';
+  if (setting === 'open') return { allowed: true, unlockable: false };
+  if (setting !== 'code') return { allowed: false, unlockable: false };
+  const unlocked = localStorage.getItem(DEMO_UNLOCK_KEY) === '1';
+  if (probe.online && !probe.demo) {
+    localStorage.removeItem(DEMO_UNLOCK_KEY);
+    return { allowed: false, unlockable: false };
+  }
+  return { allowed: unlocked, unlockable: !unlocked && probe.online && probe.demo };
+}
+
 async function boot() {
   const el = document.getElementById('app');
-  const onlineAvailable = CONFIG.mode === 'demo' ? false : await RemoteBackend.probe(CONFIG.apiBase);
+  const probe = await RemoteBackend.probe(CONFIG.apiBase);
+  const onlineAvailable = probe.online;
+  const demo = demoAccess(probe);
   let mode = localStorage.getItem(MODE_KEY);
-  if (CONFIG.mode === 'demo' || CONFIG.mode === 'online') mode = CONFIG.mode;
-  else if (!mode) mode = onlineAvailable ? 'online' : 'demo';
-  else if (mode === 'online' && !onlineAvailable && !localStorage.getItem('pe-online-token')) mode = 'demo';
+  if (mode === 'demo' && !demo.allowed) mode = null;
+  if (!mode) mode = onlineAvailable ? 'online' : demo.allowed ? 'demo' : null;
+  else if (mode === 'online' && !onlineAvailable && !localStorage.getItem('pe-online-token')) mode = demo.allowed ? 'demo' : 'online';
+  if (!mode) {
+    fatal('Le service est momentanément indisponible. Réessayez dans quelques instants.');
+    return;
+  }
 
   const backend = mode === 'online' ? new RemoteBackend(CONFIG.apiBase) : new LocalBackend();
   const position = new PositionService({
@@ -39,8 +64,16 @@ async function boot() {
     localStorage.setItem(MODE_KEY, m);
     location.reload();
   };
+  // Saisie du code démo : vérifié par le serveur, puis l'appli redémarre en mode démo.
+  const onUnlockDemo = async (code) => {
+    await RemoteBackend.unlockDemo(CONFIG.apiBase, code);
+    localStorage.setItem(DEMO_UNLOCK_KEY, '1');
+    localStorage.setItem(MODE_KEY, 'demo');
+    location.reload();
+  };
   el.innerHTML = '';
-  mount(el, { backend, position, modeInfo: { current: mode, onlineAvailable }, onSwitchMode });
+  const modeInfo = { current: mode, onlineAvailable, demoAllowed: demo.allowed, demoUnlockable: demo.unlockable };
+  mount(el, { backend, position, modeInfo, onSwitchMode, onUnlockDemo });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && backend.sync) backend.sync().catch(() => {});
   });

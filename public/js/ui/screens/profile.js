@@ -6,6 +6,7 @@ import { meters, clockText } from '../../core/format.js';
 import { COMFORT_LABELS, RULES } from '../../core/rules.js';
 import { BEHAVIORS } from '../../core/demo.js';
 import { soundEnabled, setSoundEnabled, systemNotificationsState, askSystemNotifications } from '../../services/notify.js';
+import { DemoUnlock } from './onboarding.js';
 
 function VehicleRow({ ctx, v, isDefault }) {
   const [edit, setEdit] = useState(false);
@@ -160,9 +161,10 @@ export function Profile({ ctx, onClose }) {
 
     <${Section} title="Application">
       <p class="muted small">Mode : <b>${backend.mode === 'demo' ? 'démo (tout reste sur cet appareil)' : 'en ligne'}</b></p>
-      ${ctx.modeInfo.onlineAvailable || backend.mode === 'online'
+      ${(backend.mode === 'demo' && ctx.modeInfo.onlineAvailable) || (backend.mode === 'online' && ctx.modeInfo.demoAllowed)
         ? html`<${Btn} kind="ghost" onClick=${() => ctx.onSwitchMode(backend.mode === 'demo' ? 'online' : 'demo')}>Passer en mode ${backend.mode === 'demo' ? 'en ligne' : 'démo'}</${Btn}>`
         : null}
+      <${DemoUnlock} ctx=${ctx} />
       ${backend.mode === 'online'
         ? html`<${Btn} kind="ghost" onClick=${() => confirm('Se déconnecter ? Sans email, ce profil ne pourra pas être récupéré.') && (backend.logout(), location.reload())}>Se déconnecter</${Btn}>`
         : null}

@@ -1,9 +1,10 @@
 // Serveur de développement : sert public/ et l'API (/api/*) avec le même code que Netlify.
 //
 //   npm run dev                 -> http://localhost:8888 (mode en ligne + démo)
-//   npm run dev -- --static     -> sans API, comme sur GitHub Pages (mode démo seul)
+//   npm run dev -- --static     -> sans API, comme sur GitHub Pages
 //   npm run dev -- --memory     -> état en mémoire (effacé à l'arrêt)
 //   PORT=3000 npm run dev
+//   DEMO_CODE=monCode npm run dev  -> mode démo accessible avec ce code (sinon désactivé)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -18,7 +19,7 @@ const args = process.argv.slice(2);
 const port = Number(process.env.PORT || 8888);
 const staticOnly = args.includes('--static');
 const store = args.includes('--memory') ? memoryStore() : fileStore(join(root, '.data', 'dev-state.json'));
-const api = staticOnly ? null : createApi({ store });
+const api = staticOnly ? null : createApi({ store, demoCode: process.env.DEMO_CODE || '' });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -82,7 +83,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`Parking Entraide — http://localhost:${port}  (${staticOnly ? 'statique, mode démo seul' : 'API en ligne active'})`);
+  console.log(`Parking Entraide — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API en ligne active, démo ${process.env.DEMO_CODE ? 'avec code' : 'désactivée'}`})`);
   for (const list of Object.values(networkInterfaces())) {
     for (const ni of list || []) {
       if (ni.family === 'IPv4' && !ni.internal) console.log(`  sur le réseau local : http://${ni.address}:${port}`);

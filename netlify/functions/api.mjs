@@ -13,6 +13,9 @@ export default async (request) => {
       store: netlifyBlobsStore(blobs),
       // Si le site est servi depuis GitHub Pages, mettez son adresse ici (ou laissez « * »).
       allowOrigin: process.env.ALLOWED_ORIGIN || '*',
+      // Code d'accès au mode démo (Site configuration > Environment variables > DEMO_CODE).
+      // Sans cette variable, le mode démo n'est proposé à personne.
+      demoCode: process.env.DEMO_CODE || '',
     });
   }
   return api(request);

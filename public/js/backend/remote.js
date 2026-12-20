@@ -19,18 +19,37 @@ export class RemoteBackend {
     this.onAuthLost = null;
   }
 
+  /** Le serveur répond-il ? -> { online, demo } (demo : un code d'accès démo est configuré). */
   static async probe(apiBase, timeoutMs = 3000) {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       const res = await fetch(`${apiBase.replace(/\/$/, '')}/health`, { signal: ctrl.signal, cache: 'no-store' });
       clearTimeout(t);
-      if (!res.ok) return false;
+      if (!res.ok) return { online: false, demo: false };
       const j = await res.json();
-      return j && j.ok === true;
+      return { online: !!(j && j.ok === true), demo: !!(j && j.demo) };
     } catch {
-      return false;
+      return { online: false, demo: false };
     }
+  }
+
+  /** Vérifie le code d'accès au mode démo auprès du serveur. Lève une erreur lisible sinon. */
+  static async unlockDemo(apiBase, code) {
+    let res;
+    try {
+      res = await fetch(`${apiBase.replace(/\/$/, '')}/demo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+        cache: 'no-store',
+      });
+    } catch {
+      throw new Error('Serveur injoignable. Vérifiez votre connexion.');
+    }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j?.error?.message || 'Code refusé.');
+    return true;
   }
 
   async init() {

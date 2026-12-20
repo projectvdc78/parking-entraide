@@ -12,7 +12,8 @@
 //     pendant une réservation, et effacées dès qu'elle se termine (§19).
 //
 // Routes :
-//   GET  /api/health                         -> { ok: true }
+//   GET  /api/health                         -> { ok: true, demo }  (demo : un code démo est configuré)
+//   POST /api/demo { code }                  -> { ok: true } si le code démo est bon, sinon 403
 //   POST /api/register { pseudo }            -> { token, view }
 //   POST /api/rpc { action, payload, position } (Authorization: Bearer <token>) -> { view, result, error }
 
@@ -51,8 +52,11 @@ export class HttpError extends Error {
  * @param {object} o.store  { getState, setState, getPositions, setPosition, deletePosition }
  * @param {() => number} [o.clock]
  * @param {string} [o.allowOrigin]  origine autorisée (CORS), « * » par défaut
+ * @param {string} [o.demoCode]  code d'accès au mode démo (variable DEMO_CODE) ; vide = démo désactivée
+ * @param {number} [o.demoFailDelayMs]  pause après un mauvais code (freine les essais en série)
  */
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10 } = {}) {
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800 } = {}) {
+  const demoCodeHash = demoCode ? sha256(String(demoCode).trim()) : null;
   const cors = {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -177,7 +181,19 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     const route = (/\/api\/([a-z]+)\/?$/.exec(url.pathname) || [])[1];
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-      if (route === 'health' && request.method === 'GET') return json(200, { ok: true, mode: 'online', time: clock() });
+      if (route === 'health' && request.method === 'GET') return json(200, { ok: true, mode: 'online', demo: !!demoCodeHash, time: clock() });
+      if (route === 'demo' && request.method === 'POST') {
+        // Le mode démo tourne entièrement dans le navigateur (aucune donnée du serveur) :
+        // le code sert seulement à le réserver aux testeurs, pas à protéger des données.
+        if (!demoCodeHash) throw new HttpError(404, 'demo_off', 'Le mode démo est désactivé.');
+        const body = await readBody(request);
+        const code = typeof body.code === 'string' ? body.code.trim().slice(0, 200) : '';
+        if (!code || !safeEqual(await sha256(code), await demoCodeHash)) {
+          await sleep(demoFailDelayMs);
+          throw new HttpError(403, 'bad_code', 'Code incorrect.');
+        }
+        return json(200, { ok: true });
+      }
       if (route === 'register' && request.method === 'POST') {
         const out = await register(request);
         return json(200, { token: out.token, view: out.view });

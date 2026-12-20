@@ -7,8 +7,9 @@
 // Scénarios :
 //   1. En ligne, deux téléphones : Paul annonce son départ, Léa cherche, proposition,
 //      acceptation, guidage, « prêt », « Place transmise » / « Je suis garé », +10 points.
-//   2. Démo (sans serveur, comme sur GitHub Pages) : je libère ma place pour un conducteur virtuel.
-//   3. Démo : je cherche une place et un conducteur virtuel me la transmet.
+//   2. Accès démo : invisible sans code configuré, mauvais code refusé, bon code accepté.
+//   3. Démo : je libère ma place pour un conducteur virtuel.
+//   4. Démo : je cherche une place et un conducteur virtuel me la transmet.
 //
 // Les tuiles de carte sont remplacées par une image vide (aucun accès réseau externe nécessaire).
 import { spawn } from 'node:child_process';
@@ -19,7 +20,8 @@ import assert from 'node:assert/strict';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
-const STATIC_PORT = Number(process.env.E2E_STATIC_PORT || 8892);
+const NODEMO_PORT = Number(process.env.E2E_NODEMO_PORT || 8892);
+const DEMO_CODE = 'code-e2e-2027';
 const HEADED = process.argv.includes('--headed');
 const SHOTS = process.env.E2E_SHOTS || null; // dossier où enregistrer des captures (facultatif)
 
@@ -36,8 +38,8 @@ async function loadPlaywright() {
   }
 }
 
-function startServer(port, flags) {
-  const child = spawn(process.execPath, ['server/dev-server.mjs', ...flags], { cwd: root, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+function startServer(port, flags, env = {}) {
+  const child = spawn(process.execPath, ['server/dev-server.mjs', ...flags], { cwd: root, env: { ...process.env, DEMO_CODE: '', ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stderr.on('data', (d) => process.stderr.write(`[serveur ${port}] ${d}`));
   return child;
 }
@@ -57,7 +59,7 @@ async function waitHttp(url, timeoutMs = 10000) {
 }
 
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
-const IGNORED_ERRORS = [/Failed to load resource/]; // 404 attendu de /api/health en mode statique
+const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
 
 async function phone(browser, base, name, { mode, pos }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
@@ -131,6 +133,20 @@ async function searchHere(page) {
   await click(page, 'Lancer la recherche', 800);
 }
 
+async function unlockDemo(page, code = DEMO_CODE) {
+  await click(page, 'Accès démo (testeurs)');
+  await page.getByLabel("Code d'accès démo").fill(code);
+  await click(page, 'Ouvrir la démo', 300);
+}
+
+async function demoPhone(browser, name) {
+  const page = await phone(browser, `http://localhost:${ONLINE_PORT}/`, name, { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 } });
+  await unlockDemo(page);
+  await page.waitForLoadState('load');
+  await until(page, 'redémarrage en mode démo', async () => /DÉMO/.test(await text(page)), 15);
+  return page;
+}
+
 async function demoSpeed(page) {
   await page.locator('button.me').click();
   await page.waitForTimeout(300);
@@ -192,10 +208,24 @@ async function scenarioOnline(browser) {
   return [paul, lea];
 }
 
+async function scenarioDemoAccess(browser) {
+  // Serveur sans DEMO_CODE : aucune trace du mode démo
+  const plain = await phone(browser, `http://localhost:${NODEMO_PORT}/`, 'sans-code', { mode: 'online' });
+  const t = await text(plain);
+  assert.match(t, /EN LIGNE/);
+  assert.doesNotMatch(t, /démo/i, 'aucune mention de la démo sans code configuré');
+  // Serveur avec code : lien discret, mauvais code refusé
+  const page = await phone(browser, `http://localhost:${ONLINE_PORT}/`, 'acces-demo', { mode: 'online' });
+  assert.doesNotMatch(await text(page), /Conducteurs virtuels|Des conducteurs virtuels/);
+  await unlockDemo(page, 'mauvais-code');
+  await until(page, 'refus du mauvais code', async () => /Code incorrect/.test(await text(page)), 10);
+  assert.match(await text(page), /EN LIGNE/);
+  page.errors.length = 0;
+  return [plain, page];
+}
+
 async function scenarioDemoGive(browser) {
-  const base = `http://localhost:${STATIC_PORT}/`;
-  const me = await phone(browser, base, 'demo-donneur', { mode: 'demo', pos: { lat: 48.8566, lng: 2.3522 } });
-  assert.match(await text(me), /DÉMO/);
+  const me = await demoPhone(browser, 'demo-donneur');
   await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
   await demoSpeed(me);
   await announce(me, '10 min');
@@ -214,8 +244,7 @@ async function scenarioDemoGive(browser) {
 }
 
 async function scenarioDemoSearch(browser) {
-  const base = `http://localhost:${STATIC_PORT}/`;
-  const me = await phone(browser, base, 'demo-chercheur', { mode: 'demo', pos: { lat: 48.8566, lng: 2.3522 } });
+  const me = await demoPhone(browser, 'demo-chercheur');
   await onboard(me, 'Léa', 'Peugeot 208 2021 blanche');
   await demoSpeed(me);
   await searchHere(me);
@@ -234,14 +263,15 @@ async function scenarioDemoSearch(browser) {
 // ---------------------------------------------------------------------------
 
 const { chromium } = await loadPlaywright();
-const servers = [startServer(ONLINE_PORT, ['--memory']), startServer(STATIC_PORT, ['--static'])];
+const servers = [startServer(ONLINE_PORT, ['--memory'], { DEMO_CODE }), startServer(NODEMO_PORT, ['--memory'])];
 let failed = 0;
 try {
   await waitHttp(`http://localhost:${ONLINE_PORT}/api/health`);
-  await waitHttp(`http://localhost:${STATIC_PORT}/`);
+  await waitHttp(`http://localhost:${NODEMO_PORT}/api/health`);
   const browser = await chromium.launch({ headless: !HEADED });
   for (const [name, fn] of [
     ['En ligne : transmission entre deux téléphones', scenarioOnline],
+    ['Accès démo réservé (code)', scenarioDemoAccess],
     ['Démo : je libère ma place', scenarioDemoGive],
     ['Démo : je cherche une place', scenarioDemoSearch],
   ]) {

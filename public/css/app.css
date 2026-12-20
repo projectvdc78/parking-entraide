@@ -1171,3 +1171,17 @@ p {
     transition: none !important;
   }
 }
+
+/* ---------- accès démo (testeurs) ---------- */
+.demo-unlock {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #fff;
+}
+.form-error {
+  color: var(--red, #b91c1c);
+  font-weight: 600;
+  margin: 4px 0;
+}
