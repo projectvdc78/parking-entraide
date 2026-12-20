@@ -1,4 +1,4 @@
-// API en ligne de Parking Entraide (mode « vrais utilisateurs »).
+// API en ligne de ParkAlert (mode « vrais utilisateurs »).
 //
 // Ce module ne dépend que des standards Web (Request / Response / crypto) : il tourne
 // tel quel dans une fonction Netlify et dans le serveur de développement local.
@@ -12,6 +12,7 @@
 //     pendant une réservation, et effacées dès qu'elle se termine (§19).
 //
 // Routes :
+//   GET  /ads.txt                            -> ligne AdSense (si un identifiant éditeur est configuré)
 //   GET  /api/health                         -> { ok: true, demo }  (demo : un code démo est configuré)
 //   POST /api/demo { code }                  -> { ok: true } si le code démo est bon, sinon 403
 //   POST /api/register { pseudo }            -> { token, view }   (compte lié à ce téléphone)
@@ -62,7 +63,14 @@ export class HttpError extends Error {
  * @param {number} [o.demoFailDelayMs]  pause après un mauvais code (freine les essais en série)
  * @param {object} [o.google]  connexion Google : { clientId, getKey? } (getKey : clés publiques, pour les tests)
  */
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null } = {}) {
+/** Ligne ads.txt d'AdSense à partir de l'identifiant éditeur (« ca-pub-123… » ou « pub-123… »). */
+export function adsTxt(client) {
+  const m = /^(?:ca-)?(pub-\d{10,20})$/.exec(String(client || '').trim());
+  return m ? `google.com, ${m[1]}, DIRECT, f08c47fec0942fa0\n` : null;
+}
+
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null, adsense = null } = {}) {
+  const adsTxtBody = adsTxt(adsense?.client);
   const googleClientId = google?.clientId || null;
   const googleGetKey = googleClientId ? google.getKey || googleKeys() : null;
   const demoCodeHash = demoCode ? sha256(String(demoCode).trim()) : null;
@@ -252,6 +260,12 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
   return async function handle(request) {
     const url = new URL(request.url);
     const route = (/\/api\/([a-z]+)\/?$/.exec(url.pathname) || [])[1];
+    if (url.pathname === '/ads.txt') {
+      return new Response(adsTxtBody || '# Aucun identifiant AdSense configuré (public/config.js > adsense.client)\n', {
+        status: adsTxtBody ? 200 : 404,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
+      });
+    }
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (route === 'health' && request.method === 'GET') {
@@ -286,7 +300,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       return json(404, { error: { code: 'not_found', message: 'Route inconnue.' } });
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
-      console.error('[parking-entraide] erreur interne', e);
+      console.error('[parkalert] erreur interne', e);
       return json(500, { error: { code: 'internal', message: 'Erreur interne du serveur.' } });
     }
   };

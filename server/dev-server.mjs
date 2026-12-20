@@ -30,7 +30,7 @@ async function googleOptions() {
   for (const k of keys) map.set(k.kid, await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
   return { clientId, getKey: async (kid) => map.get(kid) || null };
 }
-const api = staticOnly ? null : createApi({ store, demoCode: process.env.DEMO_CODE || '', google: await googleOptions() });
+const api = staticOnly ? null : createApi({ store, demoCode: process.env.DEMO_CODE || '', google: await googleOptions(), adsense: CONFIG.adsense });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -61,7 +61,7 @@ async function toRequest(req) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname.startsWith('/api/')) {
+    if (url.pathname.startsWith('/api/') || url.pathname === '/ads.txt') {
       if (!api) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         return res.end('Pas d’API en mode statique');
@@ -94,7 +94,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`Parking Entraide — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API en ligne active, démo ${process.env.DEMO_CODE ? 'avec code' : 'désactivée'}`})`);
+  console.log(`ParkAlert — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API en ligne active, démo ${process.env.DEMO_CODE ? 'avec code' : 'désactivée'}`})`);
   for (const list of Object.values(networkInterfaces())) {
     for (const ni of list || []) {
       if (ni.family === 'IPv4' && !ni.internal) console.log(`  sur le réseau local : http://${ni.address}:${port}`);

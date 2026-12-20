@@ -1,4 +1,4 @@
-# Parking Entraide
+# ParkAlert
 
 Application web mobile (PWA) pour **transmettre sa place de stationnement** à un conducteur qui en cherche une.
 Prototype MVP réalisé d'après le *Cahier des charges fonctionnel complet* (39 sections) : chaque règle
@@ -118,6 +118,31 @@ Pour changer d'ID client sans toucher au code : variable Netlify `GOOGLE_CLIENT_
 celle de `config.js`, pour le serveur comme pour le bouton). Pour retirer la connexion Google :
 `googleClientId: ''` dans `public/config.js`. La démo n'utilise jamais Google.
 
+### Publicité (Google AdSense)
+
+Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **« Comment ça marche »**,
+jamais pendant une recherche, un départ ou une réservation (la personne conduit), ni à l'inscription.
+Tant que `adsense` est vide dans `public/config.js`, aucun script publicitaire n'est chargé.
+
+1. **Un nom de domaine** (ex. `parkalert.fr`, environ 10 € par an), branché sur Netlify : *Domain
+   management → Add a domain*. AdSense demande un site que vous contrôlez : une adresse en
+   `.netlify.app` est en général refusée.
+2. Sur <https://adsense.google.com> : créez le compte et ajoutez le site. Pour l'**associer**, choisissez la
+   méthode **« Extrait ads.txt »** après l'étape 3 : le fichier `/ads.txt` est produit automatiquement.
+3. Dans `public/config.js`, renseignez `adsense.client` avec votre identifiant éditeur (`ca-pub-…`,
+   *Compte → Paramètres → Informations sur le compte*). Envoyez la modification sur GitHub : Netlify
+   republie le site, et `https://votre-domaine/ads.txt` contient la bonne ligne.
+4. *Confidentialité et messages* → **Message RGPD (réglementations européennes)** : créez et publiez-le.
+   Google l'affiche lui-même aux visiteurs européens avant toute annonce personnalisée (obligatoire en Europe).
+5. Une fois le site **approuvé** (quelques jours à quelques semaines) : *Annonces → Par bloc d'annonces →
+   Annonces display*, copiez l'**ID du bloc** (`data-ad-slot`, des chiffres) dans `adsense.slot`.
+6. Laissez les **annonces automatiques désactivées** : elles pourraient se placer sur la carte ou sur les
+   boutons, y compris pendant la conduite.
+
+Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent à la validation AdSense
+et à l'écran de consentement Google : **complétez les passages surlignés** (éditeur, adresse, e-mail de
+contact, durée de conservation des comptes inactifs).
+
 ### GitHub
 
 GitHub garde le code et lance les tests automatiques à chaque envoi (workflow `.github/workflows/tests.yml`,
@@ -135,13 +160,13 @@ n'est pas un secret).
 | Cahier des charges | Dans l'application |
 |---|---|
 | §3 Profil | Pseudonyme seul (pas de nom, pas de téléphone), points, fiabilité, historique |
-| §4 Véhicule | Saisie libre (« Renault Captur 2023 rouge ») → identification marque/modèle/génération par une base de dimensions constructeurs ; l'outil **n'invente jamais** de dimensions : sinon saisie manuelle, marquée « saisie par vous » |
+| §4 Véhicule | En trois étapes : **le modèle** (suggestions pendant la frappe : « Capt » → Captur I, II…, tolérant aux fautes ; dimensions issues d'une base constructeurs, l'outil **n'invente jamais** de dimensions : sinon saisie manuelle, marquée « saisie par vous »), puis **la couleur**, puis **la plaque d'immatriculation** (mise au format AB-123-CD, ancien format et plaques étrangères acceptés) |
 | §5 Préférence | Serré / Normal / À l'aise / Personnalisé (+30 / +50 / +100 cm / au choix), modifiable à chaque recherche |
 | §6–§7 Qualité de la place | « Ma voiture est garée ici », qualification maintenant ou plus tard (redemandée avant d'annoncer) ; longueur estimée = véhicule du donneur + espace autour |
 | §8–§9 Recherche | Destination (adresse, carte ou position), rayon 200 m → 1,5 km ; **rayon intelligent** : une place un peu hors rayon est proposée s'il y a peu de candidats, avec le message « place à 520 m, vous aviez demandé 400 m » |
 | §10–§11 Départ | Maintenant / 5 / 10 / 15 / 20 / 30 min / personnalisé ; rappel d'annonce |
 | §12–§14, §35 Priorités | Taille d'abord (les points ne rendent jamais compatible un véhicule incompatible), puis temps ; **départ différé : priorité aux points** ; **« Maintenant » : le plus rapide d'abord** (les points départagent les temps proches) ; avertissement « pas de points si personne ne récupère la place » |
-| §15–§17 Proposition | Proposition à un seul conducteur à la fois, délai de réponse, puis le suivant ; le donneur voit « Peugeot 208 blanche souhaite récupérer votre place – arrivée estimée : 7 min » (modèle + couleur, jamais la plaque) |
+| §15–§17 Proposition | Proposition à un seul conducteur à la fois, délai de réponse, puis le suivant ; le donneur voit « Peugeot 208 blanche souhaite récupérer votre place – arrivée estimée : 7 min » (modèle + couleur ; pas encore la plaque) ; une fois la place réservée, chacun voit aussi **la fin de la plaque** de l'autre (« ••-•82-KL », §17 : la plaque complète n'est jamais transmise) |
 | §18–§19 Guidage | Positions partagées **uniquement pendant la réservation** ; « Paul rejoint son véhicule – environ 4 min », « bientôt à son véhicule », « prêt » ; position du donneur **approximative** tant qu'il est loin de sa voiture ; arrêt automatique du partage |
 | §20–§22 Arrivée | Rappel au donneur 3 min avant ; bouton **JE SUIS DANS MA VOITURE ET PRÊT À PARTIR** ; « ne bloquez pas la rue » ; détection de proximité 50 m (+ précision GPS) |
 | §23–§24 Retard | Tolérance 2 min, avertissement, puis le donneur choisit : attendre +2 / +5 / +10 min / personnalisé, ou **réattribution urgente** (le plus rapide, puis points, puis fiabilité) |
@@ -168,6 +193,8 @@ Toutes ces valeurs sont dans **`public/js/core/rules.js`**, commentées, pour ê
   une preuve de chaque côté (le donneur s'était déclaré prêt près de sa voiture, ou le GPS du conducteur
   est resté sur la place).
 - **« Prêt à partir » (§20)** : refusé si le GPS place clairement le donneur loin de sa voiture.
+- **Plaque (§17)** : demandée pour chaque véhicule (`plateRequired`) ; l'autre conducteur n'en voit que les
+  4 derniers caractères (`plateVisibleChars`, 0 pour la masquer entièrement).
 - **Fiabilité (§31)** : sur 100 ; annulation tardive −6, absence −12, retards répétés −3 puis −5,
   +1 par transmission réussie.
 
@@ -183,7 +210,8 @@ public/                      site statique (aucune étape de build)
     rules.js                 toutes les règles calibrables
     engine.js                état, actions, priorités, réservations, points, fiabilité
     demo.js                  conducteurs virtuels du mode démo
-    vehicle-parser.js        identification du véhicule à partir d'un texte libre
+    vehicle-parser.js        identification du véhicule et suggestions pendant la frappe
+    plate.js                 plaques : mise au format, masquage
     vehicles-db.js           base de dimensions (échantillon à vérifier)
     geo.js, format.js
   js/backend/local.js        mode démo : moteur dans le navigateur (localStorage)
@@ -210,7 +238,8 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
   deux téléphones qui agissent en même temps ne s'écrasent pas. Les positions en direct sont stockées à
   part, **seulement pendant une réservation**, puis supprimées.
 - **Vie privée** : chaque utilisateur ne reçoit que sa propre vue (pseudonyme, modèle et couleur de
-  l'autre véhicule, position approximative puis précise près de la place) ; pas de plaque, pas de nom.
+  l'autre véhicule et fin de sa plaque pendant une réservation, position approximative puis précise près
+  de la place) ; jamais la plaque complète, ni nom, ni e-mail.
 
 ---
 
@@ -220,20 +249,22 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-47 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+52 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
-(signature falsifiée, mauvaise clé, jeton expiré, mauvais destinataire… sont refusés).
+(signature falsifiée, mauvaise clé, jeton expiré, mauvais destinataire… sont refusés), les plaques
+(format, masquage, jamais transmises en entier) et le fichier `ads.txt`.
 
 ```bash
 npm run test:e2e
 ```
 
-Cinq scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
-accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, et les
-comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant),
-avec un faux Google de test. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
+Six scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
+accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
+comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant)
+avec un faux Google de test, et la publicité (présente sur l'accueil et les pages d'information,
+absente pendant une recherche) avec un faux AdSense. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :
 

@@ -1,13 +1,12 @@
-// §4 / §5 — enregistrer un véhicule avec l'assistant d'identification.
+// §4 / §5 / §17 — enregistrer un véhicule : le modèle, puis la couleur, puis la plaque.
 import { html, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Field, Section, Stepper, Banner, Swatch } from '../components.js';
-import { identifyVehicle, vehicleFromEntry } from '../../core/vehicle-parser.js';
+import { Btn, Chips, Field, Section, Stepper, Banner, Swatch, Plate } from '../components.js';
+import { suggestVehicles, vehicleFromEntry } from '../../core/vehicle-parser.js';
+import { normalizePlate } from '../../core/plate.js';
 import { DB_SOURCE } from '../../core/vehicles-db.js';
-import { COLORS, COLOR_SWATCH, meters, colorFem } from '../../core/format.js';
+import { COLORS, COLOR_SWATCH, meters, colorFem, vehicleLabel } from '../../core/format.js';
 import { COMFORT_OPTIONS } from '../options.js';
 import { RULES } from '../../core/rules.js';
-
-const EXAMPLES = ['Renault Captur 2023 rouge', 'Peugeot 208 blanche 2021', 'Clio 5 grise', 'Tesla Model 3 noire'];
 
 function ColorPicker({ value, onChange }) {
   return html`<div class="colors" role="radiogroup" aria-label="Couleur">
@@ -30,80 +29,102 @@ function yearsText(v) {
   return `${v.from}–${v.to ?? 'aujourd’hui'}`;
 }
 
+const EXAMPLES = ['Renault Captur', 'Peugeot 208', 'Clio', 'Tesla Model 3'];
+const STEPS = { model: 1, manual: 1, color: 2, plate: 3 };
+
+function Progress({ step }) {
+  const n = STEPS[step];
+  return html`<ol class="wizard-steps" aria-label=${`Étape ${n} sur 3`}>
+    ${['Modèle', 'Couleur', 'Plaque'].map((label, i) => html`<li class=${i + 1 < n ? 'done' : i + 1 === n ? 'on' : ''}>${label}</li>`)}
+  </ol>`;
+}
+
+function VehicleSummary({ v }) {
+  return html`<p class="muted">
+    <b>${v.brand} ${v.model}</b>${v.generation ? ` (${v.generation})` : ''} · ${meters(v.lengthCm)} × ${meters(v.widthCm)}${v.source === 'base' ? ' · base automobile' : ' · saisi par vous'}
+  </p>`;
+}
+
+/** Saisie de la plaque, avec aperçu au bon format. */
+export function PlateInput({ value, onInput, autofocus = false }) {
+  const p = normalizePlate(value);
+  const typed = value.replace(/[^a-z0-9]/gi, '').length;
+  return html`<${Field}
+      label="Plaque d'immatriculation"
+      hint=${p ? null : typed >= 4 ? 'Format non reconnu. Exemple : AB-123-CD.' : 'Exemple : AB-123-CD'}
+    >
+      <input
+        class="input plate-input"
+        value=${value}
+        placeholder="AB-123-CD"
+        maxlength="14"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        autofocus=${autofocus}
+        onInput=${(e) => onInput(e.target.value)}
+      />
+    </${Field}>
+    ${p ? html`<p class="plate-preview"><${Plate} plate=${p.plate} french=${p.kind !== 'autre'} />${p.kind === 'autre' ? html` <span class="muted small">plaque étrangère ?</span>` : null}</p>` : null}`;
+}
+
 export function VehicleWizard({ ctx, onDone, first = false }) {
-  const [step, setStep] = useState('describe');
+  const [step, setStep] = useState('model');
   const [text, setText] = useState('');
-  const [result, setResult] = useState(null);
   const [choice, setChoice] = useState(null); // véhicule (sans id) en cours de création
   const [manual, setManual] = useState({ brand: '', model: '', length: 4.2, width: 1.8 });
+  const [plate, setPlate] = useState('');
   const [comfort, setComfort] = useState('normal');
   const [custom, setCustom] = useState(60);
 
-  const identify = (q = text) => {
-    const r = identifyVehicle(q);
-    setText(q);
-    setResult(r);
-    setStep('choose');
-  };
+  const sugg = text.trim().length >= 2 ? suggestVehicles(text) : null;
 
   const pick = (entry) => {
-    setChoice({ ...vehicleFromEntry(entry, { year: result.year, color: result.color }) });
-    setStep('confirm');
+    // une couleur tapée avec le modèle (« Captur rouge ») est reprise à l'étape suivante
+    setChoice(vehicleFromEntry(entry, { year: sugg?.year, color: choice?.color || sugg?.color }));
+    setStep('color');
   };
 
   const save = async () => {
-    const v = { ...choice, comfort, comfortCustomCm: comfort === 'perso' ? custom : null };
+    const v = { ...choice, plate, comfort, comfortCustomCm: comfort === 'perso' ? custom : null };
     const r = await ctx.act('addVehicle', v, { okToast: 'Véhicule enregistré.' });
     if (r.ok) onDone && onDone();
   };
 
-  if (step === 'describe') {
+  const title = first ? html`<${Section} title="Votre véhicule" step="2"><${Progress} step=${step} /></${Section}>` : html`<${Progress} step=${step} />`;
+
+  if (step === 'model') {
     return html`<div class="wizard">
-      <${Section} title="Votre véhicule" step=${first ? '2' : null}>
-        <p class="muted">Décrivez-le simplement : l'assistant le reconnaît, puis les dimensions viennent de la base automobile.</p>
-        <${Field} label="Marque, modèle, année, couleur">
+      ${title}
+      <${Section} title="Quel est votre modèle ?">
+        <${Field} label="Marque et modèle">
           <input
             class="input"
             value=${text}
-            placeholder="ex. Renault Captur 2023 rouge"
+            placeholder="ex. Renault Captur"
             autocomplete="off"
             onInput=${(e) => setText(e.target.value)}
-            onKeyDown=${(e) => e.key === 'Enter' && text.trim() && identify()}
+            onKeyDown=${(e) => e.key === 'Enter' && sugg?.vehicles.length && pick(sugg.vehicles[0])}
           />
         </${Field}>
-        <div class="examples">
-          ${EXAMPLES.map((ex) => html`<button type="button" class="link" onClick=${() => identify(ex)}>${ex}</button>`)}
-        </div>
-        <${Btn} big kind="primary" disabled=${!text.trim()} onClick=${() => identify()}>Identifier mon véhicule</${Btn}>
-        <button type="button" class="link center" onClick=${() => setStep('manual')}>Saisir les dimensions moi-même</button>
-      </${Section}>
-    </div>`;
-  }
-
-  if (step === 'choose') {
-    const cands = result?.candidates || [];
-    return html`<div class="wizard">
-      <${Section} title="Est-ce votre véhicule ?">
-        ${cands.length
-          ? html`<p class="muted">
-              Reconnu dans « ${result.query} »${result.year ? html` · année <b>${result.year}</b>` : ''}${result.color ? html` · couleur <b>${colorFem(result.color)}</b>` : ''}
-            </p>`
-          : html`<${Banner} tone="warn" icon="?">Aucun véhicule de la base ne correspond. Essayez une autre formulation ou saisissez les dimensions.</${Banner}>`}
-        <div class="list">
-          ${cands.map(
-            (c) => html`<button type="button" class="list-item" onClick=${() => pick(c.vehicle)}>
-              <div class="li-main">
-                <b>${c.vehicle.brand} ${c.vehicle.model}</b> <span class="muted">(${c.vehicle.generation}, ${yearsText(c.vehicle)})</span>
+        ${sugg
+          ? html`<div class="list" role="list">
+                ${sugg.vehicles.map(
+                  (v) => html`<button type="button" class="list-item" onClick=${() => pick(v)}>
+                    <div class="li-main"><b>${v.brand} ${v.model}</b> <span class="muted">(${v.generation}, ${yearsText(v)})</span></div>
+                    <div class="li-sub">${meters(v.lengthCm)} × ${meters(v.widthCm)} · base automobile</div>
+                  </button>`,
+                )}
               </div>
-              <div class="li-sub">${meters(c.vehicle.lengthCm)} × ${meters(c.vehicle.widthCm)} · source : base automobile</div>
-              <span class=${`badge badge-${c.confidence}`}>${c.confidence === 'haute' ? 'Très probable' : c.confidence === 'moyenne' ? 'Probable' : 'Possible'}</span>
-            </button>`,
-          )}
-        </div>
-        <div class="row">
-          <${Btn} kind="ghost" onClick=${() => setStep('describe')}>Modifier ma saisie</${Btn}>
-          <${Btn} kind="ghost" onClick=${() => setStep('manual')}>Saisie manuelle</${Btn}>
-        </div>
+              ${sugg.more ? html`<p class="muted small">Précisez la marque ou le modèle pour voir les autres.</p>` : null}
+              ${!sugg.vehicles.length
+                ? html`<${Banner} tone="warn" icon="?">Aucun modèle de la base ne correspond. Vérifiez l'orthographe ou saisissez les dimensions.</${Banner}>`
+                : null}`
+          : html`<p class="muted small">Tapez la marque ou le modèle, puis choisissez dans la liste : les dimensions viennent de la base automobile.</p>
+              <div class="examples">
+                ${EXAMPLES.map((ex) => html`<button type="button" class="link" onClick=${() => setText(ex)}>${ex}</button>`)}
+              </div>`}
+        <button type="button" class="link center" onClick=${() => setStep('manual')}>Mon modèle n'est pas dans la liste</button>
       </${Section}>
     </div>`;
   }
@@ -111,6 +132,7 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
   if (step === 'manual') {
     const valid = manual.brand.trim() && manual.model.trim();
     return html`<div class="wizard">
+      ${title}
       <${Section} title="Saisie manuelle">
         <${Banner} tone="warn" icon="!">Ces dimensions seront indiquées comme « saisies par vous ». Vérifiez-les sur la carte grise ou la fiche constructeur (longueur et largeur hors rétroviseurs).</${Banner}>
         <div class="grid2">
@@ -124,22 +146,36 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
           kind="primary"
           disabled=${!valid}
           onClick=${() => {
-            setChoice({ brand: manual.brand.trim(), model: manual.model.trim(), generation: null, year: null, color: null, lengthCm: Math.round(manual.length * 100), widthCm: Math.round(manual.width * 100), source: 'manuel' });
-            setStep('confirm');
+            setChoice({ brand: manual.brand.trim(), model: manual.model.trim(), generation: null, year: null, color: choice?.color || null, lengthCm: Math.round(manual.length * 100), widthCm: Math.round(manual.width * 100), source: 'manuel' });
+            setStep('color');
           }}
         >Continuer</${Btn}>
-        <button type="button" class="link center" onClick=${() => setStep('describe')}>Retour à l'assistant</button>
+        <button type="button" class="link center" onClick=${() => setStep('model')}>Revenir à la liste des modèles</button>
       </${Section}>
     </div>`;
   }
 
-  // confirmation : couleur + préférence de stationnement (§5)
+  if (step === 'color') {
+    return html`<div class="wizard">
+      ${title}
+      <${Section} title="Quelle est sa couleur ?">
+        <${VehicleSummary} v=${choice} />
+        <${ColorPicker} value=${choice.color} onChange=${(c) => setChoice({ ...choice, color: c })} />
+      </${Section}>
+      <${Btn} big kind="primary" disabled=${!choice.color} onClick=${() => setStep('plate')}>Continuer</${Btn}>
+      <button type="button" class="link center" onClick=${() => setStep(choice.source === 'base' ? 'model' : 'manual')}>Changer de modèle</button>
+    </div>`;
+  }
+
+  // plaque + préférence de stationnement (§5)
+  const plateOk = !!normalizePlate(plate);
   const need = choice.lengthCm + (comfort === 'perso' ? custom : RULES.comfortMarginCm[comfort]);
   return html`<div class="wizard">
-    <${Section} title="Couleur">
-      <p class="muted">${choice.brand} ${choice.model}${choice.generation ? ` (${choice.generation})` : ''} · ${meters(choice.lengthCm)} × ${meters(choice.widthCm)}
-        ${choice.source === 'base' ? ' · source : base automobile' : ' · saisi par vous'}</p>
-      <${ColorPicker} value=${choice.color} onChange=${(c) => setChoice({ ...choice, color: c })} />
+    ${title}
+    <${Section} title="Votre plaque d'immatriculation">
+      <p class="muted">${vehicleLabel(choice)}</p>
+      <${PlateInput} value=${plate} onInput=${setPlate} />
+      <p class="muted small">Elle sert à reconnaître la bonne voiture au moment de l'échange. L'autre conducteur n'en voit que la fin (par exemple ••-•23-CD), et seulement une fois la place réservée.</p>
     </${Section}>
     <${Section} title="Pour vous garer, vous préférez…">
       <${Chips} options=${COMFORT_OPTIONS} value=${comfort} onChange=${setComfort} columns=${2} label="Préférence de stationnement" />
@@ -148,8 +184,8 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
         : null}
       <p class="hint-box">Votre voiture ${meters(choice.lengthCm)} + ${COMFORT_OPTIONS.find((o) => o.value === comfort).label} = besoin estimé de <b>${meters(need)}</b>. Modifiable pour chaque recherche.</p>
     </${Section}>
-    <${Btn} big kind="primary" disabled=${!choice.color} busy=${ctx.busy === 'addVehicle'} onClick=${save}>Enregistrer ce véhicule</${Btn}>
-    ${!choice.color ? html`<p class="muted center">Choisissez la couleur : l'autre conducteur s'en sert pour vous reconnaître.</p>` : null}
+    <${Btn} big kind="primary" disabled=${!plateOk} busy=${ctx.busy === 'addVehicle'} onClick=${save}>Enregistrer ce véhicule</${Btn}>
+    <button type="button" class="link center" onClick=${() => setStep('color')}>Changer la couleur</button>
     <p class="muted small center">Base : ${DB_SOURCE}</p>
   </div>`;
 }

@@ -7,11 +7,11 @@ export const MIN = 60000;
 export const SEC = 1000;
 export const CENTER = { lat: 48.8566, lng: 2.3522 }; // Paris
 
-export const CAPTUR = { brand: 'Renault', model: 'Captur', generation: 'II', year: 2023, color: 'rouge', lengthCm: 423, widthCm: 180, source: 'base', comfort: 'normal' };
-export const P208 = { brand: 'Peugeot', model: '208', generation: 'II', year: 2021, color: 'blanc', lengthCm: 406, widthCm: 175, source: 'base', comfort: 'normal' };
-export const TWINGO = { brand: 'Renault', model: 'Twingo', generation: 'III phase 2', year: 2020, color: 'jaune', lengthCm: 362, widthCm: 165, source: 'base', comfort: 'serre' };
-export const ESPACE = { brand: 'Renault', model: 'Espace', generation: 'V', year: 2018, color: 'noir', lengthCm: 486, widthCm: 189, source: 'base', comfort: 'normal' };
-export const CLIO = { brand: 'Renault', model: 'Clio', generation: 'V', year: 2022, color: 'gris', lengthCm: 405, widthCm: 180, source: 'base', comfort: 'normal' };
+export const CAPTUR = { plate: 'GH-482-KL', brand: 'Renault', model: 'Captur', generation: 'II', year: 2023, color: 'rouge', lengthCm: 423, widthCm: 180, source: 'base', comfort: 'normal' };
+export const P208 = { plate: 'FT-317-BX', brand: 'Peugeot', model: '208', generation: 'II', year: 2021, color: 'blanc', lengthCm: 406, widthCm: 175, source: 'base', comfort: 'normal' };
+export const TWINGO = { plate: 'DR-905-AZ', brand: 'Renault', model: 'Twingo', generation: 'III phase 2', year: 2020, color: 'jaune', lengthCm: 362, widthCm: 165, source: 'base', comfort: 'serre' };
+export const ESPACE = { plate: 'EK-221-MP', brand: 'Renault', model: 'Espace', generation: 'V', year: 2018, color: 'noir', lengthCm: 486, widthCm: 189, source: 'base', comfort: 'normal' };
+export const CLIO = { plate: 'CB-640-RT', brand: 'Renault', model: 'Clio', generation: 'V', year: 2022, color: 'gris', lengthCm: 405, widthCm: 180, source: 'base', comfort: 'normal' };
 
 /** Distance (m) à vol d'oiseau correspondant à un temps de trajet en voiture (min). */
 export function metersForEta(etaMin) {

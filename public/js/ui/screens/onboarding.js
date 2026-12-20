@@ -2,6 +2,7 @@
 import { html, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Field, Section, Banner, Card } from '../components.js';
 import { VehicleWizard } from './vehicle.js';
+import { InfoLinks } from '../info-links.js';
 import { GoogleButton } from '../google-button.js';
 
 /** Accès au mode démo réservé aux testeurs : lien discret, puis saisie du code. */
@@ -111,7 +112,7 @@ export function Onboarding({ ctx }) {
   return html`<div class="onboarding">
     <div class="hero">
       <div class="hero-logo" aria-hidden="true">P</div>
-      <h1>Parking Entraide</h1>
+      <h1>ParkAlert</h1>
       <p class="tagline">Transmettez votre place à un conducteur qui en cherche une.</p>
     </div>
     <div class="principle">
@@ -153,5 +154,6 @@ export function Onboarding({ ctx }) {
     ${backend.mode === 'demo'
       ? html`<${Banner} tone="info" icon="i">Astuce : ouvrez l'appli dans deux fenêtres de ce navigateur avec deux profils différents pour simuler deux téléphones.</${Banner}>`
       : null}
+    <${InfoLinks} />
   </div>`;
 }

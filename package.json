@@ -1,5 +1,5 @@
 {
-  "name": "parking-entraide",
+  "name": "parkalert",
   "version": "0.1.0",
   "description": "Application collaborative pour transmettre une place de stationnement entre conducteurs (prototype MVP).",
   "type": "module",

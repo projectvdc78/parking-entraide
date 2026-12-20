@@ -71,6 +71,20 @@ async function fullFlow(api, clock) {
 }
 
 describe('API — stockage mémoire', () => {
+  test('ads.txt : produit à partir de l’identifiant éditeur AdSense', async () => {
+    const get = async (adsense) => {
+      const res = await createApi({ store: memoryStore(), adsense })(new Request('https://app.test/ads.txt'));
+      return { status: res.status, text: await res.text(), type: res.headers.get('content-type') };
+    };
+    const on = await get({ client: 'ca-pub-1234567890123456' });
+    assert.equal(on.status, 200);
+    assert.equal(on.text, 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n');
+    assert.match(on.type, /text\/plain/);
+    assert.equal((await get({ client: '' })).status, 404);
+    assert.equal((await get({ client: 'n’importe quoi' })).status, 404);
+    assert.equal((await get(null)).status, 404);
+  });
+
   test('accès démo : désactivé sans code, sinon réservé à qui a le bon code', async () => {
     const off = client(createApi({ store: memoryStore() }));
     assert.equal((await off.call('/api/health')).body.demo, false);

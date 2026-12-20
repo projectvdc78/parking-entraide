@@ -10,7 +10,7 @@ const DEMO_UNLOCK_KEY = 'pe-demo-unlocked';
 
 function fatal(msg) {
   const el = document.getElementById('app');
-  el.innerHTML = `<div class="fatal"><h1>Parking Entraide</h1><p>${msg}</p><button onclick="location.reload()">Recharger</button></div>`;
+  el.innerHTML = `<div class="fatal"><h1>ParkAlert</h1><p>${msg}</p><button onclick="location.reload()">Recharger</button></div>`;
 }
 
 /**
@@ -90,7 +90,7 @@ async function boot() {
   });
 }
 
-window.addEventListener('error', (e) => console.error('[parking-entraide]', e.error || e.message));
+window.addEventListener('error', (e) => console.error('[parkalert]', e.error || e.message));
 boot().catch((e) => {
   console.error(e);
   fatal("L'application n'a pas pu démarrer. Vérifiez votre connexion puis rechargez la page.");

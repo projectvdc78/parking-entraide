@@ -1,4 +1,4 @@
-// Moteur de Parking Entraide.
+// Moteur de ParkAlert.
 //
 // Ce module est « pur » : il ne dépend ni du navigateur ni du serveur. Il reçoit un état
 // (objet JSON), un utilisateur, une action et l'heure courante, et modifie l'état.
@@ -13,6 +13,7 @@
 import { RULES } from './rules.js';
 import { distanceM, driveEtaMin, walkMin, approximate, isValidPoint } from './geo.js';
 import { vehicleLabel, reliabilityLabel, clockText, distanceText, minutesText, COLORS } from './format.js';
+import { normalizePlate, maskPlate } from './plate.js';
 
 const MIN = 60000;
 const DAY = 24 * 60 * MIN;
@@ -238,6 +239,15 @@ function sanitizeVehicle(input, partial = false) {
     const w = Math.round(Number(input.widthCm));
     if (!(w >= 120 && w <= 260)) fail('vehicle_invalid', 'Largeur invalide (entre 1,2 et 2,6 m).');
     out.widthCm = w;
+  }
+  if (!partial || input.plate !== undefined) {
+    const raw = String(input.plate ?? '').trim();
+    if (raw) {
+      const p = normalizePlate(raw);
+      if (!p) fail('plate_invalid', "Plaque d'immatriculation non reconnue (ex. AB-123-CD).");
+      out.plate = p.plate;
+    } else if (partial || !RULES.plateRequired) out.plate = null;
+    else fail('plate_required', "Indiquez la plaque d'immatriculation : elle aide l'autre conducteur à vous reconnaître.");
   }
   if (!partial || input.source !== undefined) out.source = input.source === 'base' ? 'base' : 'manuel';
   if (!partial || input.dbId !== undefined) out.dbId = input.dbId ? str(input.dbId, 60) : null;
@@ -1393,9 +1403,15 @@ export function tick(state, now) {
 // Vue : ce que voit un utilisateur (aucune donnée privée des autres)
 // ---------------------------------------------------------------------------
 
-function vehicleView(v) {
+/**
+ * Vue d'un véhicule. `own` : véhicule de l'utilisateur (plaque complète) ; sinon `plateHint`
+ * (fin de la plaque) n'est donnée que si `withPlate` (pendant une réservation, §17).
+ */
+function vehicleView(v, { own = true, withPlate = false } = {}) {
   if (!v) return null;
+  const plate = own ? { plate: v.plate || null } : withPlate && RULES.plateVisibleChars > 0 ? { plateHint: maskPlate(v.plate, RULES.plateVisibleChars) } : {};
   return {
+    ...plate,
     id: v.id,
     brand: v.brand,
     model: v.model,
@@ -1489,7 +1505,7 @@ function reservationView(state, r, userId, now) {
     myVehicle: vehicleView(role === 'giver' ? gv : sv),
     other: {
       pseudo: other.pseudo,
-      vehicle: vehicleView(role === 'giver' ? sv : gv),
+      vehicle: vehicleView(role === 'giver' ? sv : gv, { own: false, withPlate: true }),
       reliabilityLabel: reliabilityLabel(other.reliability),
       position: otherPosition,
     },
@@ -1616,7 +1632,7 @@ export function buildView(state, userId, now) {
       const s = state.searches[o.searchId];
       request = {
         offerId: o.id,
-        vehicle: vehicleView(state.vehicles[s.vehicleId]),
+        vehicle: vehicleView(state.vehicles[s.vehicleId], { own: false }),
         etaMin: driveEtaMin(searchPos(state, s, now), spot),
         expiresAt: o.giverExpiresAt,
       };

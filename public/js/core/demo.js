@@ -62,10 +62,17 @@ export function initDemo(state, { enabled = true, behavior = 'ponctuel' } = {}) 
   return state.demo;
 }
 
+// Plaques fictives (format AB-123-CD) pour les conducteurs virtuels.
+const PLATE_LETTERS = 'ABCDEFGHJKLMNPRSTVXYZ';
+function botPlate(i) {
+  const L = (k) => PLATE_LETTERS[k % PLATE_LETTERS.length];
+  return `${L(i * 3 + 5)}${L(i * 7 + 2)}-${String(100 + ((i * 137) % 900)).padStart(3, '0')}-${L(i * 5 + 11)}${L(i * 11 + 3)}`;
+}
+
 function ensureBots(state, now) {
   const d = state.demo;
   const all = [...SEEKER_BOTS.map((b) => ({ ...b, role: 'seeker' })), ...GIVER_BOTS.map((b) => ({ ...b, role: 'giver' }))];
-  for (const def of all) {
+  for (const [i, def] of all.entries()) {
     if (Object.values(d.bots).some((b) => b.pseudo === def.pseudo)) continue;
     const id = registerUser(state, { pseudo: def.pseudo, bot: true, points: def.points, reliability: def.reliability }, now);
     const entry = findVehicleById(def.db);
@@ -84,6 +91,7 @@ function ensureBots(state, now) {
         source: 'base',
         dbId: entry.id,
         comfort: def.comfort,
+        plate: botPlate(i),
       },
       now,
     );

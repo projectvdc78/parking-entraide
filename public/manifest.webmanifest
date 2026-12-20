@@ -1,6 +1,6 @@
 {
-  "name": "Parking Entraide",
-  "short_name": "Parking",
+  "name": "ParkAlert",
+  "short_name": "ParkAlert",
   "description": "Transmettez votre place de stationnement à un conducteur qui en cherche une.",
   "lang": "fr",
   "start_url": "./",

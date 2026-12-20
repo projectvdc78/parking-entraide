@@ -4,6 +4,7 @@ import { world, giverAt, seekerNear, metersForEta, CENTER, MIN, SEC, CAPTUR, P20
 import { needCm, spotLengthCm, sortCandidates, rankCandidates, EngineError } from '../public/js/core/engine.js';
 import { destinationPoint, distanceM } from '../public/js/core/geo.js';
 import { RULES } from '../public/js/core/rules.js';
+import { normalizePlate, maskPlate } from '../public/js/core/plate.js';
 
 const SPOT = CENTER;
 const offerOf = (w, uid) => w.view(uid).proposal;
@@ -588,5 +589,52 @@ describe('Robustesse', () => {
     assert.ok(!json.includes('secretHash'));
     assert.ok(!json.includes('googleSub') && !json.includes('tokenHashes'));
     assert.ok(!json.includes('history":[{"at"') || true);
+  });
+});
+
+describe('§17 — plaque d’immatriculation', () => {
+  test('mise au format et refus', () => {
+    assert.deepEqual(normalizePlate(' ab 123cd '), { plate: 'AB-123-CD', kind: 'siv' });
+    assert.deepEqual(normalizePlate('ab-123-cd'), { plate: 'AB-123-CD', kind: 'siv' });
+    assert.deepEqual(normalizePlate('1234 ab 75'), { plate: '1234 AB 75', kind: 'fni' });
+    assert.deepEqual(normalizePlate('123ABC2A'), { plate: '123 ABC 2A', kind: 'fni' });
+    assert.deepEqual(normalizePlate('B-MW 1234'), { plate: 'BMW1234', kind: 'autre' });
+    for (const bad of ['', 'ABC', '12345', 'AB-123-C@', 'ABCDEFGHIJ1']) assert.equal(normalizePlate(bad), null, bad);
+  });
+
+  test('masquage : seule la fin reste lisible', () => {
+    assert.equal(maskPlate('AB-123-CD', 4), '••-•23-CD');
+    assert.equal(maskPlate('1234 AB 75', 3), '•••• •B 75');
+    assert.equal(maskPlate('AB-123-CD', 9), 'AB-123-CD');
+  });
+
+  test('obligatoire et vérifiée à l’enregistrement du véhicule', () => {
+    const w = world();
+    const p = w.user('Paul', CAPTUR);
+    const { plate, ...noPlate } = P208;
+    assertCode(() => w.act(p, 'addVehicle', noPlate), 'plate_required');
+    assertCode(() => w.act(p, 'addVehicle', { ...P208, plate: '??' }), 'plate_invalid');
+    const id = w.act(p, 'addVehicle', { ...P208, plate: 'ft 317 bx' });
+    assert.equal(w.view(p).vehicles.find((v) => v.id === id).plate, 'FT-317-BX');
+    w.act(p, 'updateVehicle', { vehicleId: id, plate: 'zz999aa' });
+    assert.equal(w.view(p).vehicles.find((v) => v.id === id).plate, 'ZZ-999-AA');
+  });
+
+  test('l’autre conducteur ne voit que la fin de la plaque, et seulement une fois la place réservée', () => {
+    const w = world();
+    const s = seekerNear(w, 'Léa', P208, SPOT, { etaMin: 3 });
+    const g = giverAt(w, 'Paul', CAPTUR, SPOT, { delayMin: 'now' });
+    w.act(s.id, 'respondOffer', { offerId: offerOf(w, s.id).offerId, accept: true });
+    const req = w.view(g.id).giving.request;
+    assert.equal(req.vehicle.plate, undefined);
+    assert.equal(req.vehicle.plateHint, undefined);
+    assert.ok(!JSON.stringify(w.view(g.id)).includes(P208.plate));
+    w.act(g.id, 'giverRespond', { offerId: req.offerId, accept: true });
+    const seen = w.view(s.id).reservation.other.vehicle;
+    assert.equal(seen.plateHint, '••-•82-KL');
+    assert.equal(seen.plate, undefined);
+    assert.ok(!JSON.stringify(w.view(s.id)).includes(CAPTUR.plate), 'plaque complète jamais envoyée à l’autre');
+    assert.equal(w.view(g.id).reservation.other.vehicle.plateHint, '••-•17-BX');
+    assert.equal(w.view(g.id).reservation.myVehicle.plate, 'GH-482-KL');
   });
 });

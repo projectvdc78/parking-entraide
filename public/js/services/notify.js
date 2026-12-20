@@ -56,8 +56,8 @@ export async function systemNotify(text) {
   if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) reg.showNotification('Parking Entraide', { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'pe' });
-    else new Notification('Parking Entraide', { body: text });
+    if (reg) reg.showNotification('ParkAlert', { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'pe' });
+    else new Notification('ParkAlert', { body: text });
   } catch {
     /* ignoré */
   }

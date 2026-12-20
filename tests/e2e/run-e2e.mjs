@@ -11,6 +11,7 @@
 //   3. Démo : je libère ma place pour un conducteur virtuel.
 //   4. Démo : je cherche une place et un conducteur virtuel me la transmet.
 //   5. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil.
+//   6. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
 //
 // Les tuiles de carte sont remplacées par une image vide, et Google par un faux Google de test
 // (jetons au même format, signés par une clé de test) : aucun accès réseau externe nécessaire.
@@ -79,19 +80,30 @@ const FAKE_GIS = `window.google = { accounts: { id: {
   disableAutoSelect() {},
 } } };`;
 
+const TEST_AD_CLIENT = 'ca-pub-0000000000000000';
+const FAKE_ADSENSE = `(() => {
+  const fill = () => document.querySelectorAll('ins.adsbygoogle:not([data-done])').forEach((i) => { i.dataset.done = '1'; i.textContent = 'ANNONCE TEST'; });
+  window.adsbygoogle = { push: () => setTimeout(fill) };
+  fill();
+})();`;
+
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
 const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
 
-async function phone(browser, base, name, { mode, pos, forceSim = true }) {
+async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
-  if (forceSim) await ctx.route(/\/config\.js$/, async (r) => {
+  if (forceSim || ads) await ctx.route(/\/config\.js$/, async (r) => {
     const res = await r.fetch();
-    const body = (await res.text()).replace(/allowSimulatedPosition:\s*false/, 'allowSimulatedPosition: true');
+    let body = await res.text();
+    if (forceSim) body = body.replace(/allowSimulatedPosition:\s*false/, 'allowSimulatedPosition: true');
+    if (ads) body = body.replace(/adsense:\s*\{[^}]*\}/, `adsense: { client: '${TEST_AD_CLIENT}', slot: '1234567890' }`);
     await r.fulfill({ response: res, body });
   });
+  // Faux AdSense : chaque bloc d'annonces reçoit le texte « ANNONCE TEST ».
+  await ctx.route(/pagead2\.googlesyndication\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_ADSENSE }));
   await ctx.addInitScript(
     ([m, p]) => {
       if (localStorage.getItem('pe-e2e')) return;
@@ -135,7 +147,7 @@ async function shot(page, label) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${page.label}-${label}.png` });
 }
 
-async function onboard(page, pseudo, vehicle, { viaGoogle = null } = {}) {
+async function onboard(page, pseudo, vehicle, { viaGoogle = null, plate } = {}) {
   if (viaGoogle) {
     await googleClick(page, viaGoogle);
     await until(page, 'pseudo demandé après Google', async () => /Choisissez votre pseudonyme/.test(await text(page)), 10);
@@ -146,7 +158,7 @@ async function onboard(page, pseudo, vehicle, { viaGoogle = null } = {}) {
   }
   await page.getByPlaceholder('ex. Paul').fill(pseudo);
   await click(page, 'Créer mon profil', 600);
-  await finishVehicle(page, vehicle);
+  await finishVehicle(page, vehicle, plate);
 }
 
 async function googleClick(page, credential) {
@@ -154,11 +166,15 @@ async function googleClick(page, credential) {
   await click(page, 'Google (test)', 600);
 }
 
-async function finishVehicle(page, vehicle) {
-  await page.getByPlaceholder('ex. Renault Captur 2023 rouge').fill(vehicle);
-  await click(page, 'Identifier mon véhicule');
+let plateNo = 100;
+// Modèle (tapé avec sa couleur : elle est reprise à l'étape suivante), puis couleur, puis plaque.
+async function finishVehicle(page, vehicle, plate = `EE-${plateNo++}-TS`) {
+  await page.getByPlaceholder('ex. Renault Captur').fill(vehicle);
   await page.locator('.list-item').first().click();
   await page.waitForTimeout(250);
+  assert.ok(await page.locator('.color.on').count(), 'couleur reprise de la saisie');
+  await click(page, 'Continuer', 250);
+  await page.getByPlaceholder('AB-123-CD').fill(plate);
   await click(page, 'Enregistrer ce véhicule', 600);
   await until(page, 'écran d’accueil', async () => /JE CHERCHE UNE PLACE/i.test(await text(page)));
 }
@@ -212,8 +228,8 @@ async function scenarioOnline(browser) {
   const paul = await phone(browser, base, 'paul', { mode: 'online', pos: CAR });
   const lea = await phone(browser, base, 'lea', { mode: 'online', pos: { lat: 48.859, lng: 2.354 } });
   assert.match(await text(paul), /EN LIGNE/);
-  await onboard(paul, 'Paul', 'Renault Captur 2023 rouge');
-  await onboard(lea, 'Léa', 'Peugeot 208 2021 blanche');
+  await onboard(paul, 'Paul', 'Renault Captur 2023 rouge', { plate: 'gh 482 kl' });
+  await onboard(lea, 'Léa', 'Peugeot 208 2021 blanche', { plate: 'FT-317-BX' });
 
   await announce(paul, '10 min');
   await searchHere(lea);
@@ -222,12 +238,15 @@ async function scenarioOnline(browser) {
   await click(lea, 'Je veux cette place', 800);
 
   await until(paul, 'demande au donneur (§16)', async () => /Peugeot 208 blanche souhaite récupérer votre place/.test(await text(paul)), 20);
+  assert.doesNotMatch(await text(paul), /317|BX/, 'pas de plaque avant la réservation');
   assert.match(await text(paul), /Arrivée estimée : \d+ min/);
   await shot(paul, 'demande');
   await click(paul, /^Accepter$/, 1500);
 
   await until(lea, 'réservation côté conducteur', async () => /Place réservée/.test(await text(lea)), 20);
   assert.match(await text(lea), /Renault Captur rouge/);
+  assert.match(await text(lea), /••-•82-KL/, 'fin de la plaque de Paul (§17)');
+  assert.doesNotMatch(await text(lea), /GH-482/);
   await until(lea, '« Paul rejoint son véhicule » (§18)', async () => /Paul rejoint son véhicule – environ \d+ min/.test(await text(lea)), 10);
   await until(paul, 'réservation côté donneur', async () => /Place réservée par Léa/.test(await text(paul)), 20);
   await shot(lea, 'reservation');
@@ -307,6 +326,26 @@ async function scenarioGoogle(browser) {
   return [a, b, c];
 }
 
+async function scenarioAds(browser) {
+  const base = `http://localhost:${NODEMO_PORT}/`;
+  const p = await phone(browser, base, 'pub', { mode: 'online', pos: { lat: 48.8606, lng: 2.3376 }, ads: true });
+  await p.getByPlaceholder('ex. Paul').waitFor({ timeout: 10000 });
+  assert.equal(await p.locator('.ad').count(), 0, 'pas de publicité pendant l’inscription');
+  await onboard(p, 'Pub', 'Peugeot 208 2021 blanche');
+  await until(p, 'annonce sur l’accueil', async () => (await p.locator('.ad').textContent())?.includes('ANNONCE TEST'), 5);
+  await shot(p, 'accueil');
+  await searchHere(p);
+  await until(p, 'recherche lancée', async () => /Recherche en cours/.test(await text(p)), 5);
+  assert.equal(await p.locator('.ad').count(), 0, 'jamais de publicité pendant une recherche (conduite)');
+  await click(p, 'Arrêter la recherche', 500);
+  await p.goto(`${base}a-propos.html`);
+  await until(p, 'annonce sur la page d’information', async () => (await p.locator('.ad').textContent())?.includes('ANNONCE TEST'), 5);
+  assert.ok(await p.locator('.ad').isVisible());
+  const adsTxt = await (await fetch(`${base}ads.txt`)).status;
+  assert.equal(adsTxt, 404, 'pas de ads.txt sans identifiant éditeur');
+  return [p];
+}
+
 async function scenarioDemoGive(browser) {
   const me = await demoPhone(browser, 'demo-donneur');
   await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
@@ -363,6 +402,7 @@ try {
     ['Démo : je libère ma place', scenarioDemoGive],
     ['Démo : je cherche une place', scenarioDemoSearch],
     ['Comptes Google', scenarioGoogle],
+    ['Publicité', scenarioAds],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {

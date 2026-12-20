@@ -1,4 +1,4 @@
-// Fonction Netlify : sert l'API en ligne sur /api/* (voir server/handler.js).
+// Fonction Netlify : sert l'API en ligne sur /api/* et le fichier /ads.txt (voir server/handler.js).
 // Le stockage Netlify Blobs est fourni automatiquement par Netlify : aucune configuration.
 import { getStore } from '@netlify/blobs';
 import { createApi } from '../../server/handler.js';
@@ -9,6 +9,7 @@ let api = null;
 
 export default async (request) => {
   if (!api) {
+    // Nom du stockage gardé tel quel après le changement de nom de l'appli : les données restent.
     const blobs = getStore({ name: 'parking-entraide', consistency: 'strong' });
     api = createApi({
       store: netlifyBlobsStore(blobs),
@@ -19,9 +20,11 @@ export default async (request) => {
       demoCode: process.env.DEMO_CODE || '',
       // Connexion Google : ID client de public/config.js (ou variable GOOGLE_CLIENT_ID)
       google: { clientId: process.env.GOOGLE_CLIENT_ID || CONFIG.googleClientId || '' },
+      // Publicité : /ads.txt est produit à partir de public/config.js (adsense.client)
+      adsense: CONFIG.adsense,
     });
   }
   return api(request);
 };
 
-export const config = { path: '/api/*' };
+export const config = { path: ['/api/*', '/ads.txt'] };

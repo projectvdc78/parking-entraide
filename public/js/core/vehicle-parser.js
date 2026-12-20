@@ -234,3 +234,37 @@ export function vehicleFromEntry(entry, { year, color } = {}) {
     source: 'base',
   };
 }
+
+/**
+ * Suggestions pendant la saisie du modèle (« Capt » -> Captur I, II…) : d'abord les véhicules
+ * reconnus par l'assistant, puis ceux dont chaque mot tapé commence un mot de la marque ou du modèle.
+ */
+export function suggestVehicles(input, { db = VEHICLES, max = 8 } = {}) {
+  const r = identifyVehicle(input, { db, max });
+  const strong = (c) => c.modelMatched && c.confidence !== 'faible';
+  const out = r.candidates.filter(strong).map((c) => c.vehicle);
+  const seen = new Set(out.map((v) => v.id));
+  const colorWords = new Set(Object.values(COLOR_WORDS).flat());
+  const tokens = normalize(input)
+    .split(' ')
+    .filter((t) => t && !STOP_WORDS.has(t) && !colorWords.has(t) && !/^(19|20)\d\d$/.test(t));
+  if (tokens.length) {
+    const prefixed = [];
+    for (const v of db) {
+      if (seen.has(v.id)) continue;
+      const brandKey = normalize(v.brand);
+      const brandWords = (BRAND_ALIASES[v.brand.toLowerCase()] || []).map(normalize);
+      const words = normalize([v.brand, v.model, ...v.aliases, ...brandWords].join(' ')).split(' ');
+      if (tokens.every((t) => words.some((w) => w.startsWith(t)))) {
+        // un mot du modèle qui commence par ce qui est tapé passe avant la marque seule
+        const modelHit = tokens.some((t) => normalize(v.model).split(' ').some((w) => w.startsWith(t)) && t !== brandKey);
+        prefixed.push({ v, rank: (modelHit ? 0 : 1) * 1000 - (v.to ?? 9999) / 10 });
+      }
+    }
+    prefixed.sort((a, b) => a.rank - b.rank);
+    for (const { v } of prefixed) out.push(v);
+  }
+  // puis les rapprochements approximatifs (fautes de frappe)
+  for (const c of r.candidates) if (!strong(c) && !out.includes(c.vehicle)) out.push(c.vehicle);
+  return { year: r.year, color: r.color, vehicles: out.slice(0, max), more: out.length > max };
+}

@@ -1,6 +1,6 @@
 // §17 à §28 — réservation en cours, côté donneur et côté conducteur qui arrive.
 import { html, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Banner, Card, Modal, Swatch, Stepper } from '../components.js';
+import { Btn, Banner, Card, Modal, Swatch, Stepper, Plate } from '../components.js';
 import { COLOR_SWATCH, clockText, minutesText, distanceText } from '../../core/format.js';
 import { distanceM } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
@@ -11,6 +11,7 @@ function VehicleToSpot({ vehicle, pseudo, reliabilityLabel }) {
     <div>
       <div class="muted small">À reconnaître</div>
       <b class="vehicle-label">${vehicle?.label || 'Véhicule'}</b>
+      ${vehicle?.plateHint ? html`<div class="plate-line"><span class="muted small">Plaque</span> <${Plate} plate=${vehicle.plateHint} /></div>` : null}
       <div class="muted small">${pseudo} · fiabilité ${reliabilityLabel.toLowerCase()}</div>
     </div>
   </div>`;
@@ -123,7 +124,7 @@ function GiverView({ ctx, r }) {
     ${r.giverReminder && !r.giverReady
       ? html`<${Banner} tone="warn" icon="⏱">Votre conducteur arrive dans environ ${minutesText(r.seeker.etaMin)}. Pensez à rejoindre votre voiture.</${Banner}>`
       : null}
-    ${r.seeker.arrived && !r.myConfirmed ? html`<${Banner} tone="success" icon="📍">${r.other.pseudo} est à proximité : vérifiez que c'est bien la ${r.other.vehicle?.label || 'bonne voiture'}.</${Banner}>` : null}
+    ${r.seeker.arrived && !r.myConfirmed ? html`<${Banner} tone="success" icon="📍">${r.other.pseudo} est à proximité : vérifiez que c'est bien la ${r.other.vehicle?.label || 'bonne voiture'}${r.other.vehicle?.plateHint ? ` (plaque ${r.other.vehicle.plateHint})` : ''}.</${Banner}>` : null}
     ${r.otherConfirmed && !r.myConfirmed ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Je suis garé ».</${Banner}>` : null}
 
     ${!r.giverReady

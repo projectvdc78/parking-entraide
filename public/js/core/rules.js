@@ -1,4 +1,4 @@
-// Règles métier calibrables de Parking Entraide.
+// Règles métier calibrables de ParkAlert.
 // Toutes les valeurs « à calibrer pendant les tests » du cahier des charges sont ici,
 // au même endroit, pour pouvoir les ajuster sans toucher au moteur.
 
@@ -6,6 +6,10 @@ export const RULES = {
   // §5 — marge demandée par celui qui cherche (ajoutée à la longueur de son véhicule)
   comfortMarginCm: { serre: 30, normal: 50, aise: 100 },
   comfortCustomRangeCm: [10, 300],
+
+  // §17 — reconnaître l'autre véhicule
+  plateRequired: true, // la plaque est demandée à l'enregistrement d'un véhicule
+  plateVisibleChars: 4, // l'autre conducteur ne voit que la fin de la plaque (ex. ••-•23-CD) ; 0 = plaque masquée
 
   // §6/§7 — espace libre total (devant + derrière) estimé autour du véhicule du donneur.
   // Longueur estimée de la place = longueur du véhicule du donneur + cette valeur.

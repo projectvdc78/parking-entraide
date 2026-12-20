@@ -107,3 +107,10 @@ export function Toasts({ items, onDismiss }) {
 export function Swatch({ color }) {
   return html`<span class="swatch" style=${`background:${color}`} aria-hidden="true"></span>`;
 }
+
+/** Plaque d'immatriculation, présentée comme une vraie plaque (bande bleue « F » si format français). */
+export function Plate({ plate, french }) {
+  if (!plate) return null;
+  const fr = french ?? (/^[A-Z•]{2}-[0-9•]{3}-[A-Z•]{2}$/.test(plate) || /^[0-9•]{1,4} [A-Z•]{1,3} [0-9A-Z•]{2,3}$/.test(plate));
+  return html`<span class=${`plate${fr ? ' plate-fr' : ''}`} aria-label=${`Plaque ${plate}`}>${fr ? html`<span class="plate-band" aria-hidden="true">F</span>` : null}<span class="plate-text">${plate}</span></span>`;
+}

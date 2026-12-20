@@ -1,6 +1,8 @@
 // §3 — profil, points, fiabilité, véhicules, réglages (à faire à l'arrêt, §34).
 import { html, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Section, Card, Banner, Stepper, Field } from '../components.js';
+import { Btn, Chips, Section, Card, Banner, Stepper, Field, Plate } from '../components.js';
+import { PlateInput } from './vehicle.js';
+import { normalizePlate } from '../../core/plate.js';
 import { COMFORT_OPTIONS } from '../options.js';
 import { meters, clockText } from '../../core/format.js';
 import { COMFORT_LABELS, RULES } from '../../core/rules.js';
@@ -9,6 +11,8 @@ import { soundEnabled, setSoundEnabled, systemNotificationsState, askSystemNotif
 import { DemoUnlock } from './onboarding.js';
 import { GoogleButton } from '../google-button.js';
 import { googleSignedOut } from '../../services/google.js';
+import { AdSlot } from '../ad-slot.js';
+import { InfoLinks } from '../info-links.js';
 
 /** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
 function AccountSection({ ctx }) {
@@ -32,18 +36,37 @@ function AccountSection({ ctx }) {
 }
 
 function VehicleRow({ ctx, v, isDefault }) {
-  const [edit, setEdit] = useState(false);
+  const [edit, setEdit] = useState(false); // false | 'marge' | 'plaque'
+  const [plate, setPlate] = useState(v.plate || '');
   const [comfort, setComfort] = useState(v.comfort || 'normal');
   const [custom, setCustom] = useState(v.comfortCustomCm || 60);
   return html`<div class="vehicle-row">
     <div class="vr-main">
       <b>${v.label}</b>${isDefault ? html` <span class="badge">par défaut</span>` : null}
+      <div class="plate-line">
+        ${v.plate ? html`<${Plate} plate=${v.plate} />` : html`<span class="badge badge-warn">Plaque à ajouter</span>`}
+      </div>
       <div class="muted small">
         ${v.generation ? `${v.generation} · ` : ''}${v.year ? `${v.year} · ` : ''}${meters(v.lengthCm)} × ${meters(v.widthCm)}
         ${v.source === 'base' ? ' · dimensions : base automobile' : ' · dimensions saisies par vous'} · préférence : ${COMFORT_LABELS[v.comfort || 'normal'].toLowerCase()}
       </div>
     </div>
-    ${edit
+    ${edit === 'plaque'
+      ? html`<div class="vr-edit">
+          <${PlateInput} value=${plate} onInput=${setPlate} />
+          <div class="row">
+            <${Btn} kind="ghost" onClick=${() => (setPlate(v.plate || ''), setEdit(false))}>Annuler</${Btn}>
+            <${Btn}
+              kind="primary"
+              disabled=${!normalizePlate(plate)}
+              onClick=${async () => {
+                const r = await ctx.act('updateVehicle', { vehicleId: v.id, plate });
+                if (r.ok) setEdit(false);
+              }}
+              >Enregistrer</${Btn}>
+          </div>
+        </div>`
+      : edit
       ? html`<div class="vr-edit">
           <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${comfort} onChange=${setComfort} columns=${4} label="Marge" />
           ${comfort === 'perso' ? html`<${Stepper} value=${custom} min=${10} max=${300} step=${10} unit="cm" onChange=${setCustom} />` : null}
@@ -59,7 +82,8 @@ function VehicleRow({ ctx, v, isDefault }) {
           </div>
         </div>`
       : html`<div class="row">
-          <button class="btn btn-ghost btn-sm" onClick=${() => setEdit(true)}>Marge</button>
+          <button class="btn btn-ghost btn-sm" onClick=${() => setEdit('plaque')}>Plaque</button>
+          <button class="btn btn-ghost btn-sm" onClick=${() => setEdit('marge')}>Marge</button>
           ${!isDefault ? html`<button class="btn btn-ghost btn-sm" onClick=${() => ctx.act('setDefaultVehicle', { vehicleId: v.id })}>Par défaut</button>` : null}
           <button class="btn btn-ghost btn-sm" onClick=${() => confirm(`Supprimer ${v.label} ?`) && ctx.act('deleteVehicle', { vehicleId: v.id })}>Supprimer</button>
         </div>`}
@@ -184,6 +208,8 @@ export function Profile({ ctx, onClose }) {
         : html`<p class="muted small">Rien pour l'instant.</p>`}
     </${Section}>
 
+    <${AdSlot} ctx=${ctx} />
+
     <${Section} title="Application">
       <p class="muted small">Mode : <b>${backend.mode === 'demo' ? 'démo (tout reste sur cet appareil)' : 'en ligne'}</b></p>
       ${(backend.mode === 'demo' && ctx.modeInfo.onlineAvailable) || (backend.mode === 'online' && ctx.modeInfo.demoAllowed)
@@ -201,7 +227,8 @@ export function Profile({ ctx, onClose }) {
               ) && (googleSignedOut(), backend.logout(), location.reload())}
             >Se déconnecter</${Btn}>`
         : null}
-      <p class="muted small">Parking Entraide — prototype MVP. Fond de carte © OpenStreetMap.</p>
+      <${InfoLinks} />
+      <p class="muted small">ParkAlert — prototype. Fond de carte © OpenStreetMap.</p>
     </${Section}>
   </div>`;
 }

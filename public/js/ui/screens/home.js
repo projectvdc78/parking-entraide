@@ -4,6 +4,7 @@ import { Btn, Chips, Card, Banner, Field, Stepper } from '../components.js';
 import { SPACE_OPTIONS } from '../options.js';
 import { clockText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
+import { AdSlot } from '../ad-slot.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
 
@@ -95,5 +96,6 @@ export function Home({ ctx }) {
         </p>`
       : null}
     <p class="safety">Au volant : réglages à l'arrêt, jamais en double file. Les propositions arrivent avec un son.</p>
+    <${AdSlot} ctx=${ctx} />
   </div>`;
 }

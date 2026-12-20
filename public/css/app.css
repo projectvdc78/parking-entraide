@@ -1,4 +1,4 @@
-/* Parking Entraide — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
+/* ParkAlert — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
 :root {
   --ink: #0f172a;
   --ink-2: #334155;
@@ -452,6 +452,7 @@ p {
   background: #e0e7ff;
   color: var(--blue-d);
 }
+.badge-warn,
 .badge-faible {
   background: var(--amber-l);
   color: #78350f;
@@ -638,6 +639,74 @@ p {
   gap: 2px 10px;
   font-size: 0.85rem;
 }
+/* étapes de l'enregistrement du véhicule */
+.wizard-steps {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  counter-reset: st;
+}
+.wizard-steps li {
+  flex: 1;
+  counter-increment: st;
+  border-top: 4px solid var(--line);
+  padding-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.wizard-steps li::before {
+  content: counter(st) '. ';
+}
+.wizard-steps li.done {
+  border-color: var(--green);
+  color: var(--green);
+}
+.wizard-steps li.on {
+  border-color: var(--blue);
+  color: var(--ink);
+}
+/* plaque d'immatriculation */
+.plate {
+  display: inline-flex;
+  align-items: stretch;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+  font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  vertical-align: middle;
+}
+.plate-band {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 16px;
+  padding-bottom: 2px;
+  background: #1e40af;
+  color: #fff;
+  font-size: 0.62rem;
+  font-family: system-ui, sans-serif;
+}
+.plate-text {
+  padding: 4px 7px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.plate-input {
+  font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.plate-preview {
+  margin: 6px 0 0;
+}
 .colors {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
@@ -786,6 +855,12 @@ p {
 .spot-vehicle .swatch {
   width: 38px;
   height: 38px;
+}
+.plate-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
 }
 .vehicle-label {
   font-size: 1.2rem;
@@ -1204,4 +1279,31 @@ p {
 .account-ok {
   font-weight: 700;
   color: var(--green);
+}
+
+/* ---------- publicité et liens d'information ---------- */
+.ad {
+  margin: 18px 0 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  min-height: 60px;
+}
+.ad-label {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+.info-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  margin: 14px 0 4px;
+  font-size: 0.82rem;
+}
+.info-links a {
+  color: var(--ink-2);
 }
