@@ -11,7 +11,7 @@ export default {
 
   // Autoriser la « position simulée » (indispensable pour tester sans rouler).
   // À mettre à false pour une utilisation réelle : la triche serait sinon possible.
-  allowSimulatedPosition: true,
+  allowSimulatedPosition: false,
 
   // Centre de la carte par défaut (Paris) si la position est inconnue
   defaultCenter: { lat: 48.8566, lng: 2.3522 },
