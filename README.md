@@ -48,12 +48,14 @@ le même code que la fonction Netlify (état enregistré dans `.data/dev-state.j
 
 - `npm run dev -- --memory` : état en mémoire, effacé à l'arrêt.
 - `DEMO_CODE=monCode npm run dev` : active l'accès démo avec ce code.
-- `npm run dev -- --static` : sans API, comme sur GitHub Pages.
+- `npm run dev -- --static` : sans API (l'application affiche alors « service indisponible »).
 
 **Tester à deux sur un seul ordinateur** : ouvrez une fenêtre normale et une fenêtre de navigation
-privée (chacune a son propre compte), puis utilisez la
-**position simulée** (activée par défaut pour les tests) : « Me placer sur la carte », et pendant une
-réservation le trajet se fait tout seul (boutons *Arrêt / Normal / Rapide*).
+privée (chacune a son propre compte), puis utilisez la **position simulée** : « Me placer sur la
+carte », et pendant une réservation le trajet se fait tout seul (boutons *Arrêt / Normal / Rapide*).
+En ligne, elle n'est proposée que si `allowSimulatedPosition: true` dans `public/config.js` : laissez
+`false` pour les vrais utilisateurs (sinon on pourrait tricher sur sa position). En mode démo, elle
+est toujours disponible.
 
 > Sur téléphone, le GPS du navigateur exige **HTTPS** : pour tester avec deux vrais téléphones,
 > déployez sur Netlify (gratuit) plutôt que d'utiliser l'adresse locale.
@@ -85,30 +87,14 @@ npx netlify-cli deploy --prod
 
 (Le glisser-déposer « Netlify Drop » ne gère pas les fonctions : l'application n'y fonctionnerait pas.)
 
-### GitHub Pages — vitrine démo (facultatif)
+### GitHub
 
-Le workflow `.github/workflows/pages.yml` lance les tests puis publie `public/` à chaque push sur `main`.
+GitHub garde le code et lance les tests automatiques à chaque envoi (workflow `.github/workflows/tests.yml`,
+onglet *Actions*). L'application elle-même est hébergée sur Netlify : elle a besoin de son serveur
+(comptes, annonces, réservations), ce que GitHub Pages ne sait pas faire.
 
-1. Poussez le projet sur GitHub (branche `main`). Avec un compte GitHub gratuit, le dépôt doit être
-   **public** (*Settings → General → Danger Zone → Change visibility*) : tant qu'il est privé, le
-   workflow lance seulement les tests et ne publie rien.
-2. Dans le dépôt : *Settings → Pages → Build and deployment → Source : **GitHub Actions***.
-3. Relancez le workflow si besoin (*Actions → Tests et publication GitHub Pages → Run workflow*).
-4. Dans `public/config.js`, mettez `demo: 'open'` : sans serveur, il n'y a ni mode en ligne ni
-   vérification de code, donc la démo doit être ouverte à tous pour que la page serve à quelque chose.
-5. L'application est disponible sur `https://<compte>.github.io/<dépôt>/` en mode démo.
-
-GitHub Pages ne sert que des fichiers statiques : pas d'API, donc pas de mode en ligne. Avec le
-réglage par défaut (`demo: 'code'`), une page GitHub Pages afficherait « service indisponible ».
-
-### GitHub Pages + API Netlify (optionnel)
-
-Pour garder le site sur GitHub Pages **et** avoir le mode en ligne :
-
-1. Déployez aussi le projet sur Netlify (ci-dessus).
-2. Dans `public/config.js`, mettez `apiBase: 'https://<votre-site>.netlify.app/api'`.
-3. Sur Netlify, ajoutez la variable d'environnement `ALLOWED_ORIGIN = https://<compte>.github.io`
-   (*Site configuration → Environment variables*), puis redéployez.
+Le dépôt peut être public ou privé. S'il est public, tout le monde peut lire le code : c'est sans
+risque, aucun secret n'y est écrit (le code démo et les futures clés sont dans les variables Netlify).
 
 ---
 

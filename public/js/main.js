@@ -45,11 +45,14 @@ async function boot() {
     return;
   }
 
+  const simAllowed = mode === 'demo' || !!CONFIG.allowSimulatedPosition;
   const backend = mode === 'online' ? new RemoteBackend(CONFIG.apiBase) : new LocalBackend();
   const position = new PositionService({
     defaultCenter: CONFIG.defaultCenter,
-    allowSim: CONFIG.allowSimulatedPosition,
-    defaultMode: mode === 'demo' && CONFIG.allowSimulatedPosition ? 'sim' : 'gps',
+    // En démo (testeurs, aucune donnée réelle), la position simulée reste toujours permise ;
+    // en ligne, elle dépend de config.js (à désactiver pour les vrais utilisateurs).
+    allowSim: simAllowed,
+    defaultMode: mode === 'demo' ? 'sim' : 'gps',
     timeScale: () => (backend.mode === 'demo' ? backend.scale || 1 : 1),
     scope: mode,
   });
@@ -72,7 +75,7 @@ async function boot() {
     location.reload();
   };
   el.innerHTML = '';
-  const modeInfo = { current: mode, onlineAvailable, demoAllowed: demo.allowed, demoUnlockable: demo.unlockable };
+  const modeInfo = { current: mode, onlineAvailable, demoAllowed: demo.allowed, demoUnlockable: demo.unlockable, simAllowed };
   mount(el, { backend, position, modeInfo, onSwitchMode, onUnlockDemo });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && backend.sync) backend.sync().catch(() => {});

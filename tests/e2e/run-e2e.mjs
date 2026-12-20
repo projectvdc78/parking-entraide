@@ -61,9 +61,15 @@ async function waitHttp(url, timeoutMs = 10000) {
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
 const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
 
-async function phone(browser, base, name, { mode, pos }) {
+async function phone(browser, base, name, { mode, pos, forceSim = true }) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
+  // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
+  if (forceSim) await ctx.route(/\/config\.js$/, async (r) => {
+    const res = await r.fetch();
+    const body = (await res.text()).replace(/allowSimulatedPosition:\s*false/, 'allowSimulatedPosition: true');
+    await r.fulfill({ response: res, body });
+  });
   await ctx.addInitScript(
     ([m, p]) => {
       if (localStorage.getItem('pe-e2e')) return;
@@ -140,7 +146,8 @@ async function unlockDemo(page, code = DEMO_CODE) {
 }
 
 async function demoPhone(browser, name) {
-  const page = await phone(browser, `http://localhost:${ONLINE_PORT}/`, name, { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 } });
+  // config.js tel quel : la démo doit garder la position simulée même si elle est désactivée en ligne
+  const page = await phone(browser, `http://localhost:${ONLINE_PORT}/`, name, { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 }, forceSim: false });
   await unlockDemo(page);
   await page.waitForLoadState('load');
   await until(page, 'redémarrage en mode démo', async () => /DÉMO/.test(await text(page)), 15);

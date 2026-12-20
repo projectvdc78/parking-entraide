@@ -95,7 +95,7 @@ export function Profile({ ctx, onClose }) {
     </${Section}>
 
     <${Section} title="Position">
-      ${ctx.config.allowSimulatedPosition
+      ${ctx.modeInfo.simAllowed
         ? html`<${Chips}
             options=${[
               { value: 'gps', label: 'GPS du téléphone' },
