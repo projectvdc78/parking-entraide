@@ -1,0 +1,265 @@
+// Test de bout en bout dans un vrai navigateur (Chromium via Playwright).
+//
+//   npm run test:e2e
+//
+// Prérequis (une seule fois) : npm i -D playwright && npx playwright install chromium
+//
+// Scénarios :
+//   1. En ligne, deux téléphones : Paul annonce son départ, Léa cherche, proposition,
+//      acceptation, guidage, « prêt », « Place transmise » / « Je suis garé », +10 points.
+//   2. Démo (sans serveur, comme sur GitHub Pages) : je libère ma place pour un conducteur virtuel.
+//   3. Démo : je cherche une place et un conducteur virtuel me la transmet.
+//
+// Les tuiles de carte sont remplacées par une image vide (aucun accès réseau externe nécessaire).
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { setTimeout as sleep } from 'node:timers/promises';
+import assert from 'node:assert/strict';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
+const STATIC_PORT = Number(process.env.E2E_STATIC_PORT || 8892);
+const HEADED = process.argv.includes('--headed');
+const SHOTS = process.env.E2E_SHOTS || null; // dossier où enregistrer des captures (facultatif)
+
+async function loadPlaywright() {
+  try {
+    return await import('playwright');
+  } catch {
+    try {
+      return createRequire(import.meta.url)('playwright');
+    } catch {
+      console.error('Playwright est introuvable. Installez-le : npm i -D playwright && npx playwright install chromium');
+      process.exit(2);
+    }
+  }
+}
+
+function startServer(port, flags) {
+  const child = spawn(process.execPath, ['server/dev-server.mjs', ...flags], { cwd: root, env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  child.stderr.on('data', (d) => process.stderr.write(`[serveur ${port}] ${d}`));
+  return child;
+}
+
+async function waitHttp(url, timeoutMs = 10000) {
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    try {
+      const r = await fetch(url);
+      if (r.status < 500) return;
+    } catch {
+      /* pas encore prêt */
+    }
+    await sleep(150);
+  }
+  throw new Error(`Serveur injoignable : ${url}`);
+}
+
+const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
+const IGNORED_ERRORS = [/Failed to load resource/]; // 404 attendu de /api/health en mode statique
+
+async function phone(browser, base, name, { mode, pos }) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
+  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
+  await ctx.addInitScript(
+    ([m, p]) => {
+      if (localStorage.getItem('pe-e2e')) return;
+      localStorage.setItem('pe-e2e', '1');
+      localStorage.setItem('pe-mode', m);
+      localStorage.setItem(`pe-pos-mode-${m}`, 'sim');
+      if (p) localStorage.setItem('pe-sim-pos', JSON.stringify(p));
+    },
+    [mode, pos],
+  );
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(`${name}: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !IGNORED_ERRORS.some((re) => re.test(m.text()))) page.errors.push(`${name}: ${m.text()}`);
+  });
+  page.label = name;
+  await page.goto(base);
+  await page.waitForSelector('#app');
+  return page;
+}
+
+const text = async (page) => page.locator('#app').innerText();
+const button = (page, name) => page.getByRole('button', { name }).filter({ visible: true }).first();
+async function click(page, name, wait = 400) {
+  await button(page, name).click({ timeout: 10000 });
+  await page.waitForTimeout(wait);
+}
+async function radio(page, name) {
+  await page.getByRole('radio', { name, exact: true }).filter({ visible: true }).first().click({ timeout: 10000 });
+  await page.waitForTimeout(250);
+}
+async function until(page, what, fn, timeoutS = 60) {
+  for (let i = 0; i < timeoutS * 4; i++) {
+    if (await fn()) return;
+    await page.waitForTimeout(250);
+  }
+  throw new Error(`[${page.label}] délai dépassé : ${what}\n--- écran ---\n${(await text(page)).slice(0, 1500)}`);
+}
+async function shot(page, label) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${page.label}-${label}.png` });
+}
+
+async function onboard(page, pseudo, vehicle) {
+  await page.getByPlaceholder('ex. Paul').fill(pseudo);
+  await click(page, 'Créer mon profil', 600);
+  await page.getByPlaceholder('ex. Renault Captur 2023 rouge').fill(vehicle);
+  await click(page, 'Identifier mon véhicule');
+  await page.locator('.list-item').first().click();
+  await page.waitForTimeout(250);
+  await click(page, 'Enregistrer ce véhicule', 600);
+  await until(page, 'écran d’accueil', async () => /JE CHERCHE UNE PLACE/i.test(await text(page)));
+}
+
+async function announce(page, delayLabel) {
+  await click(page, 'Ma voiture est garée ici', 500);
+  await click(page, /^NORMAL$/i, 500);
+  await click(page, 'Je vais libérer ma place', 500);
+  await radio(page, delayLabel);
+  await click(page, 'Annoncer mon départ', 800);
+  await until(page, 'annonce enregistrée', async () => /Votre place est proposée|proposition est en cours/i.test(await text(page)));
+}
+
+async function searchHere(page) {
+  await click(page, 'Je cherche une place', 500);
+  await click(page, /^Ici$/);
+  await click(page, 'Lancer la recherche', 800);
+}
+
+async function demoSpeed(page) {
+  await page.locator('button.me').click();
+  await page.waitForTimeout(300);
+  await radio(page, '×5');
+  await click(page, /^Fermer$/);
+}
+
+async function points(page) {
+  return Number((await page.locator('.me-points').innerText()).replace(/\D/g, ''));
+}
+
+// ---------------------------------------------------------------------------
+
+async function scenarioOnline(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const CAR = { lat: 48.8566, lng: 2.3522 };
+  const paul = await phone(browser, base, 'paul', { mode: 'online', pos: CAR });
+  const lea = await phone(browser, base, 'lea', { mode: 'online', pos: { lat: 48.859, lng: 2.354 } });
+  assert.match(await text(paul), /EN LIGNE/);
+  await onboard(paul, 'Paul', 'Renault Captur 2023 rouge');
+  await onboard(lea, 'Léa', 'Peugeot 208 2021 blanche');
+
+  await announce(paul, '10 min');
+  await searchHere(lea);
+  await until(lea, 'proposition reçue', async () => /je veux cette place/i.test(await text(lea)), 20);
+  await shot(lea, 'proposition');
+  await click(lea, 'Je veux cette place', 800);
+
+  await until(paul, 'demande au donneur (§16)', async () => /Peugeot 208 blanche souhaite récupérer votre place/.test(await text(paul)), 20);
+  assert.match(await text(paul), /Arrivée estimée : \d+ min/);
+  await shot(paul, 'demande');
+  await click(paul, /^Accepter$/, 1500);
+
+  await until(lea, 'réservation côté conducteur', async () => /Place réservée/.test(await text(lea)), 20);
+  assert.match(await text(lea), /Renault Captur rouge/);
+  await until(lea, '« Paul rejoint son véhicule » (§18)', async () => /Paul rejoint son véhicule – environ \d+ min/.test(await text(lea)), 10);
+  await until(paul, 'réservation côté donneur', async () => /Place réservée par Léa/.test(await text(paul)), 20);
+  await shot(lea, 'reservation');
+  await shot(paul, 'reservation');
+
+  // Trajets simulés accélérés des deux côtés
+  await click(lea, /^Rapide$/);
+  await click(paul, /^Rapide$/);
+  const ready = button(paul, /dans ma voiture/i);
+  await until(paul, 'Paul arrive à sa voiture', async () => ready.isEnabled(), 60);
+  await click(paul, /dans ma voiture/i, 1000);
+  await until(lea, '« Paul est prêt » (§18)', async () => /Paul est prêt/.test(await text(lea)), 20);
+
+  const parked = button(lea, /je suis garé/i);
+  await until(lea, 'Léa arrive sur place', async () => parked.isEnabled(), 120);
+  await until(paul, 'Paul voit Léa à proximité', async () => /Léa est à proximité/.test(await text(paul)), 20);
+  await click(paul, /^Place transmise$/, 1000);
+  await click(lea, /je suis garé/i, 1500);
+
+  await until(paul, '+10 points (§29)', async () => (await points(paul)) === 10, 20);
+  await until(lea, 'Léa garée', async () => /Vous êtes garé/.test(await text(lea)), 20);
+  await shot(paul, 'fin');
+  await shot(lea, 'fin');
+  return [paul, lea];
+}
+
+async function scenarioDemoGive(browser) {
+  const base = `http://localhost:${STATIC_PORT}/`;
+  const me = await phone(browser, base, 'demo-donneur', { mode: 'demo', pos: { lat: 48.8566, lng: 2.3522 } });
+  assert.match(await text(me), /DÉMO/);
+  await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
+  await demoSpeed(me);
+  await announce(me, '10 min');
+  await until(me, 'demande d’un conducteur virtuel', async () => /souhaite récupérer votre place/.test(await text(me)), 60);
+  await click(me, /^Accepter$/, 1000);
+  await click(me, /^Rapide$/);
+  const ready = button(me, /dans ma voiture/i);
+  await until(me, 'retour à la voiture', async () => ready.isEnabled(), 60);
+  await click(me, /dans ma voiture/i, 800);
+  const transmit = button(me, /^Place transmise$/);
+  await until(me, 'le conducteur virtuel arrive', async () => (await transmit.isVisible()) && (await transmit.isEnabled()), 180);
+  await click(me, /^Place transmise$/, 800);
+  await until(me, '+10 points', async () => (await points(me)) === 10, 60);
+  await shot(me, 'fin');
+  return [me];
+}
+
+async function scenarioDemoSearch(browser) {
+  const base = `http://localhost:${STATIC_PORT}/`;
+  const me = await phone(browser, base, 'demo-chercheur', { mode: 'demo', pos: { lat: 48.8566, lng: 2.3522 } });
+  await onboard(me, 'Léa', 'Peugeot 208 2021 blanche');
+  await demoSpeed(me);
+  await searchHere(me);
+  await until(me, 'proposition d’un conducteur virtuel', async () => /je veux cette place/i.test(await text(me)), 90);
+  await click(me, 'Je veux cette place', 1000);
+  await until(me, 'réservation', async () => /Place réservée/.test(await text(me)), 60);
+  await click(me, /^Rapide$/);
+  const parked = button(me, /je suis garé/i);
+  await until(me, 'arrivée sur place', async () => (await parked.isVisible()) && (await parked.isEnabled()), 180);
+  await click(me, /je suis garé/i, 1000);
+  await until(me, 'garé', async () => /Vous êtes garé/.test(await text(me)), 90);
+  await shot(me, 'fin');
+  return [me];
+}
+
+// ---------------------------------------------------------------------------
+
+const { chromium } = await loadPlaywright();
+const servers = [startServer(ONLINE_PORT, ['--memory']), startServer(STATIC_PORT, ['--static'])];
+let failed = 0;
+try {
+  await waitHttp(`http://localhost:${ONLINE_PORT}/api/health`);
+  await waitHttp(`http://localhost:${STATIC_PORT}/`);
+  const browser = await chromium.launch({ headless: !HEADED });
+  for (const [name, fn] of [
+    ['En ligne : transmission entre deux téléphones', scenarioOnline],
+    ['Démo : je libère ma place', scenarioDemoGive],
+    ['Démo : je cherche une place', scenarioDemoSearch],
+  ]) {
+    const t0 = Date.now();
+    try {
+      const pages = await fn(browser);
+      const errors = pages.flatMap((p) => p.errors);
+      assert.deepEqual(errors, [], `erreurs dans la page :\n${errors.join('\n')}`);
+      console.log(`ok - ${name} (${Math.round((Date.now() - t0) / 1000)} s)`);
+      await Promise.all(pages.map((p) => p.context().close()));
+    } catch (e) {
+      failed++;
+      console.log(`ÉCHEC - ${name}\n${e.stack || e}`);
+    }
+  }
+  await browser.close();
+} finally {
+  for (const s of servers) s.kill();
+}
+console.log(failed ? `\n${failed} scénario(s) en échec` : '\nTous les scénarios E2E sont passés.');
+process.exit(failed ? 1 : 0);

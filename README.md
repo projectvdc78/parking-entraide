@@ -1,1 +1,236 @@
-# parking-entraide
+# Parking Entraide
+
+Application web mobile (PWA) pour **transmettre sa place de stationnement** à un conducteur qui en cherche une.
+Prototype MVP réalisé d'après le *Cahier des charges fonctionnel complet* (39 sections) : chaque règle
+du moteur indique la section qu'elle applique (ex. `§13`).
+
+> **J'aide les autres → je gagne des points → je suis prioritaire quand j'ai besoin d'une place.**
+
+L'objectif du MVP (§37) est de **prouver que la transmission d'une place entre deux téléphones fonctionne** :
+annonce du départ, choix du bon conducteur (taille, temps, points), réservation, guidage réciproque,
+double confirmation et points.
+
+---
+
+## Essayer tout de suite
+
+| Mode | Où | Pour quoi faire |
+|---|---|---|
+| **En ligne** | site hébergé sur **Netlify** | Vrais utilisateurs : tester la transmission entre deux téléphones |
+| **Démo** | **GitHub Pages**, Netlify, ou en local | Seul sur un téléphone : 10 conducteurs virtuels jouent l'autre rôle |
+
+Le mode est choisi automatiquement : si l'API répond (Netlify), le mode en ligne est proposé, sinon
+l'application passe en mode démo. On peut changer de mode sur l'écran d'accueil ou dans le profil.
+
+En mode démo, réglez dans *Mon profil* la **vitesse du temps** (×1, ×2, ×5) et le **comportement des
+conducteurs virtuels** (ponctuels, en retard, voiture trop grande, annulent) pour voir chaque règle
+du cahier des charges en action.
+
+---
+
+## Démarrer en local
+
+Prérequis : **Node.js 20 ou plus**.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Ouvrez <http://localhost:8888>. Le serveur de développement sert le site **et** l'API, avec exactement
+le même code que la fonction Netlify (état enregistré dans `.data/dev-state.json`).
+
+- `npm run dev -- --memory` : état en mémoire, effacé à l'arrêt.
+- `npm run dev -- --static` : sans API, comme sur GitHub Pages (mode démo seul).
+
+**Tester à deux sur un seul ordinateur** : ouvrez une fenêtre normale et une fenêtre de navigation
+privée (chacune a son propre compte), choisissez « En ligne » dans les deux, puis utilisez la
+**position simulée** (activée par défaut pour les tests) : « Me placer sur la carte », et pendant une
+réservation le trajet se fait tout seul (boutons *Arrêt / Normal / Rapide*).
+
+> Sur téléphone, le GPS du navigateur exige **HTTPS** : pour tester avec deux vrais téléphones,
+> déployez sur Netlify (gratuit) plutôt que d'utiliser l'adresse locale.
+
+---
+
+## Déployer
+
+### Netlify — mode en ligne (recommandé)
+
+Netlify héberge le site (`public/`) **et** l'API (`netlify/functions/api.mjs`), avec le stockage
+**Netlify Blobs** fourni automatiquement : aucune base de données ni clé à configurer.
+
+1. Poussez le projet sur GitHub.
+2. Sur <https://app.netlify.com> : *Add new site → Import an existing project →* choisissez le dépôt.
+3. Laissez les réglages proposés : ils viennent de `netlify.toml` (dossier publié `public`, fonctions
+   dans `netlify/functions`, Node 22). Cliquez sur *Deploy*.
+4. Ouvrez l'adresse `https://<votre-site>.netlify.app` sur deux téléphones : le badge **EN LIGNE**
+   s'affiche.
+
+En ligne de commande, c'est aussi possible :
+
+```bash
+npx netlify-cli deploy --prod
+```
+
+(Le glisser-déposer « Netlify Drop » ne gère pas les fonctions : il ne donnerait que le mode démo.)
+
+### GitHub Pages — mode démo
+
+Le workflow `.github/workflows/pages.yml` lance les tests puis publie `public/` à chaque push sur `main`.
+
+1. Poussez le projet sur GitHub (branche `main`).
+2. Dans le dépôt : *Settings → Pages → Build and deployment → Source : **GitHub Actions***.
+3. Relancez le workflow si besoin (*Actions → Tests et publication GitHub Pages → Run workflow*).
+4. L'application est disponible sur `https://<compte>.github.io/<dépôt>/` en mode démo.
+
+GitHub Pages ne sert que des fichiers statiques : pas d'API, donc pas de mode en ligne.
+
+### GitHub Pages + API Netlify (optionnel)
+
+Pour garder le site sur GitHub Pages **et** avoir le mode en ligne :
+
+1. Déployez aussi le projet sur Netlify (ci-dessus).
+2. Dans `public/config.js`, mettez `apiBase: 'https://<votre-site>.netlify.app/api'`.
+3. Sur Netlify, ajoutez la variable d'environnement `ALLOWED_ORIGIN = https://<compte>.github.io`
+   (*Site configuration → Environment variables*), puis redéployez.
+
+---
+
+## Ce qui est implémenté
+
+| Cahier des charges | Dans l'application |
+|---|---|
+| §3 Profil | Pseudonyme seul (pas de nom, pas de téléphone), points, fiabilité, historique |
+| §4 Véhicule | Saisie libre (« Renault Captur 2023 rouge ») → identification marque/modèle/génération par une base de dimensions constructeurs ; l'outil **n'invente jamais** de dimensions : sinon saisie manuelle, marquée « saisie par vous » |
+| §5 Préférence | Serré / Normal / À l'aise / Personnalisé (+30 / +50 / +100 cm / au choix), modifiable à chaque recherche |
+| §6–§7 Qualité de la place | « Ma voiture est garée ici », qualification maintenant ou plus tard (redemandée avant d'annoncer) ; longueur estimée = véhicule du donneur + espace autour |
+| §8–§9 Recherche | Destination (adresse, carte ou position), rayon 200 m → 1,5 km ; **rayon intelligent** : une place un peu hors rayon est proposée s'il y a peu de candidats, avec le message « place à 520 m, vous aviez demandé 400 m » |
+| §10–§11 Départ | Maintenant / 5 / 10 / 15 / 20 / 30 min / personnalisé ; rappel d'annonce |
+| §12–§14, §35 Priorités | Taille d'abord (les points ne rendent jamais compatible un véhicule incompatible), puis temps ; **départ différé : priorité aux points** ; **« Maintenant » : le plus rapide d'abord** (les points départagent les temps proches) ; avertissement « pas de points si personne ne récupère la place » |
+| §15–§17 Proposition | Proposition à un seul conducteur à la fois, délai de réponse, puis le suivant ; le donneur voit « Peugeot 208 blanche souhaite récupérer votre place – arrivée estimée : 7 min » (modèle + couleur, jamais la plaque) |
+| §18–§19 Guidage | Positions partagées **uniquement pendant la réservation** ; « Paul rejoint son véhicule – environ 4 min », « bientôt à son véhicule », « prêt » ; position du donneur **approximative** tant qu'il est loin de sa voiture ; arrêt automatique du partage |
+| §20–§22 Arrivée | Rappel au donneur 3 min avant ; bouton **JE SUIS DANS MA VOITURE ET PRÊT À PARTIR** ; « ne bloquez pas la rue » ; détection de proximité 50 m (+ précision GPS) |
+| §23–§24 Retard | Tolérance 2 min, avertissement, puis le donneur choisit : attendre +2 / +5 / +10 min / personnalisé, ou **réattribution urgente** (le plus rapide, puis points, puis fiabilité) |
+| §25, §31 Annulations et fiabilité | Annulation rapide sans impact, tôt = faible impact, tard = malus, absence = malus fort ; retards et signalements faux **répétés** pénalisés ; fiabilité distincte des points |
+| §26–§27 « Je ne peux pas me garer » | Sans malus seulement si le GPS confirme la présence sur place ; raisons ; la place est reproposée **uniquement à un véhicule plus petit** |
+| §28–§30 Transmission | Double confirmation **PLACE TRANSMISE / JE SUIS GARÉ** avec cohérence GPS ; **+10 points au donneur seulement** ; anti-triche : pas de nouveaux points pendant 30 min, même paire bloquée 24 h |
+| §32–§33 Signalements | « Place signalée – disponibilité non garantie », expiration 5 min, « Merci », contestation (déjà prise / introuvable), limite anti-spam ; « partir sans attendre » = simple signalement + Merci |
+| §34 Sécurité | Gros boutons, très peu de saisie, alertes sonores et vibrations, réglages à l'arrêt |
+| §36 | Le scénario complet Paul / Léa est un test automatisé |
+
+### Choix faits là où le cahier des charges laisse la valeur ouverte
+
+Toutes ces valeurs sont dans **`public/js/core/rules.js`**, commentées, pour être calibrées pendant les tests
+(§38) sans toucher au reste du code :
+
+- **Temps compatible (§12)** : départ différé → le conducteur doit pouvoir arriver avant l'heure de départ
+  annoncée (fenêtre minimale de 3 min) ; « Maintenant » ou urgence → arrivée en 8 min maximum.
+- **Temps de trajet** : distance à vol d'oiseau × 1,35 à 22 km/h (pas de calcul d'itinéraire dans le MVP).
+- **Délais de réponse (§15–§16)** : 45 s pour le conducteur à qui la place est proposée ; sans réponse du
+  donneur en 60 s, la réservation est confirmée automatiquement (il conduit peut-être).
+- **Espace autour du véhicule du donneur (§7)** : serré +40 cm, normal +80 cm, à l'aise +150 cm.
+- **Une seule des deux confirmations (§28)** : la transmission est validée automatiquement après 10 min
+  (le donneur ne doit pas toucher son téléphone en conduisant). Les points ne sont accordés que s'il y a
+  une preuve de chaque côté (le donneur s'était déclaré prêt près de sa voiture, ou le GPS du conducteur
+  est resté sur la place).
+- **« Prêt à partir » (§20)** : refusé si le GPS place clairement le donneur loin de sa voiture.
+- **Fiabilité (§31)** : sur 100 ; annulation tardive −6, absence −12, retards répétés −3 puis −5,
+  +1 par transmission réussie.
+
+---
+
+## Architecture
+
+```
+public/                      site statique (aucune étape de build)
+  index.html, sw.js, manifest.webmanifest, icons/
+  config.js                  mode, adresse de l'API, fond de carte… (à adapter)
+  js/core/                   ⚙ moteur métier pur, partagé navigateur / serveur / tests
+    rules.js                 toutes les règles calibrables
+    engine.js                état, actions, priorités, réservations, points, fiabilité
+    demo.js                  conducteurs virtuels du mode démo
+    vehicle-parser.js        identification du véhicule à partir d'un texte libre
+    vehicles-db.js           base de dimensions (échantillon à vérifier)
+    geo.js, format.js
+  js/backend/local.js        mode démo : moteur dans le navigateur (localStorage)
+  js/backend/remote.js       mode en ligne : appels à l'API + actualisation
+  js/services/               GPS / position simulée, adresses, sons et notifications
+  js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap)
+  vendor/                    Preact/htm et Leaflet embarqués (aucun CDN)
+server/
+  handler.js                 API HTTP (inscription, actions), écriture concurrente sûre
+  stores.js                  stockage : Netlify Blobs, mémoire, fichier
+  dev-server.mjs             serveur local
+netlify/functions/api.mjs    fonction Netlify → /api/*
+tests/                       tests du moteur, de l'identification, de l'API ; e2e navigateur
+```
+
+- **Un seul moteur** (`engine.js`) applique toutes les règles. En ligne, il tourne **sur le serveur**
+  (qui fait autorité : un téléphone ne peut pas s'attribuer des points) ; en démo, dans le navigateur.
+- **API** : `POST /api/register` (pseudonyme → jeton), `POST /api/rpc` (`{ action, payload, position }`
+  → vue de l'utilisateur), `GET /api/health`. Le jeton est conservé par le téléphone ; le serveur n'en
+  garde qu'une empreinte SHA-256.
+- **Stockage** : l'état est un document JSON dans Netlify Blobs, écrit avec contrôle de version (ETag) :
+  deux téléphones qui agissent en même temps ne s'écrasent pas. Les positions en direct sont stockées à
+  part, **seulement pendant une réservation**, puis supprimées.
+- **Vie privée** : chaque utilisateur ne reçoit que sa propre vue (pseudonyme, modèle et couleur de
+  l'autre véhicule, position approximative puis précise près de la place) ; pas de plaque, pas de nom.
+
+---
+
+## Tests
+
+```bash
+npm test
+```
+
+43 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
+chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
+A à 2 min passe avant B à 5 min même avec 600 points).
+
+```bash
+npm run test:e2e
+```
+
+Trois scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**, et
+les deux rôles en mode démo. Prérequis, une seule fois :
+
+```bash
+npm i -D playwright && npx playwright install chromium
+```
+
+---
+
+## Limites connues et étapes suivantes
+
+Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service réelle :
+
+- **Désactiver la position simulée** : `allowSimulatedPosition: false` dans `public/config.js`
+  (sinon un utilisateur pourrait tricher sur sa position).
+- **Comptes** : anonymes, liés au téléphone (jeton dans le navigateur). Effacer les données du
+  navigateur fait perdre le compte. Prévoir une connexion (e-mail, Apple/Google) pour la suite.
+- **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
+  Pendant une réservation, l'écran doit rester allumé. Une application native (ou Capacitor) sera
+  nécessaire pour les notifications push et le suivi en arrière-plan.
+- **Notifications** : sons, vibrations et notifications système tant que l'application est ouverte ;
+  pas encore de notifications push serveur.
+- **Échelle** : l'état unique dans Netlify Blobs convient au MVP (quelques centaines d'utilisateurs
+  actifs). Au-delà : une base avec index géographique (PostgreSQL + PostGIS, Supabase…).
+- **Temps de trajet** : estimation à vol d'oiseau ; brancher un calcul d'itinéraire (OSRM, IGN…) plus tard.
+- **Base véhicules** : environ 100 modèles courants, dimensions constructeurs **à vérifier** avant
+  production. L'identification pourrait être complétée par une IA, toujours sans inventer de dimensions (§4).
+- **Fond de carte** : les tuiles OpenStreetMap ont une politique d'usage limitée ; pour un lancement,
+  prendre un fournisseur (IGN, MapTiler, Stadia…) dans `public/config.js`.
+- **Recherche d'adresse** : Géoplateforme IGN puis Nominatim (OpenStreetMap), sans clé.
+- **RGPD** : positions conservées seulement pendant la réservation ; prévoir mentions légales,
+  politique de confidentialité et suppression de compte.
+
+## Licences des composants
+
+Leaflet (BSD-2-Clause), Preact (MIT) et htm (Apache-2.0) sont embarqués dans `public/vendor/` avec leurs licences (voir `public/vendor/README.txt`).
+Données cartographiques © contributeurs OpenStreetMap (ODbL).

@@ -1,0 +1,9 @@
+node_modules/
+.data/
+.netlify/
+test-results/
+*.log
+.DS_Store
+.env
+.env.*
+*.zip

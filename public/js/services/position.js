@@ -1,0 +1,147 @@
+// Position de l'utilisateur : GPS réel ou position simulée (tests et démo).
+//
+// En simulation, un « pilote automatique » peut déplacer la position vers une cible
+// (la place réservée en voiture, ou sa propre voiture à pied), à vitesse réglable.
+
+import { moveTowards } from '../core/geo.js';
+
+const SIM_KEY = 'pe-sim-pos';
+const SPEED_KEY = 'pe-sim-speed';
+let MODE_KEY = 'pe-pos-mode';
+
+export class PositionService {
+  constructor({ defaultCenter, allowSim = true, defaultMode = 'gps', timeScale = () => 1, scope = '' }) {
+    MODE_KEY = `pe-pos-mode${scope ? `-${scope}` : ''}`;
+    this.allowSim = allowSim;
+    this.timeScale = timeScale;
+    const saved = localStorage.getItem(MODE_KEY);
+    this.mode = allowSim ? saved || defaultMode : 'gps';
+    this.gps = { status: 'idle', fix: null, error: null };
+    let sim = null;
+    try {
+      sim = JSON.parse(localStorage.getItem(SIM_KEY) || 'null');
+    } catch {
+      sim = null;
+    }
+    this.simPos = sim && Number.isFinite(sim.lat) ? sim : { ...defaultCenter };
+    this.simWasSaved = !!(sim && Number.isFinite(sim.lat));
+    this.speed = Number(localStorage.getItem(SPEED_KEY) || 1);
+    this.target = null;
+    this.listeners = new Set();
+    this.watchId = null;
+    this.lastStep = Date.now();
+    this.timer = setInterval(() => this.autopilot(), 1000);
+  }
+
+  subscribe(cb) {
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  emit() {
+    for (const cb of this.listeners) cb(this.get());
+  }
+
+  /** Position courante : { lat, lng, acc, sim } ou null. */
+  get() {
+    if (this.mode === 'sim') return { lat: this.simPos.lat, lng: this.simPos.lng, acc: 5, sim: true };
+    const f = this.gps.fix;
+    if (!f || Date.now() - f.at > 120000) return null;
+    return { lat: f.lat, lng: f.lng, acc: f.acc, sim: false };
+  }
+
+  status() {
+    if (this.mode === 'sim') return 'sim';
+    return this.gps.status;
+  }
+
+  /** Demande le GPS (affiche la demande d'autorisation du navigateur la première fois). */
+  startGps() {
+    if (this.watchId != null || !('geolocation' in navigator)) {
+      if (!('geolocation' in navigator)) this.gps.status = 'unavailable';
+      return;
+    }
+    this.gps.status = 'pending';
+    this.emit();
+    this.watchId = navigator.geolocation.watchPosition(
+      (p) => {
+        this.gps = {
+          status: 'ok',
+          fix: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() },
+          error: null,
+        };
+        this.emit();
+      },
+      (err) => {
+        this.gps.status = err.code === 1 ? 'denied' : 'error';
+        this.gps.error = err.message;
+        this.emit();
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+    );
+  }
+
+  /** Première utilisation de la simulation : partir de la vraie position si elle est déjà autorisée. */
+  async seedSimFromGps() {
+    if (this.simWasSaved || !navigator.permissions?.query || !('geolocation' in navigator)) return;
+    try {
+      const st = await navigator.permissions.query({ name: 'geolocation' });
+      if (st.state !== 'granted') return;
+      navigator.geolocation.getCurrentPosition((p) => {
+        if (!this.simWasSaved) this.setSimPosition({ lat: p.coords.latitude, lng: p.coords.longitude });
+      });
+    } catch {
+      /* ignoré */
+    }
+  }
+
+  stopGps() {
+    if (this.watchId != null) navigator.geolocation.clearWatch(this.watchId);
+    this.watchId = null;
+  }
+
+  ensure() {
+    if (this.mode === 'gps') this.startGps();
+  }
+
+  setMode(mode) {
+    if (mode === 'sim' && !this.allowSim) return;
+    this.mode = mode;
+    localStorage.setItem(MODE_KEY, mode);
+    if (mode === 'gps') this.startGps();
+    else if (this.gps.fix && !localStorage.getItem(SIM_KEY)) this.setSimPosition(this.gps.fix);
+    this.emit();
+  }
+
+  setSimPosition(p) {
+    this.simPos = { lat: p.lat, lng: p.lng };
+    localStorage.setItem(SIM_KEY, JSON.stringify(this.simPos));
+    this.emit();
+  }
+
+  /** Vitesse du trajet simulé : 0 = arrêté, 1 = normale, 3 = rapide. */
+  setSpeed(f) {
+    this.speed = f;
+    localStorage.setItem(SPEED_KEY, String(f));
+    this.emit();
+  }
+
+  /** Cible du pilote automatique : { lat, lng, mPerMin } ou null. */
+  setTarget(t) {
+    const same = t && this.target && t.lat === this.target.lat && t.lng === this.target.lng && t.mPerMin === this.target.mPerMin;
+    if (!same) this.target = t;
+  }
+
+  autopilot() {
+    const now = Date.now();
+    const dt = Math.min(now - this.lastStep, 5000);
+    this.lastStep = now;
+    if (this.mode !== 'sim' || !this.target || !this.speed) return;
+    const meters = (this.target.mPerMin * this.speed * this.timeScale() * dt) / 60000;
+    const next = moveTowards(this.simPos, this.target, meters);
+    if (next.lat === this.simPos.lat && next.lng === this.simPos.lng) return;
+    this.simPos = next;
+    localStorage.setItem(SIM_KEY, JSON.stringify(this.simPos));
+    this.emit();
+  }
+}

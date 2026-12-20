@@ -1,0 +1,133 @@
+// Règles métier calibrables de Parking Entraide.
+// Toutes les valeurs « à calibrer pendant les tests » du cahier des charges sont ici,
+// au même endroit, pour pouvoir les ajuster sans toucher au moteur.
+
+export const RULES = {
+  // §5 — marge demandée par celui qui cherche (ajoutée à la longueur de son véhicule)
+  comfortMarginCm: { serre: 30, normal: 50, aise: 100 },
+  comfortCustomRangeCm: [10, 300],
+
+  // §6/§7 — espace libre total (devant + derrière) estimé autour du véhicule du donneur.
+  // Longueur estimée de la place = longueur du véhicule du donneur + cette valeur.
+  // ⚠ À calibrer pendant les tests (cf. §7).
+  giverSpaceCm: { serre: 40, normal: 80, aise: 150 },
+  giverCustomRangeCm: [0, 400],
+
+  // §32 — longueur estimée d'une place signalée sans véhicule repère
+  reportLengthCm: { serre: 420, normal: 500, aise: 600 },
+  reportCustomRangeM: [3, 8],
+
+  // Largeur : un véhicule plus large que celui du donneur + tolérance n'est pas proposé
+  widthToleranceCm: 25,
+
+  // §10 — délais proposés au donneur
+  departureDelaysMin: [0, 5, 10, 15, 20, 30],
+  departureCustomRangeMin: [1, 60],
+
+  // §12 — temps compatible
+  nowMaxEtaMin: 8, // « Maintenant » / urgence : temps d'arrivée maximal accepté
+  minTimeWindowMin: 3, // fenêtre minimale même si le départ est imminent
+
+  // §15/§16 — délais de réponse (à calibrer, cf. §38)
+  offerTimeoutS: 45, // le chercheur a 45 s pour répondre à une proposition
+  giverResponseTimeoutS: 60, // sans réponse du donneur, la réservation est confirmée automatiquement
+
+  // §23 — retard
+  lateToleranceMin: 2,
+  waitMoreOptionsMin: [2, 5, 10],
+  latePromptAutoCloseMin: 15, // si le donneur ne répond plus du tout, la réservation expire
+  singleConfirmCloseMin: 10, // une seule des deux confirmations : clôture automatique après ce délai (§28)
+  reservationMaxMin: 75, // garde-fou : aucune réservation ne dure plus longtemps
+
+  // §20 — rappel au donneur quand le conducteur arrive dans X min
+  giverReminderEtaMin: 3,
+
+  // §22 — détection de proximité (30 à 50 m au départ, à ajuster en ville)
+  proximityM: 50,
+  maxAccuracyBonusM: 30, // on tolère une partie de l'imprécision GPS annoncée
+  transmissionCoherenceM: 120, // §28 — les deux téléphones doivent être près de la place
+
+  // §19 — confidentialité : position approximative du donneur tant qu'il est loin de sa voiture
+  giverPreciseWithinM: 150,
+  approxGridM: 250,
+  giverNearCarM: 80, // « Paul est bientôt à son véhicule »
+  livePositionMaxAgeS: 120,
+
+  // §29/§30 — points et anti-triche
+  pointsPerTransmission: 10,
+  giverRewardCooldownMin: 30,
+  pairRewardCooldownH: 24,
+
+  // §32 — signalements
+  reportTtlMin: 5,
+  reportMinIntervalS: 60,
+  reportMaxPerHour: 10,
+  reportFlagsToHide: 2,
+
+  // §33 — une annonce sans preneur devient un signalement après ce délai
+  spotGraceAfterReadyMin: 5,
+
+  // Calcul d'itinéraire simplifié (MVP : distance à vol d'oiseau × facteur de détour)
+  citySpeedKmh: 22,
+  detourFactor: 1.35,
+  walkMPerMin: 75,
+
+  // §9 — rayon intelligent
+  extendedRadius: {
+    factor: 0.5, // jusqu'à +50 % du rayon demandé…
+    maxExtraM: 500, // … sans dépasser +500 m
+    longSearchMin: 5, // après 5 min de recherche, on élargit un peu plus
+    longSearchExtraFactor: 0.25,
+    minInRadiusCandidates: 2, // s'il y a déjà 2 candidats dans le rayon, on n'élargit pas
+  },
+
+  // §14/§35 — « temps proches » : écart en dessous duquel on départage par les points
+  closeEtaMin: 1,
+
+  // Une recherche sans résultat s'arrête automatiquement après ce délai
+  searchMaxMin: 45,
+
+  // Mise à jour de la position d'un chercheur dans l'état partagé (limite les écritures)
+  searchPosMinMoveM: 75,
+  searchPosMinAgeS: 45,
+
+  // §25/§31 — fiabilité (indice sur 100)
+  reliability: {
+    initial: 100,
+    min: 0,
+    max: 100,
+    successBonus: 1,
+    windowDays: 30,
+    quickCancelS: 60, // annulation « très rapide » : aucun impact
+    earlyCancelRatio: 0.4, // annulation avant 40 % du trajet prévu…
+    earlyCancelMinLeftMin: 3, // … et au moins 3 min avant l'arrivée prévue : faible impact
+    earlyCancel: -2,
+    lateCancel: -6,
+    noShow: -12, // absence sans prévenir
+    noShowFarM: 2000, // trop loin de la place au moment de la réattribution
+    lateRepeat: [0, -3, -5], // 1er retard (sur 30 j) : rien, 2e : -3, 3e et + : -5
+    fakeReportRepeat: [0, -3, -5],
+    badSpotRepeat: [0, -2, -3],
+    giverLeftNearArrival: -8,
+  },
+
+  // Nettoyage de l'état partagé
+  pruneEndedAfterMin: 60,
+  inboxMaxItems: 30,
+  inboxMaxAgeMin: 180,
+  historyMaxItems: 40,
+};
+
+export const COMFORT_LABELS = {
+  serre: 'Serré',
+  normal: 'Normal',
+  aise: "À l'aise",
+  perso: 'Personnalisé',
+};
+
+export const COMFORT_HINTS = {
+  serre: 'Je peux me garer presque pare-chocs contre pare-chocs',
+  normal: 'Je veux un espace normal',
+  aise: 'Je préfère beaucoup de marge',
+  perso: 'Je choisis ma marge',
+};

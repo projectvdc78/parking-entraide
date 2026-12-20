@@ -1,0 +1,22 @@
+{
+  "name": "parking-entraide",
+  "version": "0.1.0",
+  "description": "Application collaborative pour transmettre une place de stationnement entre conducteurs (prototype MVP).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node server/dev-server.mjs",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e/run-e2e.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  },
+  "devDependencies": {
+    "htm": "^3.1.1",
+    "leaflet": "^1.9.4"
+  }
+}

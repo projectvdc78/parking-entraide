@@ -1,0 +1,30 @@
+// Configuration du site. Modifiez ce fichier pour adapter l'hébergement.
+export default {
+  // 'auto'   : mode en ligne si l'API répond (site Netlify), sinon mode démo (GitHub Pages)
+  // 'demo'   : toujours le mode démo (conducteurs virtuels, tout dans le navigateur)
+  // 'online' : toujours le mode en ligne
+  mode: 'auto',
+
+  // Adresse de l'API. Sur Netlify : '/api'.
+  // Si le site est sur GitHub Pages et l'API sur Netlify : 'https://VOTRE-SITE.netlify.app/api'
+  apiBase: '/api',
+
+  // Autoriser la « position simulée » (indispensable pour tester sans rouler).
+  // À mettre à false pour une utilisation réelle : la triche serait sinon possible.
+  allowSimulatedPosition: true,
+
+  // Centre de la carte par défaut (Paris) si la position est inconnue
+  defaultCenter: { lat: 48.8566, lng: 2.3522 },
+
+  // Fond de carte (OpenStreetMap). Respectez la politique d'usage des tuiles :
+  // https://operations.osmfoundation.org/policies/tiles/ — pour un vrai lancement,
+  // prenez un fournisseur de tuiles (MapTiler, Stadia, IGN…).
+  tiles: {
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19,
+  },
+
+  // Recherche d'adresse : Géoplateforme IGN (France, gratuite, sans clé), puis Nominatim
+  geocoders: ['geopf', 'nominatim'],
+};

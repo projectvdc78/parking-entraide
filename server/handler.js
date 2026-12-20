@@ -1,0 +1,196 @@
+// API en ligne de Parking Entraide (mode « vrais utilisateurs »).
+//
+// Ce module ne dépend que des standards Web (Request / Response / crypto) : il tourne
+// tel quel dans une fonction Netlify et dans le serveur de développement local.
+//
+// Principe :
+//   - tout l'état partagé (utilisateurs, annonces, réservations…) est un seul document
+//     JSON, modifié par le moteur (public/js/core/engine.js) ;
+//   - l'écriture est « optimiste » : on relit / recalcule / réécrit si quelqu'un d'autre
+//     a écrit entre-temps (ETag), ce qui évite toute incohérence ;
+//   - les positions GPS en direct sont stockées à part (une clé par utilisateur), seulement
+//     pendant une réservation, et effacées dès qu'elle se termine (§19).
+//
+// Routes :
+//   GET  /api/health                         -> { ok: true }
+//   POST /api/register { pseudo }            -> { token, view }
+//   POST /api/rpc { action, payload, position } (Authorization: Bearer <token>) -> { view, result, error }
+
+import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError } from '../public/js/core/engine.js';
+
+const MAX_BODY = 20000;
+const MAX_USERS = 20000;
+
+const enc = new TextEncoder();
+async function sha256(s) {
+  const buf = await crypto.subtle.digest('SHA-256', enc.encode(s));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function randomSecret() {
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let x = 0;
+  for (let i = 0; i < a.length; i++) x |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return x === 0;
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export class HttpError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+/**
+ * @param {object} o
+ * @param {object} o.store  { getState, setState, getPositions, setPosition, deletePosition }
+ * @param {() => number} [o.clock]
+ * @param {string} [o.allowOrigin]  origine autorisée (CORS), « * » par défaut
+ */
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10 } = {}) {
+  const cors = {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Max-Age': '86400',
+  };
+  const json = (status, body) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors },
+    });
+
+  /** Boucle lecture -> calcul -> écriture conditionnelle. */
+  async function transact(work) {
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      const cur = await store.getState();
+      const state = cur ? cur.data : createState(clock());
+      const etag = cur ? cur.etag : null;
+      delete state.positions;
+      const before = cur ? JSON.stringify(state) : null;
+      const sharingBefore = { ...(state.sharing || {}) };
+      state.positions = await store.getPositions(Object.keys(state.sharing || {}));
+
+      const out = await work(state);
+
+      const sharingAfter = state.sharing || {};
+      const positions = state.positions;
+      delete state.positions;
+      const after = JSON.stringify(state);
+      if (after !== before) {
+        const ok = await store.setState(state, etag);
+        if (!ok) {
+          await sleep(15 + Math.random() * 40 * (attempt + 1));
+          continue;
+        }
+      }
+      // Positions en direct : uniquement pendant une réservation (§18, §19)
+      const tasks = [];
+      if (out.uid && out.position && sharingAfter[out.uid] && positions[out.uid]) {
+        tasks.push(store.setPosition(out.uid, positions[out.uid]));
+      }
+      for (const id of Object.keys(sharingBefore)) if (!sharingAfter[id]) tasks.push(store.deletePosition(id));
+      await Promise.all(tasks);
+      return out;
+    }
+    throw new HttpError(503, 'busy', 'Serveur très sollicité, réessayez.');
+  }
+
+  async function readBody(request) {
+    const text = await request.text();
+    if (text.length > MAX_BODY) throw new HttpError(413, 'too_large', 'Requête trop volumineuse.');
+    try {
+      return text ? JSON.parse(text) : {};
+    } catch {
+      throw new HttpError(400, 'bad_json', 'JSON invalide.');
+    }
+  }
+
+  async function authenticate(state, request) {
+    const h = request.headers.get('authorization') || '';
+    const m = /^Bearer\s+([A-Za-z0-9]+)\.([A-Za-z0-9_-]{16,})$/.exec(h);
+    if (!m) throw new HttpError(401, 'auth', 'Session absente ou invalide.');
+    const [, uid, secret] = m;
+    const u = state.users[uid];
+    if (!u || u.bot || !safeEqual(u.secretHash || '', await sha256(secret))) {
+      throw new HttpError(401, 'auth', 'Compte introuvable sur ce serveur. Créez un nouveau profil.');
+    }
+    return uid;
+  }
+
+  async function register(request) {
+    const body = await readBody(request);
+    const secret = randomSecret();
+    const hash = await sha256(secret);
+    return transact(async (state) => {
+      if (Object.keys(state.users).length >= MAX_USERS) throw new HttpError(503, 'full', 'Nombre maximal de comptes atteint.');
+      const now = clock();
+      let uid;
+      try {
+        uid = registerUser(state, { pseudo: body.pseudo }, now);
+      } catch (e) {
+        if (e instanceof EngineError) throw new HttpError(400, e.code, e.message);
+        throw e;
+      }
+      state.users[uid].secretHash = hash;
+      state.users[uid].lastSeenAt = now;
+      tick(state, now);
+      return { uid, token: `${uid}.${secret}`, view: buildView(state, uid, now) };
+    });
+  }
+
+  async function rpc(request) {
+    const body = await readBody(request);
+    const action = typeof body.action === 'string' ? body.action : 'sync';
+    const payload = body.payload && typeof body.payload === 'object' ? body.payload : {};
+    const position = body.position && typeof body.position === 'object' ? body.position : null;
+    return transact(async (state) => {
+      const uid = await authenticate(state, request);
+      const now = clock();
+      const u = state.users[uid];
+      if (!u.lastSeenAt || now - u.lastSeenAt > 3600000) u.lastSeenAt = now;
+      if (position) updatePosition(state, uid, position, now);
+      tick(state, now);
+      const snapshot = JSON.stringify(state);
+      let result = null;
+      let error = null;
+      try {
+        result = dispatch(state, uid, action, payload, now) ?? null;
+      } catch (e) {
+        if (!(e instanceof EngineError)) throw e;
+        error = { code: e.code, message: e.message };
+        const restored = JSON.parse(snapshot);
+        for (const k of Object.keys(state)) delete state[k];
+        Object.assign(state, restored);
+      }
+      return { uid, position, view: buildView(state, uid, now), result, error };
+    });
+  }
+
+  return async function handle(request) {
+    const url = new URL(request.url);
+    const route = (/\/api\/([a-z]+)\/?$/.exec(url.pathname) || [])[1];
+    try {
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+      if (route === 'health' && request.method === 'GET') return json(200, { ok: true, mode: 'online', time: clock() });
+      if (route === 'register' && request.method === 'POST') {
+        const out = await register(request);
+        return json(200, { token: out.token, view: out.view });
+      }
+      if (route === 'rpc' && request.method === 'POST') {
+        const out = await rpc(request);
+        return json(200, { view: out.view, result: out.result, error: out.error });
+      }
+      return json(404, { error: { code: 'not_found', message: 'Route inconnue.' } });
+    } catch (e) {
+      if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
+      console.error('[parking-entraide] erreur interne', e);
+      return json(500, { error: { code: 'internal', message: 'Erreur interne du serveur.' } });
+    }
+  };
+}

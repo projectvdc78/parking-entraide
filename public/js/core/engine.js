@@ -1,0 +1,1700 @@
+// Moteur de Parking Entraide.
+//
+// Ce module est « pur » : il ne dépend ni du navigateur ni du serveur. Il reçoit un état
+// (objet JSON), un utilisateur, une action et l'heure courante, et modifie l'état.
+// Le même code tourne :
+//   - dans le navigateur en mode démo (backend/local.js),
+//   - sur le serveur Netlify en mode en ligne (server/handler.js),
+//   - dans les tests automatisés (tests/*.test.js).
+//
+// Règle d'or : une action vérifie tout AVANT de modifier l'état (elle lève une
+// EngineError sinon), pour ne jamais laisser l'état à moitié modifié.
+
+import { RULES } from './rules.js';
+import { distanceM, driveEtaMin, walkMin, approximate, isValidPoint } from './geo.js';
+import { vehicleLabel, reliabilityLabel, clockText, distanceText, minutesText, COLORS } from './format.js';
+
+const MIN = 60000;
+const DAY = 24 * 60 * MIN;
+const QUALITIES = ['serre', 'normal', 'aise', 'perso'];
+
+export class EngineError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+const fail = (code, message) => {
+  throw new EngineError(code, message);
+};
+
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const pushUnique = (arr, v) => {
+  if (!arr.includes(v)) arr.push(v);
+};
+
+// ---------------------------------------------------------------------------
+// État
+// ---------------------------------------------------------------------------
+
+export function createState(now) {
+  return {
+    v: 1,
+    seq: 0,
+    noteSeq: 0,
+    createdAt: now,
+    users: {},
+    vehicles: {},
+    parkings: {},
+    spots: {},
+    searches: {},
+    offers: {},
+    reservations: {},
+    sharing: {}, // userId -> reservationId : partage de position en cours (§18/§19)
+    positions: {}, // userId -> {lat, lng, acc, at} (non persisté côté serveur)
+    inbox: {},
+    rewards: [],
+  };
+}
+
+function newId(state, prefix) {
+  state.seq = (state.seq || 0) + 1;
+  const rnd = Math.floor(Math.random() * 36 ** 4)
+    .toString(36)
+    .padStart(4, '0');
+  return `${prefix}${state.seq.toString(36)}${rnd}`;
+}
+
+function notify(state, now, userId, kind, text, level = 'info', data = null) {
+  const u = state.users[userId];
+  if (!u || u.bot) return;
+  state.noteSeq = (state.noteSeq || 0) + 1;
+  const box = (state.inbox[userId] ||= []);
+  box.push({ id: state.noteSeq, at: now, kind, text, level, ...(data ? { data } : {}) });
+  if (box.length > RULES.inboxMaxItems) box.splice(0, box.length - RULES.inboxMaxItems);
+}
+
+function addHistory(u, now, label, points = 0, reliability = 0) {
+  u.history.push({ at: now, label, points, reliability });
+  if (u.history.length > RULES.historyMaxItems) u.history.splice(0, u.history.length - RULES.historyMaxItems);
+}
+
+function applyReliability(state, now, userId, delta, label) {
+  const u = state.users[userId];
+  if (!u) return 0;
+  const before = u.reliability;
+  u.reliability = clamp(before + delta, RULES.reliability.min, RULES.reliability.max);
+  addHistory(u, now, label, 0, u.reliability - before);
+  return u.reliability - before;
+}
+
+function recentCount(list, now) {
+  return list.filter((t) => now - t <= RULES.reliability.windowDays * DAY).length;
+}
+const repeatPenalty = (table, n) => table[Math.min(Math.max(n, 1), table.length) - 1];
+
+// ---------------------------------------------------------------------------
+// Accès
+// ---------------------------------------------------------------------------
+
+function getUser(state, userId) {
+  const u = state.users[userId];
+  if (!u) fail('auth', 'Compte introuvable. Créez un nouveau profil.');
+  return u;
+}
+
+function ownVehicle(state, userId, vehicleId) {
+  const id = vehicleId || state.users[userId]?.defaultVehicleId;
+  const v = id && state.vehicles[id];
+  if (!v || v.userId !== userId) fail('vehicle_required', "Enregistrez d'abord votre véhicule.");
+  return v;
+}
+
+export function activeSearchOf(state, userId) {
+  return Object.values(state.searches).find(
+    (s) => s.userId === userId && (s.status === 'active' || s.status === 'offered' || s.status === 'reserved'),
+  );
+}
+
+export function activeSpotOf(state, userId) {
+  return Object.values(state.spots).find(
+    (s) => s.userId === userId && s.kind === 'depart' && (s.status === 'open' || s.status === 'offered' || s.status === 'reserved'),
+  );
+}
+
+export function activeReservationOf(state, userId) {
+  return Object.values(state.reservations).find(
+    (r) => r.status === 'active' && (r.giverId === userId || r.seekerId === userId),
+  );
+}
+
+function assertFree(state, userId) {
+  if (activeReservationOf(state, userId)) fail('busy_reservation', 'Vous avez déjà une réservation en cours.');
+  if (activeSearchOf(state, userId)) fail('busy_search', 'Vous avez déjà une recherche en cours.');
+  if (activeSpotOf(state, userId)) fail('busy_spot', 'Vous avez déjà annoncé votre départ.');
+}
+
+/** Dernière position connue et récente d'un utilisateur. */
+function livePos(state, userId, now, maxAgeS = RULES.livePositionMaxAgeS) {
+  const p = state.positions?.[userId];
+  if (p && now - p.at <= maxAgeS * 1000) return p;
+  return null;
+}
+
+function anyPos(state, userId) {
+  return state.positions?.[userId] || null;
+}
+
+function searchPos(state, search, now) {
+  return livePos(state, search.userId, now) || search.pos;
+}
+
+function proximityLimitM(pos) {
+  return RULES.proximityM + Math.min(pos?.acc || 0, RULES.maxAccuracyBonusM);
+}
+
+// ---------------------------------------------------------------------------
+// Profil et véhicules (§3, §4, §5)
+// ---------------------------------------------------------------------------
+
+function cleanPseudo(p) {
+  const s = String(p || '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, 24);
+  if (s.length < 2) fail('pseudo', "Choisissez un pseudonyme d'au moins 2 caractères.");
+  return s;
+}
+
+export function registerUser(state, { pseudo, bot = false, points = 0, reliability } = {}, now) {
+  const id = newId(state, 'u');
+  state.users[id] = {
+    id,
+    pseudo: cleanPseudo(pseudo),
+    points,
+    reliability: reliability ?? RULES.reliability.initial,
+    createdAt: now,
+    bot,
+    settings: { reminders: true },
+    defaultVehicleId: null,
+    lastRewardAt: null,
+    marks: { late: [], lateCancel: [], noShow: [], fakeReport: [], badSpot: [] },
+    reportTimes: [],
+    history: [],
+  };
+  return id;
+}
+
+function updateProfile(state, userId, { pseudo, settings } = {}) {
+  const u = getUser(state, userId);
+  const p = pseudo !== undefined ? cleanPseudo(pseudo) : u.pseudo;
+  u.pseudo = p;
+  if (settings && typeof settings === 'object') {
+    if (typeof settings.reminders === 'boolean') u.settings.reminders = settings.reminders;
+  }
+}
+
+function comfortMarginCm(comfort, customCm) {
+  if (comfort === 'perso') {
+    const [a, b] = RULES.comfortCustomRangeCm;
+    return clamp(Math.round(Number(customCm) || 50), a, b);
+  }
+  return RULES.comfortMarginCm[comfort] ?? RULES.comfortMarginCm.normal;
+}
+
+export function needCm(vehicle, comfort, customCm) {
+  return vehicle.lengthCm + comfortMarginCm(comfort, customCm);
+}
+
+function sanitizeVehicle(input, partial = false) {
+  const out = {};
+  const str = (v, max) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, max);
+  if (!partial || input.brand !== undefined) {
+    out.brand = str(input.brand, 30);
+    if (!out.brand) fail('vehicle_invalid', 'Marque manquante.');
+  }
+  if (!partial || input.model !== undefined) {
+    out.model = str(input.model, 40);
+    if (!out.model) fail('vehicle_invalid', 'Modèle manquant.');
+  }
+  if (!partial || input.generation !== undefined) out.generation = str(input.generation, 30) || null;
+  if (!partial || input.year !== undefined) {
+    const y = input.year == null || input.year === '' ? null : Math.round(Number(input.year));
+    if (y != null && !(y >= 1950 && y <= 2100)) fail('vehicle_invalid', 'Année invalide.');
+    out.year = y;
+  }
+  if (!partial || input.color !== undefined) {
+    const c = input.color || null;
+    if (c && !COLORS[c]) fail('vehicle_invalid', 'Couleur inconnue.');
+    out.color = c;
+  }
+  if (!partial || input.lengthCm !== undefined) {
+    const l = Math.round(Number(input.lengthCm));
+    if (!(l >= 200 && l <= 700)) fail('vehicle_invalid', 'Longueur invalide (entre 2 et 7 m).');
+    out.lengthCm = l;
+  }
+  if (!partial || input.widthCm !== undefined) {
+    const w = Math.round(Number(input.widthCm));
+    if (!(w >= 120 && w <= 260)) fail('vehicle_invalid', 'Largeur invalide (entre 1,2 et 2,6 m).');
+    out.widthCm = w;
+  }
+  if (!partial || input.source !== undefined) out.source = input.source === 'base' ? 'base' : 'manuel';
+  if (!partial || input.dbId !== undefined) out.dbId = input.dbId ? str(input.dbId, 60) : null;
+  if (!partial || input.comfort !== undefined) {
+    const c = input.comfort || 'normal';
+    if (!QUALITIES.includes(c)) fail('vehicle_invalid', 'Préférence de stationnement inconnue.');
+    out.comfort = c;
+  }
+  if (!partial || input.comfortCustomCm !== undefined) {
+    out.comfortCustomCm = input.comfortCustomCm == null ? null : comfortMarginCm('perso', input.comfortCustomCm);
+  }
+  return out;
+}
+
+function addVehicle(state, userId, input = {}, now) {
+  const u = getUser(state, userId);
+  const v = sanitizeVehicle(input);
+  const owned = Object.values(state.vehicles).filter((x) => x.userId === userId);
+  if (owned.length >= 5) fail('vehicles_max', 'Vous pouvez enregistrer 5 véhicules au maximum.');
+  const id = newId(state, 'v');
+  state.vehicles[id] = { id, userId, ...v, createdAt: now };
+  if (!u.defaultVehicleId || input.makeDefault) u.defaultVehicleId = id;
+  return id;
+}
+
+function updateVehicle(state, userId, { vehicleId, ...patch } = {}) {
+  if (!vehicleId) fail('vehicle_required', 'Véhicule manquant.');
+  const v = ownVehicle(state, userId, vehicleId);
+  const clean = sanitizeVehicle(patch, true);
+  // Si l'utilisateur corrige les dimensions, elles ne viennent plus de la base.
+  if ((clean.lengthCm !== undefined && clean.lengthCm !== v.lengthCm) || (clean.widthCm !== undefined && clean.widthCm !== v.widthCm)) {
+    clean.source = 'manuel';
+  }
+  Object.assign(v, clean);
+}
+
+function vehicleInUse(state, vehicleId) {
+  return (
+    Object.values(state.searches).some((s) => s.vehicleId === vehicleId && ['active', 'offered', 'reserved'].includes(s.status)) ||
+    Object.values(state.spots).some((s) => s.vehicleId === vehicleId && ['open', 'offered', 'reserved'].includes(s.status))
+  );
+}
+
+function deleteVehicle(state, userId, { vehicleId } = {}) {
+  const u = getUser(state, userId);
+  if (!vehicleId) fail('vehicle_required', 'Véhicule manquant.');
+  const v = ownVehicle(state, userId, vehicleId);
+  if (vehicleInUse(state, v.id)) fail('vehicle_in_use', 'Ce véhicule est utilisé par une recherche ou une annonce en cours.');
+  delete state.vehicles[v.id];
+  if (state.parkings[userId]?.vehicleId === v.id) delete state.parkings[userId];
+  if (u.defaultVehicleId === v.id) {
+    const next = Object.values(state.vehicles).find((x) => x.userId === userId);
+    u.defaultVehicleId = next ? next.id : null;
+  }
+}
+
+function setDefaultVehicle(state, userId, { vehicleId } = {}) {
+  const v = ownVehicle(state, userId, vehicleId);
+  state.users[userId].defaultVehicleId = v.id;
+}
+
+// ---------------------------------------------------------------------------
+// Place actuelle (§6)
+// ---------------------------------------------------------------------------
+
+function parkingSpaceCm(quality, customCm) {
+  if (quality === 'perso') {
+    const [a, b] = RULES.giverCustomRangeCm;
+    return clamp(Math.round(Number(customCm) || 0), a, b);
+  }
+  return RULES.giverSpaceCm[quality] ?? RULES.giverSpaceCm.normal;
+}
+
+/** Longueur estimée de la place laissée par un véhicule (§7). */
+export function spotLengthCm(vehicle, quality, customCm) {
+  return vehicle.lengthCm + parkingSpaceCm(quality, customCm);
+}
+
+function setParking(state, userId, { lat, lng, vehicleId, quality = null, customCm = null } = {}, now) {
+  getUser(state, userId);
+  if (activeSpotOf(state, userId)) fail('busy_spot', 'Vous avez déjà annoncé votre départ.');
+  if (activeReservationOf(state, userId)) fail('busy_reservation', 'Vous avez une réservation en cours.');
+  const p = { lat: Number(lat), lng: Number(lng) };
+  if (!isValidPoint(p)) fail('position_required', 'Position de la voiture inconnue.');
+  const v = ownVehicle(state, userId, vehicleId);
+  if (quality && !QUALITIES.includes(quality)) fail('quality_invalid', 'Réponse inconnue.');
+  state.parkings[userId] = {
+    userId,
+    vehicleId: v.id,
+    lat: p.lat,
+    lng: p.lng,
+    quality: quality || null,
+    customCm: quality === 'perso' ? parkingSpaceCm('perso', customCm) : null,
+    since: now,
+    deferredAt: null,
+  };
+}
+
+function qualifyParking(state, userId, { quality, customCm } = {}, now) {
+  getUser(state, userId);
+  const p = state.parkings[userId];
+  if (!p) fail('no_parking', "Aucune place enregistrée.");
+  if (quality === 'later') {
+    p.deferredAt = now;
+    return;
+  }
+  if (!QUALITIES.includes(quality)) fail('quality_invalid', 'Réponse inconnue.');
+  p.quality = quality;
+  p.customCm = quality === 'perso' ? parkingSpaceCm('perso', customCm) : null;
+  p.deferredAt = null;
+}
+
+function clearParking(state, userId) {
+  getUser(state, userId);
+  if (activeSpotOf(state, userId)) fail('busy_spot', 'Votre départ est annoncé : utilisez les boutons de l’annonce.');
+  delete state.parkings[userId];
+}
+
+// ---------------------------------------------------------------------------
+// Recherche (§8, §9)
+// ---------------------------------------------------------------------------
+
+function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfortCustomCm, pos } = {}, now) {
+  getUser(state, userId);
+  assertFree(state, userId);
+  const v = ownVehicle(state, userId, vehicleId);
+  const d = dest && { lat: Number(dest.lat), lng: Number(dest.lng) };
+  if (!isValidPoint(d)) fail('dest_required', 'Indiquez votre destination.');
+  const p = pos && { lat: Number(pos.lat), lng: Number(pos.lng) };
+  if (!isValidPoint(p)) {
+    fail('position_required', 'Activez la localisation (ou la position simulée) pour lancer la recherche.');
+  }
+  const c = comfort || v.comfort || 'normal';
+  if (!QUALITIES.includes(c)) fail('comfort_invalid', 'Préférence de stationnement inconnue.');
+  const custom = c === 'perso' ? comfortMarginCm('perso', comfortCustomCm ?? v.comfortCustomCm) : null;
+  const id = newId(state, 's');
+  state.searches[id] = {
+    id,
+    userId,
+    vehicleId: v.id,
+    dest: { lat: d.lat, lng: d.lng, label: String(dest.label || '').slice(0, 120) },
+    maxDistM: clamp(Math.round(Number(maxDistM) || 400), 100, 3000),
+    comfort: c,
+    comfortCustomCm: custom,
+    needCm: needCm(v, c, custom),
+    widthCm: v.widthCm,
+    pos: { lat: p.lat, lng: p.lng, at: now },
+    status: 'active',
+    createdAt: now,
+    declinedSpots: [],
+    currentOfferId: null,
+    reservationId: null,
+    endedAt: null,
+  };
+  state.positions ||= {};
+  if (!livePos(state, userId, now)) state.positions[userId] = { lat: p.lat, lng: p.lng, acc: null, at: now };
+  runMatching(state, now);
+  return id;
+}
+
+function cancelSearch(state, userId, _p, now) {
+  const s = activeSearchOf(state, userId);
+  if (!s) fail('no_search', 'Aucune recherche en cours.');
+  if (s.status === 'reserved') fail('use_cancel_reservation', 'Vous avez une réservation : utilisez « Annuler ma réservation ».');
+  if (s.currentOfferId) {
+    const o = state.offers[s.currentOfferId];
+    if (o) releaseOffer(state, o, 'cancelled', now, { exclude: false });
+  }
+  s.status = 'cancelled';
+  s.endedAt = now;
+  runMatching(state, now);
+}
+
+export function extendedLimitM(search, now) {
+  const x = RULES.extendedRadius;
+  let f = x.factor;
+  if (now - search.createdAt >= x.longSearchMin * MIN) f += x.longSearchExtraFactor;
+  return search.maxDistM + Math.min(search.maxDistM * f, x.maxExtraM);
+}
+
+export function sizeCompatible(spot, need, widthCm) {
+  if (spot.lengthCm != null && need > spot.lengthCm) return false;
+  if (spot.maxNeedCm != null && need >= spot.maxNeedCm) return false;
+  if (spot.widthCm != null && widthCm != null && widthCm > spot.widthCm + RULES.widthToleranceCm) return false;
+  return true;
+}
+
+function spotTimeLimitMin(spot, now) {
+  if (spot.mode === 'now' || spot.urgent) return RULES.nowMaxEtaMin;
+  return Math.max((spot.readyBy - now) / MIN, RULES.minTimeWindowMin);
+}
+
+export function priorityMode(spot) {
+  return spot.mode === 'now' || spot.urgent ? 'fast' : 'points';
+}
+
+/**
+ * §12 — critères obligatoires. Renvoie null si le chercheur n'est pas compatible.
+ * Les points n'interviennent PAS ici : ils ne rendent jamais compatible un véhicule incompatible.
+ */
+export function evaluateCandidate(state, spot, search, now) {
+  if (!search || search.status !== 'active') return null;
+  if (search.userId === spot.userId) return null;
+  if (spot.triedSearches.includes(search.id) || search.declinedSpots.includes(spot.id)) return null;
+  const user = state.users[search.userId];
+  if (!user) return null;
+  if (activeReservationOf(state, search.userId)) return null;
+  if (!sizeCompatible(spot, search.needCm, search.widthCm)) return null; // taille
+  const distDestM = distanceM(spot, search.dest); // destination
+  let outOfRadius = false;
+  if (distDestM > search.maxDistM) {
+    if (distDestM > extendedLimitM(search, now)) return null;
+    outOfRadius = true;
+  }
+  const etaMin = driveEtaMin(searchPos(state, search, now), spot); // temps
+  if (!(etaMin <= spotTimeLimitMin(spot, now))) return null;
+  return {
+    searchId: search.id,
+    userId: search.userId,
+    etaMin,
+    distDestM,
+    outOfRadius,
+    points: user.points,
+    reliability: user.reliability,
+  };
+}
+
+/**
+ * §13, §14, §24, §35 — ordre de priorité entre candidats compatibles.
+ *  - 'points' : départ dans X minutes -> plus de points, puis fiabilité
+ *  - 'fast'   : « Maintenant » ou réattribution urgente -> arrivée la plus rapide,
+ *               puis points si les temps sont proches, puis fiabilité
+ */
+export function sortCandidates(list, mode) {
+  const byMerit = (a, b) => b.points - a.points || b.reliability - a.reliability || a.etaMin - b.etaMin;
+  if (mode === 'points') return [...list].sort(byMerit);
+  const sorted = [...list].sort((a, b) => a.etaMin - b.etaMin);
+  const groups = [];
+  for (const c of sorted) {
+    const g = groups[groups.length - 1];
+    if (g && c.etaMin - g[0].etaMin <= RULES.closeEtaMin) g.push(c);
+    else groups.push([c]);
+  }
+  return groups.flatMap((g) => g.sort(byMerit));
+}
+
+function hasOtherInRadiusSpot(state, search, exceptSpotId, now) {
+  for (const sp of Object.values(state.spots)) {
+    if (sp.id === exceptSpotId || sp.kind !== 'depart' || sp.status !== 'open') continue;
+    const c = evaluateCandidate(state, sp, search, now);
+    if (c && !c.outOfRadius) return true;
+  }
+  return false;
+}
+
+/** Liste ordonnée des candidats pour une place (rayon intelligent §9 inclus). */
+export function rankCandidates(state, spot, now) {
+  const all = [];
+  for (const s of Object.values(state.searches)) {
+    const c = evaluateCandidate(state, spot, s, now);
+    if (c) all.push(c);
+  }
+  const mode = priorityMode(spot);
+  const inRadius = sortCandidates(
+    all.filter((c) => !c.outOfRadius),
+    mode,
+  );
+  // S'il y a déjà assez de demandeurs proches, inutile d'alerter ceux qui ont demandé un rayon plus petit.
+  if (inRadius.length >= RULES.extendedRadius.minInRadiusCandidates) return inRadius;
+  const extended = all.filter((c) => c.outOfRadius && !hasOtherInRadiusSpot(state, state.searches[c.searchId], spot.id, now));
+  return inRadius.concat(sortCandidates(extended, mode));
+}
+
+function runMatching(state, now) {
+  const open = Object.values(state.spots)
+    .filter((s) => s.kind === 'depart' && s.status === 'open')
+    .sort((a, b) => Number(b.urgent) - Number(a.urgent) || a.createdAt - b.createdAt);
+  for (const spot of open) {
+    const ranked = rankCandidates(state, spot, now);
+    if (ranked.length) createOffer(state, spot, ranked[0], now);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Propositions (§15, §16)
+// ---------------------------------------------------------------------------
+
+function createOffer(state, spot, cand, now) {
+  const search = state.searches[cand.searchId];
+  const id = newId(state, 'o');
+  state.offers[id] = {
+    id,
+    spotId: spot.id,
+    searchId: search.id,
+    seekerId: search.userId,
+    giverId: spot.userId,
+    etaMin: cand.etaMin,
+    distDestM: cand.distDestM,
+    outOfRadius: cand.outOfRadius,
+    maxDistM: search.maxDistM,
+    priority: priorityMode(spot),
+    status: 'pending',
+    createdAt: now,
+    expiresAt: now + RULES.offerTimeoutS * 1000,
+    seekerAcceptedAt: null,
+    giverExpiresAt: null,
+    endedAt: null,
+  };
+  spot.status = 'offered';
+  spot.currentOfferId = id;
+  search.status = 'offered';
+  search.currentOfferId = id;
+  const text = cand.outOfRadius
+    ? `Une place compatible va se libérer à ${distanceText(cand.distDestM)} de votre destination. Vous aviez demandé ${distanceText(search.maxDistM)}. Voulez-vous quand même la voir ?`
+    : `Une place compatible va se libérer à ${distanceText(cand.distDestM)} de votre destination.`;
+  notify(state, now, search.userId, 'proposal', text, 'alert');
+}
+
+/** Termine une proposition et remet la place / la recherche en circulation. */
+function releaseOffer(state, offer, status, now, { exclude = true } = {}) {
+  offer.status = status;
+  offer.endedAt = now;
+  const spot = state.spots[offer.spotId];
+  const search = state.searches[offer.searchId];
+  if (spot && spot.currentOfferId === offer.id) {
+    spot.currentOfferId = null;
+    if (spot.status === 'offered') spot.status = 'open';
+    if (exclude) pushUnique(spot.triedSearches, offer.searchId);
+  }
+  if (search && search.currentOfferId === offer.id) {
+    search.currentOfferId = null;
+    if (search.status === 'offered') search.status = 'active';
+    if (exclude) pushUnique(search.declinedSpots, offer.spotId);
+  }
+}
+
+function respondOffer(state, userId, { offerId, accept } = {}, now) {
+  const offer = state.offers[offerId];
+  if (!offer || offer.seekerId !== userId) fail('offer_not_found', "Cette proposition n'existe plus.");
+  if (offer.status !== 'pending' || now >= offer.expiresAt) fail('offer_closed', "Cette proposition n'est plus disponible.");
+  if (!accept) {
+    releaseOffer(state, offer, 'declined', now);
+    runMatching(state, now);
+    return;
+  }
+  const spot = state.spots[offer.spotId];
+  const search = state.searches[offer.searchId];
+  const eta = driveEtaMin(searchPos(state, search, now), spot);
+  if (Number.isFinite(eta)) offer.etaMin = eta;
+  offer.status = 'seeker_accepted';
+  offer.seekerAcceptedAt = now;
+  offer.giverExpiresAt = now + RULES.giverResponseTimeoutS * 1000;
+  const sv = state.vehicles[search.vehicleId];
+  notify(
+    state,
+    now,
+    offer.giverId,
+    'request',
+    `${vehicleLabel(sv)} souhaite récupérer votre place – arrivée estimée : ${minutesText(offer.etaMin)}`,
+    'alert',
+  );
+}
+
+function giverRespond(state, userId, { offerId, accept } = {}, now) {
+  const offer = state.offers[offerId];
+  if (!offer || offer.giverId !== userId) fail('offer_not_found', "Cette demande n'existe plus.");
+  if (offer.status !== 'seeker_accepted') fail('offer_closed', "Cette demande n'est plus d'actualité.");
+  if (!accept) {
+    releaseOffer(state, offer, 'giver_refused', now);
+    notify(state, now, offer.seekerId, 'info', "Le conducteur qui libère la place n'a pas pu accepter. La recherche continue.", 'info');
+    runMatching(state, now);
+    return;
+  }
+  createReservation(state, offer, now, false);
+}
+
+// ---------------------------------------------------------------------------
+// Réservation, suivi, retard (§16 à §24)
+// ---------------------------------------------------------------------------
+
+function createReservation(state, offer, now, auto) {
+  const spot = state.spots[offer.spotId];
+  const search = state.searches[offer.searchId];
+  const pos = searchPos(state, search, now);
+  let eta = driveEtaMin(pos, spot);
+  if (!Number.isFinite(eta)) eta = offer.etaMin;
+  let expectedAt = now + Math.max(eta, 0.5) * MIN;
+  // Si le donneur a annoncé un départ dans X min, inutile d'arriver avant qu'il soit prêt.
+  if (!spot.urgent && spot.mode === 'delay') expectedAt = Math.max(expectedAt, spot.readyBy);
+  const id = newId(state, 'r');
+  state.reservations[id] = {
+    id,
+    spotId: spot.id,
+    searchId: search.id,
+    offerId: offer.id,
+    giverId: spot.userId,
+    seekerId: search.userId,
+    seekerVehicleId: search.vehicleId,
+    giverVehicleId: spot.vehicleId,
+    createdAt: now,
+    etaMinAtBooking: eta,
+    bookingDistM: distanceM(pos, spot),
+    expectedAt,
+    toleranceUntil: expectedAt + RULES.lateToleranceMin * MIN,
+    status: 'active',
+    autoConfirmed: auto,
+    giverReady: false,
+    giverReadyAt: null,
+    seekerArrivedAt: null,
+    lateWarnedAt: null,
+    latePromptOpen: false,
+    latePromptAt: null,
+    giverRemindedAt: null,
+    giverConfirmedAt: null,
+    seekerConfirmedAt: null,
+    waitExtensions: 0,
+    pointsAwarded: null,
+    noPointsReason: null,
+    outcome: null,
+    endedAt: null,
+  };
+  offer.status = 'confirmed';
+  offer.endedAt = now;
+  spot.status = 'reserved';
+  spot.currentOfferId = null;
+  spot.reservationId = id;
+  search.status = 'reserved';
+  search.currentOfferId = null;
+  search.reservationId = id;
+  state.sharing[spot.userId] = id;
+  state.sharing[search.userId] = id;
+
+  const giver = state.users[spot.userId];
+  const seeker = state.users[search.userId];
+  const gv = state.vehicles[spot.vehicleId];
+  const sv = state.vehicles[search.vehicleId];
+  notify(
+    state,
+    now,
+    seeker.id,
+    'reserved',
+    `Place réservée ! Repérez la ${vehicleLabel(gv)} de ${giver.pseudo}. Arrivée prévue ${clockText(expectedAt)}.`,
+    'success',
+  );
+  notify(
+    state,
+    now,
+    giver.id,
+    'reserved',
+    auto
+      ? `Sans réponse de votre part, la place a été réservée automatiquement pour ${seeker.pseudo} (${vehicleLabel(sv)}).`
+      : `Place réservée pour ${seeker.pseudo} (${vehicleLabel(sv)}). Arrivée prévue ${clockText(expectedAt)}.`,
+    'success',
+  );
+  return id;
+}
+
+function endReservation(state, r, status, now) {
+  r.status = status;
+  r.endedAt = now;
+  if (state.sharing[r.giverId] === r.id) delete state.sharing[r.giverId];
+  if (state.sharing[r.seekerId] === r.id) delete state.sharing[r.seekerId];
+}
+
+function reopenSpot(state, spot, now, { urgent = false, excludeSearchId = null } = {}) {
+  spot.status = 'open';
+  spot.reservationId = null;
+  spot.currentOfferId = null;
+  if (urgent) {
+    spot.urgent = true;
+    spot.readyBy = Math.min(spot.readyBy, now);
+  }
+  spot.convertAt = Math.max(spot.convertAt, now + RULES.spotGraceAfterReadyMin * MIN);
+  if (excludeSearchId) pushUnique(spot.triedSearches, excludeSearchId);
+}
+
+function resumeSearch(search, spotId) {
+  search.status = 'active';
+  search.reservationId = null;
+  search.currentOfferId = null;
+  pushUnique(search.declinedSpots, spotId);
+}
+
+function convertToReport(state, spot, now, origin) {
+  spot.status = 'report';
+  spot.reportOrigin = origin;
+  spot.reservationId = null;
+  spot.currentOfferId = null;
+  spot.expiresAt = now + RULES.reportTtlMin * MIN;
+  if (state.parkings[spot.userId]) delete state.parkings[spot.userId];
+}
+
+function myReservation(state, userId, role) {
+  const r = activeReservationOf(state, userId);
+  if (!r) fail('no_reservation', 'Aucune réservation en cours.');
+  if (role === 'giver' && r.giverId !== userId) fail('not_giver', 'Action réservée à celui qui libère la place.');
+  if (role === 'seeker' && r.seekerId !== userId) fail('not_seeker', 'Action réservée à celui qui arrive.');
+  return r;
+}
+
+function giverReady(state, userId, _p, now) {
+  const r = myReservation(state, userId, 'giver');
+  if (r.giverReady) return;
+  // §20 : « je suis dans ma voiture ». Si le GPS dit clairement le contraire, on refuse
+  // (sinon le conducteur qui arrive croirait la place prête). Sans GPS récent : on fait confiance.
+  const pos = livePos(state, userId, now);
+  const spot = state.spots[r.spotId];
+  if (pos && spot) {
+    const d = distanceM(pos, spot);
+    if (d > RULES.giverPreciseWithinM + Math.min(pos.acc || 0, RULES.maxAccuracyBonusM)) {
+      fail('far_from_car', `Vous semblez encore à ${distanceText(d)} de votre voiture. Appuyez quand vous y êtes installé.`);
+    }
+  }
+  r.giverReady = true;
+  r.giverReadyAt = now;
+  const g = state.users[r.giverId];
+  notify(state, now, r.seekerId, 'ready', `${g.pseudo} est dans sa voiture et prêt à partir : la place va bientôt se libérer.`, 'success');
+}
+
+function giverWaitMore(state, userId, { minutes } = {}, now) {
+  const r = myReservation(state, userId, 'giver');
+  if (r.seekerArrivedAt) fail('seeker_arrived', 'Le conducteur est déjà arrivé à proximité.');
+  if (!r.latePromptOpen && now < r.toleranceUntil) fail('not_late_yet', "Le conducteur n'est pas encore en retard.");
+  const m = clamp(Math.round(Number(minutes) || 2), 1, 30);
+  r.toleranceUntil = now + m * MIN;
+  r.latePromptOpen = false;
+  r.waitExtensions += 1;
+  const g = state.users[r.giverId];
+  notify(state, now, r.seekerId, 'wait', `${g.pseudo} accepte de vous attendre encore ${m} min.`, 'warn');
+}
+
+function giverStopWaiting(state, userId, _p, now) {
+  const r = myReservation(state, userId, 'giver');
+  if (r.seekerArrivedAt) fail('seeker_arrived', 'Le conducteur est déjà arrivé à proximité.');
+  if (now < r.toleranceUntil) fail('not_late_yet', "Le conducteur n'est pas encore en retard.");
+  const spot = state.spots[r.spotId];
+  const search = state.searches[r.searchId];
+  const seeker = state.users[r.seekerId];
+  const R = RULES.reliability;
+
+  // Absence sans prévenir = le conducteur ne s'est pas du tout rapproché de la place.
+  const pos = anyPos(state, r.seekerId) || search.pos;
+  const dist = pos ? distanceM(pos, spot) : Infinity;
+  const absent = !pos || dist > R.noShowFarM || (dist > 300 && dist >= r.bookingDistM - 50);
+
+  endReservation(state, r, 'reassigned', now);
+  r.outcome = absent ? 'no_show' : 'late';
+  if (absent) {
+    seeker.marks.noShow.push(now);
+    applyReliability(state, now, seeker.id, R.noShow, 'Absence sans prévenir à une réservation');
+  } else {
+    seeker.marks.late.push(now);
+    const d = repeatPenalty(R.lateRepeat, recentCount(seeker.marks.late, now));
+    applyReliability(state, now, seeker.id, d, d ? 'Retards répétés' : 'Retard ponctuel (sans sanction)');
+  }
+  notify(state, now, seeker.id, 'reassigned', 'Vous aviez trop de retard : la place a été réattribuée à un autre conducteur. La recherche continue.', 'warn');
+  resumeSearch(search, spot.id);
+  reopenSpot(state, spot, now, { urgent: true, excludeSearchId: search.id });
+  notify(state, now, r.giverId, 'info', 'Nous cherchons immédiatement un autre conducteur : priorité au plus rapide.', 'info');
+  runMatching(state, now);
+}
+
+function cancelPenalty(r, now, seekerEtaMin) {
+  const R = RULES.reliability;
+  const elapsed = now - r.createdAt;
+  if (elapsed <= R.quickCancelS * 1000) return { delta: 0, label: 'Annulation très rapide (sans impact)', late: false };
+  const total = Math.max(r.expectedAt - r.createdAt, MIN);
+  const leftMin = Number.isFinite(seekerEtaMin) ? seekerEtaMin : (r.expectedAt - now) / MIN;
+  if (elapsed <= total * R.earlyCancelRatio && leftMin >= R.earlyCancelMinLeftMin && !r.seekerArrivedAt) {
+    return { delta: R.earlyCancel, label: 'Annulation suffisamment tôt (faible impact)', late: false };
+  }
+  return { delta: R.lateCancel, label: 'Annulation tardive', late: true };
+}
+
+function cancelReservation(state, userId, _p, now) {
+  const r = myReservation(state, userId, 'seeker');
+  const spot = state.spots[r.spotId];
+  const search = state.searches[r.searchId];
+  const seeker = state.users[userId];
+  const pos = livePos(state, userId, now);
+  const pen = cancelPenalty(r, now, pos ? driveEtaMin(pos, spot) : NaN);
+  endReservation(state, r, 'cancelled_seeker', now);
+  r.outcome = 'seeker_cancelled';
+  if (pen.late) seeker.marks.lateCancel.push(now);
+  applyReliability(state, now, userId, pen.delta, pen.label);
+  search.status = 'cancelled';
+  search.endedAt = now;
+  reopenSpot(state, spot, now, { urgent: r.giverReady, excludeSearchId: search.id });
+  notify(state, now, r.giverId, 'cancelled', `${seeker.pseudo} a annulé sa réservation. Nous cherchons un autre conducteur.`, 'warn');
+  runMatching(state, now);
+}
+
+/** « Je pars sans attendre » (leave = true) ou « Finalement je reste » (leave = false). */
+function giverCancel(state, userId, { leave = true } = {}, now) {
+  const spot = activeSpotOf(state, userId);
+  if (!spot) fail('no_spot', 'Aucune annonce en cours.');
+  const giver = state.users[userId];
+  const r = spot.reservationId ? state.reservations[spot.reservationId] : null;
+  const offer = spot.currentOfferId ? state.offers[spot.currentOfferId] : null;
+  const R = RULES.reliability;
+
+  if (r && r.status === 'active') {
+    const search = state.searches[r.searchId];
+    const sPos = livePos(state, r.seekerId, now);
+    const pen = cancelPenalty(r, now, sPos ? driveEtaMin(sPos, spot) : NaN);
+    let delta = pen.delta;
+    let label = pen.label.replace('Annulation', 'Annulation du départ');
+    if (pen.late && leave) {
+      delta = R.giverLeftNearArrival;
+      label = 'Départ sans attendre alors que le conducteur arrivait';
+    }
+    endReservation(state, r, 'cancelled_giver', now);
+    r.outcome = leave ? 'giver_left' : 'giver_cancelled';
+    if (pen.late) giver.marks.lateCancel.push(now);
+    applyReliability(state, now, userId, delta, label);
+    resumeSearch(search, spot.id);
+    notify(
+      state,
+      now,
+      r.seekerId,
+      'cancelled',
+      leave
+        ? `${giver.pseudo} a dû partir sans attendre : la place n'est plus réservée (signalement non garanti). La recherche continue.`
+        : `${giver.pseudo} a annulé son départ : la place n'est plus disponible. La recherche continue.`,
+      'warn',
+    );
+  } else if (offer && (offer.status === 'pending' || offer.status === 'seeker_accepted')) {
+    releaseOffer(state, offer, 'cancelled', now, { exclude: false });
+    notify(state, now, offer.seekerId, 'info', "La place proposée n'est plus disponible. La recherche continue.", 'info');
+  }
+
+  if (leave) {
+    convertToReport(state, spot, now, 'giver_left');
+    addHistory(giver, now, 'Place signalée en partant (merci !)', 0, 0);
+    notify(state, now, userId, 'thanks', "Merci d'avoir alerté la communauté ! Pas de transmission confirmée = pas de points.", 'success');
+  } else {
+    spot.status = 'cancelled';
+    spot.endedAt = now;
+    notify(state, now, userId, 'info', 'Annonce annulée.', 'info');
+  }
+  runMatching(state, now);
+}
+
+// ---------------------------------------------------------------------------
+// « Je ne peux pas me garer » (§26, §27)
+// ---------------------------------------------------------------------------
+
+function cantPark(state, userId, { reason, sizeHint } = {}, now) {
+  const r = myReservation(state, userId, 'seeker');
+  if (!['too_short', 'access', 'other'].includes(reason)) fail('reason_invalid', 'Choisissez un motif.');
+  const hint = ['bit', 'much', 'unknown'].includes(sizeHint) ? sizeHint : 'unknown';
+  const spot = state.spots[r.spotId];
+  const pos = livePos(state, userId, now);
+  if (!pos || distanceM(pos, spot) > proximityLimitM(pos)) {
+    fail(
+      'too_far',
+      "Le GPS ne vous détecte pas à proximité de la place : ce motif n'est pas accepté. Si vous souhaitez abandonner, utilisez « Annuler ma réservation ».",
+    );
+  }
+  const search = state.searches[r.searchId];
+  const giver = state.users[r.giverId];
+  const seeker = state.users[userId];
+  endReservation(state, r, 'cant_park', now);
+  r.outcome = reason;
+  if (reason === 'too_short') {
+    const delta = { bit: 0, much: 50, unknown: 15 }[hint];
+    const limit = search.needCm - delta;
+    spot.maxNeedCm = spot.maxNeedCm == null ? limit : Math.min(spot.maxNeedCm, limit);
+    giver.marks.badSpot.push(now);
+    const d = repeatPenalty(RULES.reliability.badSpotRepeat, recentCount(giver.marks.badSpot, now));
+    if (d) applyReliability(state, now, giver.id, d, 'Places régulièrement mal décrites');
+  }
+  addHistory(seeker, now, 'Place inadaptée signalée sur place (sans malus)', 0, 0);
+  resumeSearch(search, spot.id);
+  notify(state, now, userId, 'info', 'Merci, aucun malus. Nous cherchons une autre place pour vous.', 'info');
+  reopenSpot(state, spot, now, { urgent: true, excludeSearchId: search.id });
+  notify(
+    state,
+    now,
+    giver.id,
+    'cant_park',
+    reason === 'too_short'
+      ? `Le véhicule de ${seeker.pseudo} ne rentre pas dans la place. Nous cherchons un véhicule plus petit : vous pouvez attendre ou partir.`
+      : `${seeker.pseudo} n'a pas pu se garer (accès impossible ou autre problème). Nous cherchons un autre conducteur : vous pouvez attendre ou partir.`,
+    'warn',
+  );
+  runMatching(state, now);
+}
+
+// ---------------------------------------------------------------------------
+// Transmission, points, anti-triche (§28, §29, §30)
+// ---------------------------------------------------------------------------
+
+function confirmTransmission(state, userId, _p, now) {
+  const r = myReservation(state, userId);
+  const spot = state.spots[r.spotId];
+  const pos = livePos(state, userId, now);
+  const tooFar = !pos || distanceM(pos, spot) > RULES.transmissionCoherenceM + Math.min(pos.acc || 0, RULES.maxAccuracyBonusM);
+  const giver = state.users[r.giverId];
+  const seeker = state.users[r.seekerId];
+  if (r.giverId === userId) {
+    if (r.giverConfirmedAt) return;
+    if (tooFar) fail('gps_far', 'Votre position GPS est trop loin de la place pour confirmer la transmission.');
+    if (!r.seekerArrivedAt && !r.seekerConfirmedAt) fail('seeker_not_here', "Votre correspondant n'est pas encore détecté à proximité de la place.");
+    r.giverConfirmedAt = now;
+    r.giverConfirmPos = { lat: pos.lat, lng: pos.lng };
+    if (!r.giverReady) {
+      r.giverReady = true;
+      r.giverReadyAt = now;
+    }
+    if (!r.seekerConfirmedAt) {
+      notify(state, now, r.seekerId, 'confirm', `${giver.pseudo} confirme « Place transmise ». Garez-vous puis appuyez sur « Je suis garé ».`, 'success');
+    }
+  } else {
+    if (r.seekerConfirmedAt) return;
+    if (tooFar) fail('gps_far', 'Votre position GPS est trop loin de la place pour confirmer.');
+    r.seekerConfirmedAt = now;
+    r.seekerConfirmPos = { lat: pos.lat, lng: pos.lng };
+    if (!r.seekerArrivedAt) r.seekerArrivedAt = now;
+    if (!r.giverConfirmedAt) {
+      notify(state, now, r.giverId, 'confirm', `${seeker.pseudo} confirme « Je suis garé ». Confirmez « Place transmise » pour valider.`, 'success');
+    }
+  }
+  if (r.giverConfirmedAt && r.seekerConfirmedAt) finalizeTransmission(state, r, now);
+}
+
+/** Raison pour laquelle une transmission ne rapporterait pas de points (ou null). */
+export function noRewardReason(state, giverId, seekerId, now) {
+  const g = state.users[giverId];
+  if (g.lastRewardAt && now - g.lastRewardAt < RULES.giverRewardCooldownMin * MIN) {
+    return `vous avez déjà reçu des points il y a moins de ${RULES.giverRewardCooldownMin} min`;
+  }
+  const pairWindow = RULES.pairRewardCooldownH * 60 * MIN;
+  const pair = state.rewards.some(
+    (x) =>
+      now - x.at < pairWindow &&
+      ((x.giverId === giverId && x.seekerId === seekerId) || (x.giverId === seekerId && x.seekerId === giverId)),
+  );
+  if (pair) return `vous avez déjà été récompensés ensemble ces dernières ${RULES.pairRewardCooldownH} h`;
+  return null;
+}
+
+function finalizeTransmission(state, r, now, { noPointsReason = null, auto = false } = {}) {
+  const spot = state.spots[r.spotId];
+  const search = state.searches[r.searchId];
+  const giver = state.users[r.giverId];
+  const seeker = state.users[r.seekerId];
+  r.autoClosed = auto;
+  endReservation(state, r, 'transmitted', now);
+  r.outcome = 'transmitted';
+  spot.status = 'transmitted';
+  spot.endedAt = now;
+  search.status = 'done';
+  search.endedAt = now;
+
+  const reason = noPointsReason || noRewardReason(state, giver.id, seeker.id, now);
+  const points = reason ? 0 : RULES.pointsPerTransmission;
+  if (points) {
+    giver.points += points;
+    giver.lastRewardAt = now;
+    state.rewards.push({ at: now, giverId: giver.id, seekerId: seeker.id });
+  }
+  r.pointsAwarded = points;
+  r.noPointsReason = reason;
+  const bonus = RULES.reliability.successBonus;
+  const gBefore = giver.reliability;
+  giver.reliability = clamp(gBefore + bonus, 0, 100);
+  addHistory(giver, now, points ? 'Place transmise' : `Place transmise, sans points (${reason})`, points, giver.reliability - gBefore);
+  const sBefore = seeker.reliability;
+  seeker.reliability = clamp(sBefore + bonus, 0, 100);
+  addHistory(seeker, now, 'Place récupérée', 0, seeker.reliability - sBefore);
+
+  delete state.parkings[giver.id];
+  state.parkings[seeker.id] = {
+    userId: seeker.id,
+    vehicleId: r.seekerVehicleId,
+    lat: spot.lat,
+    lng: spot.lng,
+    quality: null,
+    customCm: null,
+    since: now,
+    deferredAt: null,
+  };
+  notify(
+    state,
+    now,
+    giver.id,
+    'transmitted',
+    points
+      ? `Place transmise ! +${points} points. Merci pour votre aide.`
+      : `Place transmise ! Pas de points cette fois : ${reason}. Merci quand même !`,
+    'success',
+    { role: 'giver', points, reason },
+  );
+  notify(state, now, seeker.id, 'transmitted', 'Vous êtes garé, bonne journée ! Le suivi de position est arrêté.', 'success', { role: 'seeker' });
+}
+
+// ---------------------------------------------------------------------------
+// Annoncer son départ (§10, §14, §33)
+// ---------------------------------------------------------------------------
+
+function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, quality, customCm, vehicleId } = {}, now) {
+  getUser(state, userId);
+  assertFree(state, userId);
+  let parking = state.parkings[userId];
+  if (!parking) {
+    const p = { lat: Number(lat), lng: Number(lng) };
+    if (!isValidPoint(p)) fail('position_required', 'Indiquez où est garée votre voiture.');
+    const v = ownVehicle(state, userId, vehicleId);
+    parking = { userId, vehicleId: v.id, lat: p.lat, lng: p.lng, quality: null, customCm: null, since: now, deferredAt: null };
+  }
+  const vehicle = state.vehicles[parking.vehicleId];
+  if (!vehicle) fail('vehicle_required', "Enregistrez d'abord votre véhicule.");
+  const q = quality || parking.quality;
+  if (!QUALITIES.includes(q)) fail('quality_required', "Comment est l'espace autour de votre voiture ?");
+  const custom = q === 'perso' ? parkingSpaceCm('perso', customCm ?? parking.customCm) : null;
+  const isNow = delayMin === 'now' || Number(delayMin) === 0;
+  const [dMin, dMax] = RULES.departureCustomRangeMin;
+  const delay = isNow ? 0 : clamp(Math.round(Number(delayMin)), dMin, dMax);
+  if (!isNow && !Number.isFinite(delay)) fail('delay_invalid', 'Délai invalide.');
+
+  state.parkings[userId] = { ...parking, quality: q, customCm: custom };
+  const id = newId(state, 'p');
+  const readyBy = now + delay * MIN;
+  const spot = {
+    id,
+    kind: 'depart',
+    userId,
+    vehicleId: vehicle.id,
+    lat: parking.lat,
+    lng: parking.lng,
+    lengthCm: spotLengthCm(vehicle, q, custom),
+    widthCm: vehicle.widthCm,
+    quality: q,
+    mode: isNow ? 'now' : 'delay',
+    delayMin: delay,
+    createdAt: now,
+    readyBy,
+    convertAt: readyBy + RULES.spotGraceAfterReadyMin * MIN,
+    status: 'open',
+    urgent: false,
+    maxNeedCm: null,
+    triedSearches: [],
+    currentOfferId: null,
+    reservationId: null,
+    thanks: [],
+    flags: { gone: [], fake: [] },
+    expiresAt: null,
+    reportOrigin: null,
+    endedAt: null,
+  };
+  state.spots[id] = spot;
+  if (isNow && !wait) {
+    convertToReport(state, spot, now, 'giver_left');
+    addHistory(state.users[userId], now, 'Place signalée en partant (merci !)', 0, 0);
+    notify(state, now, userId, 'thanks', 'Merci pour le signalement ! Votre place est visible quelques minutes par la communauté.', 'success');
+    return id;
+  }
+  runMatching(state, now);
+  return id;
+}
+
+// ---------------------------------------------------------------------------
+// Signaler une place libre (§32)
+// ---------------------------------------------------------------------------
+
+function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicleId } = {}, now) {
+  const u = getUser(state, userId);
+  const p = { lat: Number(lat), lng: Number(lng) };
+  if (!isValidPoint(p)) fail('position_required', 'Indiquez où se trouve la place.');
+  if (!QUALITIES.includes(quality)) fail('quality_required', 'Comment est la place ?');
+  const recent = u.reportTimes.filter((t) => now - t < 60 * MIN);
+  if (recent.length && now - Math.max(...recent) < RULES.reportMinIntervalS * 1000) {
+    fail('report_too_soon', 'Vous venez déjà de signaler une place. Patientez une minute.');
+  }
+  if (recent.length >= RULES.reportMaxPerHour) fail('report_limit', 'Trop de signalements en une heure.');
+  let lengthCm;
+  let widthCm = null;
+  let vehicleId = null;
+  if (quality === 'perso') {
+    const [a, b] = RULES.reportCustomRangeM;
+    lengthCm = Math.round(clamp(Number(customLengthM) || 5, a, b) * 100);
+  } else if (refVehicleId) {
+    const v = ownVehicle(state, userId, refVehicleId);
+    lengthCm = spotLengthCm(v, quality, null);
+    widthCm = v.widthCm;
+    vehicleId = v.id;
+  } else {
+    lengthCm = RULES.reportLengthCm[quality];
+  }
+  const id = newId(state, 'p');
+  state.spots[id] = {
+    id,
+    kind: 'report',
+    userId,
+    vehicleId,
+    lat: p.lat,
+    lng: p.lng,
+    lengthCm,
+    widthCm,
+    quality,
+    mode: null,
+    delayMin: null,
+    createdAt: now,
+    readyBy: now,
+    convertAt: now,
+    status: 'report',
+    urgent: false,
+    maxNeedCm: null,
+    triedSearches: [],
+    currentOfferId: null,
+    reservationId: null,
+    thanks: [],
+    flags: { gone: [], fake: [] },
+    expiresAt: now + RULES.reportTtlMin * MIN,
+    reportOrigin: 'passerby',
+    endedAt: null,
+  };
+  u.reportTimes = [...recent, now];
+  notify(state, now, userId, 'thanks', `Merci ! Place signalée – disponibilité non garantie. Le signalement expire dans ${RULES.reportTtlMin} min.`, 'success');
+  return id;
+}
+
+function getReport(state, spotId) {
+  const s = state.spots[spotId];
+  if (!s || s.status !== 'report') fail('report_not_found', "Ce signalement n'est plus actif.");
+  return s;
+}
+
+function thankReport(state, userId, { spotId } = {}, now) {
+  const u = getUser(state, userId);
+  const s = getReport(state, spotId);
+  if (s.userId === userId) fail('own_report', "C'est votre propre signalement.");
+  if (s.thanks.includes(userId)) return;
+  s.thanks.push(userId);
+  notify(state, now, s.userId, 'thanks', `${u.pseudo} vous remercie pour votre signalement 👍`, 'success');
+}
+
+function flagReport(state, userId, { spotId, kind } = {}, now) {
+  getUser(state, userId);
+  const s = getReport(state, spotId);
+  if (s.userId === userId) fail('own_report', "C'est votre propre signalement.");
+  const k = kind === 'fake' ? 'fake' : 'gone';
+  pushUnique(s.flags[k], userId);
+  if (s.flags.gone.length + s.flags.fake.length >= RULES.reportFlagsToHide) {
+    s.status = 'expired';
+    s.endedAt = now;
+  }
+  if (k === 'fake' && s.reportOrigin === 'passerby' && s.flags.fake.length === RULES.reportFlagsToHide) {
+    const reporter = state.users[s.userId];
+    if (reporter) {
+      reporter.marks.fakeReport.push(now);
+      const d = repeatPenalty(RULES.reliability.fakeReportRepeat, recentCount(reporter.marks.fakeReport, now));
+      applyReliability(state, now, reporter.id, d, d ? 'Faux signalements répétés' : 'Signalement contesté (sans sanction)');
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Position (§18, §22)
+// ---------------------------------------------------------------------------
+
+export function updatePosition(state, userId, pos, now) {
+  if (!state.users[userId] || !pos) return;
+  const p = { lat: Number(pos.lat), lng: Number(pos.lng) };
+  if (!isValidPoint(p)) return;
+  state.positions ||= {};
+  state.positions[userId] = {
+    lat: p.lat,
+    lng: p.lng,
+    acc: Number.isFinite(Number(pos.acc)) ? clamp(Number(pos.acc), 0, 5000) : null,
+    at: now,
+    sim: !!pos.sim,
+  };
+  const s = activeSearchOf(state, userId);
+  if (s && s.status !== 'reserved') {
+    const moved = s.pos ? distanceM(s.pos, p) : Infinity;
+    if (moved >= RULES.searchPosMinMoveM || (moved >= 20 && now - s.pos.at >= RULES.searchPosMinAgeS * 1000)) {
+      s.pos = { lat: p.lat, lng: p.lng, at: now };
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Horloge : délais, retards, proximité (appelé régulièrement)
+// ---------------------------------------------------------------------------
+
+function tickReservation(state, r, now) {
+  const spot = state.spots[r.spotId];
+  const giver = state.users[r.giverId];
+  const seekerPos = livePos(state, r.seekerId, now);
+
+  // §28 — une seule des deux confirmations (ex. le donneur est reparti au volant et ne touche plus
+  // son téléphone, §34) : clôture automatique. Les points exigent une preuve de chaque côté :
+  //  - le conducteur a confirmé « Je suis garé » (GPS vérifié) : points si le donneur s'était déclaré
+  //    prêt (bouton refusé si son GPS le plaçait loin de sa voiture) ;
+  //  - seul le donneur a confirmé : points si le GPS du conducteur est toujours sur la place.
+  const firstConfirm = r.giverConfirmedAt || r.seekerConfirmedAt;
+  if (firstConfirm && now - firstConfirm >= RULES.singleConfirmCloseMin * MIN) {
+    let noPointsReason = null;
+    if (r.seekerConfirmedAt) {
+      if (!r.giverReady) noPointsReason = `${giver.pseudo} n'a confirmé ni son départ ni la transmission`;
+    } else {
+      const sp = seekerPos;
+      const onSpot = sp && distanceM(sp, spot) <= RULES.transmissionCoherenceM + Math.min(sp.acc || 0, RULES.maxAccuracyBonusM);
+      if (!onSpot) noPointsReason = `${state.users[r.seekerId]?.pseudo || 'le conducteur'} n'a pas confirmé « Je suis garé »`;
+    }
+    finalizeTransmission(state, r, now, { noPointsReason, auto: true });
+    return;
+  }
+
+  // §22 — détection de proximité
+  if (!r.seekerArrivedAt && seekerPos && distanceM(seekerPos, spot) <= proximityLimitM(seekerPos)) {
+    r.seekerArrivedAt = now;
+    r.latePromptOpen = false;
+    notify(state, now, r.giverId, 'arrived', `${state.users[r.seekerId]?.pseudo || 'Le conducteur'} est à proximité de votre place.`, 'alert');
+    if (!r.giverReady) {
+      notify(
+        state,
+        now,
+        r.seekerId,
+        'dont_block',
+        `${giver.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. Votre réservation reste active.`,
+        'warn',
+      );
+    }
+  }
+
+  // §20 — rappel au donneur
+  if (!r.giverReady && !r.giverRemindedAt && !r.seekerArrivedAt) {
+    const eta = seekerPos ? driveEtaMin(seekerPos, spot) : (r.expectedAt - now) / MIN;
+    if (eta <= RULES.giverReminderEtaMin) {
+      r.giverRemindedAt = now;
+      notify(
+        state,
+        now,
+        r.giverId,
+        'reminder',
+        `Votre conducteur arrive dans environ ${Math.max(1, Math.round(eta))} min. Pensez à rejoindre votre voiture.`,
+        'alert',
+      );
+    }
+  }
+
+  // §23 — alerte de retard au conducteur qui arrive
+  if (!r.seekerArrivedAt && !r.lateWarnedAt && now >= r.expectedAt) {
+    r.lateWarnedAt = now;
+    notify(
+      state,
+      now,
+      r.seekerId,
+      'late',
+      `Vous avez du retard. Votre réservation risque d'être annulée si vous n'arrivez pas dans les ${RULES.lateToleranceMin} prochaines minutes.`,
+      'warn',
+    );
+  }
+
+  // §23 — à +2 min, le donneur décide
+  if (!r.seekerArrivedAt && !r.latePromptOpen && now >= r.toleranceUntil) {
+    r.latePromptOpen = true;
+    r.latePromptAt = now;
+    const lateMin = Math.max(1, Math.round((now - r.expectedAt) / MIN));
+    notify(state, now, r.giverId, 'late_prompt', `Votre conducteur a ${lateMin} min de retard. Voulez-vous continuer à l'attendre ?`, 'alert');
+  }
+
+  // Garde-fous : le donneur ne répond plus, ou la réservation dure anormalement
+  const promptStale = r.latePromptOpen && now - r.latePromptAt >= RULES.latePromptAutoCloseMin * MIN;
+  const tooLong = now - r.createdAt >= RULES.reservationMaxMin * MIN;
+  if (promptStale || tooLong) {
+    const search = state.searches[r.searchId];
+    endReservation(state, r, 'expired', now);
+    r.outcome = 'expired';
+    spot.status = 'expired';
+    spot.endedAt = now;
+    if (state.parkings[spot.userId]) delete state.parkings[spot.userId];
+    if (search) resumeSearch(search, spot.id);
+    notify(state, now, r.seekerId, 'expired', 'La réservation a expiré. La recherche continue.', 'warn');
+    notify(state, now, r.giverId, 'expired', 'La réservation a expiré faute de réponse.', 'warn');
+  }
+}
+
+function prune(state, now) {
+  const cutoff = now - RULES.pruneEndedAfterMin * MIN;
+  const ended = (x) => x.endedAt != null && x.endedAt < cutoff;
+  for (const [id, r] of Object.entries(state.reservations)) if (r.status !== 'active' && ended(r)) delete state.reservations[id];
+  for (const [id, o] of Object.entries(state.offers)) {
+    if (o.status !== 'pending' && o.status !== 'seeker_accepted' && ended(o)) delete state.offers[id];
+  }
+  for (const [id, s] of Object.entries(state.searches)) if ((s.status === 'done' || s.status === 'cancelled') && ended(s)) delete state.searches[id];
+  for (const [id, s] of Object.entries(state.spots)) {
+    if ((s.status === 'transmitted' || s.status === 'cancelled' || s.status === 'expired') && ended(s)) delete state.spots[id];
+  }
+  for (const [uid, box] of Object.entries(state.inbox)) {
+    const keep = box.filter((n) => now - n.at <= RULES.inboxMaxAgeMin * MIN);
+    if (keep.length !== box.length) {
+      if (keep.length) state.inbox[uid] = keep;
+      else delete state.inbox[uid];
+    }
+  }
+  const pairWindow = RULES.pairRewardCooldownH * 60 * MIN;
+  if (state.rewards.some((x) => now - x.at >= pairWindow)) state.rewards = state.rewards.filter((x) => now - x.at < pairWindow);
+  for (const [uid, p] of Object.entries(state.positions || {})) if (now - p.at > 30 * MIN) delete state.positions[uid];
+  const win = RULES.reliability.windowDays * DAY;
+  for (const u of Object.values(state.users)) {
+    for (const k of Object.keys(u.marks)) {
+      if (u.marks[k].some((t) => now - t > win)) u.marks[k] = u.marks[k].filter((t) => now - t <= win);
+    }
+  }
+}
+
+/** À appeler régulièrement (toutes les secondes en démo, à chaque requête en ligne). */
+export function tick(state, now) {
+  for (const s of Object.values(state.spots)) {
+    if (s.status === 'report' && now >= s.expiresAt) {
+      s.status = 'expired';
+      s.endedAt = now;
+    }
+  }
+  for (const o of Object.values(state.offers)) {
+    if (o.status === 'pending' && now >= o.expiresAt) {
+      releaseOffer(state, o, 'expired', now);
+      notify(state, now, o.seekerId, 'offer_expired', "Proposition expirée : sans réponse, la place a été proposée à quelqu'un d'autre.", 'info');
+    } else if (o.status === 'seeker_accepted' && now >= o.giverExpiresAt) {
+      createReservation(state, o, now, true);
+    }
+  }
+  for (const r of Object.values(state.reservations)) if (r.status === 'active') tickReservation(state, r, now);
+  for (const s of Object.values(state.searches)) {
+    if (s.status === 'active' && now - s.createdAt >= RULES.searchMaxMin * MIN) {
+      s.status = 'cancelled';
+      s.endedAt = now;
+      notify(state, now, s.userId, 'info', `Recherche arrêtée automatiquement après ${RULES.searchMaxMin} min. Relancez-la si besoin.`, 'info');
+    }
+  }
+  for (const s of Object.values(state.spots)) {
+    if (s.kind === 'depart' && s.status === 'open' && now >= s.convertAt) {
+      convertToReport(state, s, now, 'giver_left');
+      notify(
+        state,
+        now,
+        s.userId,
+        'thanks',
+        "Aucun conducteur de l'application n'a pu venir à temps. Votre place reste visible quelques minutes comme signalement. Merci !",
+        'info',
+      );
+    }
+  }
+  runMatching(state, now);
+  prune(state, now);
+}
+
+// ---------------------------------------------------------------------------
+// Vue : ce que voit un utilisateur (aucune donnée privée des autres)
+// ---------------------------------------------------------------------------
+
+function vehicleView(v) {
+  if (!v) return null;
+  return {
+    id: v.id,
+    brand: v.brand,
+    model: v.model,
+    generation: v.generation,
+    year: v.year,
+    color: v.color,
+    lengthCm: v.lengthCm,
+    widthCm: v.widthCm,
+    source: v.source,
+    comfort: v.comfort,
+    comfortCustomCm: v.comfortCustomCm,
+    label: vehicleLabel(v),
+  };
+}
+
+function reportsNear(state, center, radiusM, userId, search, now) {
+  if (!center) return [];
+  const out = [];
+  for (const s of Object.values(state.spots)) {
+    if (s.status !== 'report') continue;
+    const d = distanceM(s, center);
+    if (d > radiusM) continue;
+    out.push({
+      id: s.id,
+      lat: s.lat,
+      lng: s.lng,
+      quality: s.quality,
+      lengthCm: s.lengthCm,
+      createdAt: s.createdAt,
+      expiresAt: s.expiresAt,
+      origin: s.reportOrigin,
+      distM: Math.round(d),
+      compatible: search ? sizeCompatible(s, search.needCm, search.widthCm) : null,
+      mine: s.userId === userId,
+      thanked: s.thanks.includes(userId),
+      flagged: s.flags.gone.includes(userId) || s.flags.fake.includes(userId),
+      thanksCount: s.thanks.length,
+    });
+  }
+  return out.sort((a, b) => a.distM - b.distM).slice(0, 30);
+}
+
+function giverStatusView(state, r, spot, now) {
+  const g = state.users[r.giverId];
+  const pos = livePos(state, r.giverId, now);
+  if (r.giverConfirmedAt) return { code: 'transmis', text: `${g.pseudo} a confirmé « Place transmise »` };
+  if (r.giverReady) return { code: 'pret', text: `${g.pseudo} est prêt` };
+  if (pos) {
+    const d = distanceM(pos, spot);
+    if (d <= RULES.giverNearCarM) return { code: 'bientot', text: `${g.pseudo} est bientôt à son véhicule` };
+    const w = walkMin(pos, spot);
+    return { code: 'rejoint', text: `${g.pseudo} rejoint son véhicule – environ ${minutesText(w)}`, walkMin: w };
+  }
+  if (spot.readyBy > now) return { code: 'prevu', text: `${g.pseudo} libère la place d'ici ${clockText(spot.readyBy)}` };
+  return { code: 'inconnu', text: `${g.pseudo} doit rejoindre son véhicule` };
+}
+
+function reservationView(state, r, userId, now) {
+  const role = r.giverId === userId ? 'giver' : 'seeker';
+  const spot = state.spots[r.spotId];
+  const giver = state.users[r.giverId];
+  const seeker = state.users[r.seekerId];
+  const other = role === 'giver' ? seeker : giver;
+  const gv = state.vehicles[r.giverVehicleId];
+  const sv = state.vehicles[r.seekerVehicleId];
+  const seekerPos = livePos(state, r.seekerId, now);
+  const giverPos = livePos(state, r.giverId, now);
+  const seekerDistM = seekerPos ? distanceM(seekerPos, spot) : null;
+  const seekerEtaMin = seekerPos ? driveEtaMin(seekerPos, spot) : Math.max(0, (r.expectedAt - now) / MIN);
+  const arrived = !!r.seekerArrivedAt;
+
+  let otherPosition = null;
+  if (role === 'seeker' && giverPos) {
+    // §19 — position approximative du donneur tant qu'il est loin de sa voiture
+    const near = distanceM(giverPos, spot) <= RULES.giverPreciseWithinM;
+    otherPosition = near
+      ? { lat: giverPos.lat, lng: giverPos.lng, approx: false, sim: giverPos.sim }
+      : { ...approximate(giverPos), approx: true, radiusM: RULES.approxGridM, sim: giverPos.sim };
+  } else if (role === 'giver' && seekerPos) {
+    otherPosition = { lat: seekerPos.lat, lng: seekerPos.lng, approx: false, sim: seekerPos.sim };
+  }
+  const lateMin = !arrived && now > r.expectedAt ? (now - r.expectedAt) / MIN : 0;
+  return {
+    id: r.id,
+    role,
+    createdAt: r.createdAt,
+    expectedAt: r.expectedAt,
+    toleranceUntil: r.toleranceUntil,
+    readyBy: spot.readyBy,
+    spot: { lat: spot.lat, lng: spot.lng, lengthCm: spot.lengthCm },
+    myVehicle: vehicleView(role === 'giver' ? gv : sv),
+    other: {
+      pseudo: other.pseudo,
+      vehicle: vehicleView(role === 'giver' ? sv : gv),
+      reliabilityLabel: reliabilityLabel(other.reliability),
+      position: otherPosition,
+    },
+    giverStatus: giverStatusView(state, r, spot, now),
+    giverReady: r.giverReady,
+    seeker: {
+      etaMin: seekerEtaMin,
+      distM: seekerDistM,
+      arrived,
+      text: arrived ? `${seeker.pseudo} est à proximité de la place` : `${seeker.pseudo} arrive – environ ${minutesText(seekerEtaMin)}`,
+    },
+    lateMin,
+    lateWarning: role === 'seeker' && !arrived && now >= r.expectedAt,
+    latePrompt: role === 'giver' && r.latePromptOpen,
+    waitOptions: RULES.waitMoreOptionsMin,
+    dontBlock: role === 'seeker' && arrived && !r.giverReady,
+    giverReminder: role === 'giver' && !r.giverReady && !!r.giverRemindedAt,
+    nearSpot: role === 'seeker' ? seekerDistM != null && seekerDistM <= proximityLimitM(seekerPos) : null,
+    myConfirmed: role === 'giver' ? !!r.giverConfirmedAt : !!r.seekerConfirmedAt,
+    otherConfirmed: role === 'giver' ? !!r.seekerConfirmedAt : !!r.giverConfirmedAt,
+  };
+}
+
+export function buildView(state, userId, now) {
+  const u = state.users[userId];
+  if (!u) return { now, me: null };
+  const vehicles = Object.values(state.vehicles)
+    .filter((v) => v.userId === userId)
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .map(vehicleView);
+  const pk = state.parkings[userId];
+  const myPos = state.positions?.[userId] || null;
+  const view = {
+    now,
+    me: {
+      id: u.id,
+      pseudo: u.pseudo,
+      points: u.points,
+      reliability: u.reliability,
+      reliabilityLabel: reliabilityLabel(u.reliability),
+      settings: u.settings,
+      defaultVehicleId: u.defaultVehicleId,
+      rewardCooldownUntil:
+        u.lastRewardAt && now - u.lastRewardAt < RULES.giverRewardCooldownMin * MIN ? u.lastRewardAt + RULES.giverRewardCooldownMin * MIN : null,
+    },
+    vehicles,
+    parking: pk
+      ? {
+          lat: pk.lat,
+          lng: pk.lng,
+          quality: pk.quality,
+          customCm: pk.customCm,
+          since: pk.since,
+          deferredAt: pk.deferredAt,
+          vehicle: vehicleView(state.vehicles[pk.vehicleId]),
+        }
+      : null,
+    search: null,
+    proposal: null,
+    giving: null,
+    reservation: null,
+    reports: [],
+    nearby: null,
+    inbox: (state.inbox[userId] || []).slice(-15),
+    history: u.history.slice(-25).reverse(),
+  };
+
+  const r = activeReservationOf(state, userId);
+  const search = activeSearchOf(state, userId);
+  const spot = activeSpotOf(state, userId);
+
+  if (r) view.reservation = reservationView(state, r, userId, now);
+
+  if (search && !r) {
+    const v = state.vehicles[search.vehicleId];
+    const ext = extendedLimitM(search, now);
+    let departures = 0;
+    for (const s of Object.values(state.spots)) {
+      if (s.kind === 'depart' && ['open', 'offered', 'reserved'].includes(s.status) && distanceM(s, search.dest) <= ext) departures++;
+    }
+    view.search = {
+      id: search.id,
+      status: search.status,
+      createdAt: search.createdAt,
+      dest: search.dest,
+      maxDistM: search.maxDistM,
+      extendedLimitM: ext,
+      comfort: search.comfort,
+      comfortCustomCm: search.comfortCustomCm,
+      needCm: search.needCm,
+      vehicle: vehicleView(v),
+      departuresNearby: departures,
+    };
+    if (search.currentOfferId) {
+      const o = state.offers[search.currentOfferId];
+      const sp = o && state.spots[o.spotId];
+      if (o && sp) {
+        const pos = searchPos(state, search, now);
+        view.proposal = {
+          offerId: o.id,
+          status: o.status,
+          etaMin: driveEtaMin(pos, sp),
+          distDestM: o.distDestM,
+          outOfRadius: o.outOfRadius,
+          maxDistM: o.maxDistM,
+          expiresAt: o.expiresAt,
+          giverExpiresAt: o.giverExpiresAt,
+          readyBy: sp.readyBy,
+          mode: sp.mode,
+          urgent: sp.urgent,
+          spot: { lat: sp.lat, lng: sp.lng },
+        };
+      }
+    }
+    view.reports = reportsNear(state, search.dest, Math.max(ext, 600), userId, search, now);
+  }
+
+  if (spot && !r) {
+    const gv = state.vehicles[spot.vehicleId];
+    const o = spot.currentOfferId ? state.offers[spot.currentOfferId] : null;
+    let request = null;
+    if (o && o.status === 'seeker_accepted') {
+      const s = state.searches[o.searchId];
+      request = {
+        offerId: o.id,
+        vehicle: vehicleView(state.vehicles[s.vehicleId]),
+        etaMin: driveEtaMin(searchPos(state, s, now), spot),
+        expiresAt: o.giverExpiresAt,
+      };
+    }
+    view.giving = {
+      spotId: spot.id,
+      status: spot.status,
+      mode: spot.mode,
+      delayMin: spot.delayMin,
+      createdAt: spot.createdAt,
+      readyBy: spot.readyBy,
+      convertAt: spot.convertAt,
+      urgent: spot.urgent,
+      priority: priorityMode(spot),
+      lengthCm: spot.lengthCm,
+      maxNeedCm: spot.maxNeedCm,
+      quality: spot.quality,
+      spot: { lat: spot.lat, lng: spot.lng },
+      vehicle: vehicleView(gv),
+      candidates: spot.status === 'open' ? rankCandidates(state, spot, now).length : null,
+      offerPending: !!(o && o.status === 'pending'),
+      request,
+    };
+  }
+
+  if (!view.search) {
+    const center = spot || pk || myPos;
+    view.reports = reportsNear(state, center, 1500, userId, null, now);
+  }
+
+  const center = (search && search.dest) || spot || pk || myPos;
+  if (center) {
+    let searchers = 0;
+    let departures = 0;
+    for (const s of Object.values(state.searches)) {
+      if (s.userId !== userId && ['active', 'offered'].includes(s.status) && distanceM(s.dest, center) <= 2000) searchers++;
+    }
+    for (const s of Object.values(state.spots)) {
+      if (s.userId !== userId && s.kind === 'depart' && ['open', 'offered', 'reserved'].includes(s.status) && distanceM(s, center) <= 2000) departures++;
+    }
+    view.nearby = { searchers, departures };
+  }
+  return view;
+}
+
+// ---------------------------------------------------------------------------
+// Point d'entrée unique des actions
+// ---------------------------------------------------------------------------
+
+export const ACTIONS = {
+  sync: () => {},
+  updateProfile,
+  addVehicle,
+  updateVehicle,
+  deleteVehicle,
+  setDefaultVehicle,
+  setParking,
+  qualifyParking,
+  clearParking,
+  startSearch,
+  cancelSearch,
+  respondOffer,
+  announceDeparture,
+  giverRespond,
+  giverReady,
+  giverWaitMore,
+  giverStopWaiting,
+  giverCancel,
+  cancelReservation,
+  cantPark,
+  confirmTransmission,
+  reportSpot,
+  thankReport,
+  flagReport,
+};
+
+export function dispatch(state, userId, action, payload, now) {
+  const fn = Object.prototype.hasOwnProperty.call(ACTIONS, action) ? ACTIONS[action] : null;
+  if (!fn) fail('unknown_action', `Action inconnue : ${action}`);
+  getUser(state, userId);
+  return fn(state, userId, payload || {}, now);
+}

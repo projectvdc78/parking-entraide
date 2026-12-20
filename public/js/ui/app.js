@@ -1,0 +1,342 @@
+// Application : état global, choix de l'écran, carte, notifications.
+import { html, render, useEffect, useMemo, useRef, useState, useCallback } from '../../vendor/htm-preact.js';
+import CONFIG from '../../config.js';
+import { MapView } from './map.js';
+import { Toasts, Modal, Btn } from './components.js';
+import { distanceM, destinationPoint } from '../core/geo.js';
+import { COLOR_SWATCH } from '../core/format.js';
+import { DRIVE_M_PER_MIN, WALK_M_PER_MIN } from './options.js';
+import { beep, vibrate, systemNotify, unlockAudio } from '../services/notify.js';
+import { Onboarding } from './screens/onboarding.js';
+import { Home } from './screens/home.js';
+import { SearchForm, Searching, Proposal } from './screens/search.js';
+import { GiveForm, Giving } from './screens/give.js';
+import { Reservation } from './screens/reservation.js';
+import { ReportForm } from './screens/report.js';
+import { Profile } from './screens/profile.js';
+import { VehicleWizard } from './screens/vehicle.js';
+
+const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
+const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
+
+function pickScreen(view, ui) {
+  if (!view || !view.me) return 'onboarding';
+  if (!view.vehicles.length) return 'onboarding';
+  if (view.reservation) return 'reservation';
+  if (view.proposal) return 'proposal';
+  if (view.giving) return 'giving';
+  if (view.search) return 'searching';
+  return ui.screen || 'home';
+}
+
+function mapSpec(screen, view, ui, pos) {
+  const L = [];
+  const me = pos ? { type: 'me', lat: pos.lat, lng: pos.lng, sim: pos.sim, title: pos.sim ? 'Vous (position simulée)' : 'Vous' } : null;
+  const reports = (view?.reports || []).map((r) => ({
+    type: 'report',
+    lat: r.lat,
+    lng: r.lng,
+    compatible: r.compatible,
+    title: 'Place signalée – disponibilité non garantie',
+  }));
+  let fit = null;
+  let size = 'medium';
+  switch (screen) {
+    case 'home': {
+      if (view.parking) L.push({ type: 'parking', lat: view.parking.lat, lng: view.parking.lng, title: 'Ma voiture' });
+      L.push(...reports);
+      const p = me || view.parking;
+      fit = p ? { key: `home:${Math.round(p.lat * 500)}:${Math.round(p.lng * 500)}`, points: [p], zoom: 16 } : null;
+      break;
+    }
+    case 'search-form': {
+      size = 'small';
+      const d = ui.draft?.dest;
+      if (d) {
+        L.push({ type: 'dest', lat: d.lat, lng: d.lng });
+        L.push({ type: 'radius', lat: d.lat, lng: d.lng, radiusM: ui.draft.maxDistM || 400 });
+      }
+      fit = d ? { key: `sf:${d.lat}:${d.lng}:${ui.draft.maxDistM}`, points: [destinationPoint(d, ui.draft.maxDistM * 1.2, 0), destinationPoint(d, ui.draft.maxDistM * 1.2, 180)] } : null;
+      break;
+    }
+    case 'searching':
+    case 'proposal': {
+      const s = view.search;
+      L.push({ type: 'dest', lat: s.dest.lat, lng: s.dest.lng, title: s.dest.label || 'Destination' });
+      L.push({ type: 'radius', lat: s.dest.lat, lng: s.dest.lng, radiusM: s.maxDistM });
+      L.push({ type: 'radius', lat: s.dest.lat, lng: s.dest.lng, radiusM: s.extendedLimitM, dashed: true, color: '#64748b' });
+      L.push(...reports);
+      if (view.proposal) L.push({ type: 'spot', lat: view.proposal.spot.lat, lng: view.proposal.spot.lng, title: 'Place proposée' });
+      fit = view.proposal
+        ? { key: `prop:${view.proposal.offerId}`, points: [s.dest, view.proposal.spot, me] }
+        : { key: `search:${s.id}`, points: [destinationPoint(s.dest, s.extendedLimitM, 0), destinationPoint(s.dest, s.extendedLimitM, 180), me] };
+      break;
+    }
+    case 'give-form': {
+      size = 'small';
+      const c = view.parking || ui.draft?.car;
+      if (c) L.push({ type: 'parking', lat: c.lat, lng: c.lng, title: 'Ma voiture' });
+      if (c) fit = { key: `gf:${c.lat}:${c.lng}`, points: [c], zoom: 17 };
+      break;
+    }
+    case 'giving': {
+      const g = view.giving;
+      L.push({ type: 'spot', lat: g.spot.lat, lng: g.spot.lng, title: 'Ma place' });
+      L.push(...reports);
+      fit = { key: `giving:${g.spotId}`, points: [g.spot], zoom: 16 };
+      break;
+    }
+    case 'reservation': {
+      size = 'large';
+      const r = view.reservation;
+      L.push({ type: 'spot', lat: r.spot.lat, lng: r.spot.lng, title: 'La place' });
+      const o = r.other.position;
+      if (o) {
+        if (r.role === 'giver') L.push({ type: 'car', lat: o.lat, lng: o.lng, color: COLOR_SWATCH[r.other.vehicle?.color], title: r.other.vehicle?.label });
+        else if (o.approx) L.push({ type: 'approx', lat: o.lat, lng: o.lng, radiusM: o.radiusM });
+        else L.push({ type: 'walker', lat: o.lat, lng: o.lng, title: r.other.pseudo });
+      }
+      // recadrage quand la position de l’autre conducteur apparaît (ou disparaît)
+      fit = { key: `res:${r.id}:${o ? 1 : 0}:${me ? 1 : 0}`, points: [r.spot, o, me] };
+      break;
+    }
+    case 'report-form': {
+      size = 'small';
+      const p = ui.draft?.place;
+      if (p) L.push({ type: 'pick', lat: p.lat, lng: p.lng, title: 'Place signalée' });
+      fit = p ? { key: `rf:${p.lat}:${p.lng}`, points: [p], zoom: 17 } : null;
+      break;
+    }
+    default:
+      size = 'hidden';
+  }
+  if (me) {
+    if (pos.acc > 30 && !pos.sim) L.push({ type: 'accuracy', lat: pos.lat, lng: pos.lng, radiusM: pos.acc });
+    L.push(me);
+  }
+  if (ui.pick) size = 'large';
+  if (!fit && me) fit = { key: `me:${screen}`, points: [me], zoom: 16 };
+  return { layers: L, fit, size };
+}
+
+export function App({ backend, position, modeInfo, onSwitchMode }) {
+  const [view, setView] = useState(backend.lastView || null);
+  const [ui, setUiState] = useState({ screen: 'home', draft: null, pick: null, overlay: null });
+  const [pos, setPos] = useState(position.get());
+  const [posStatus, setPosStatus] = useState(position.status());
+  const [toasts, setToasts] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const seen = useRef(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+
+  const setUi = useCallback((patch) => setUiState((u) => ({ ...u, ...(typeof patch === 'function' ? patch(u) : patch) })), []);
+  const go = useCallback((screen, draft = null) => setUiState((u) => ({ ...u, screen, draft, pick: null })), []);
+
+  const toast = useCallback((text, level = 'info', ms) => {
+    const id = Math.random().toString(36).slice(2);
+    setToasts((t) => [...t.slice(-2), { id, text, level }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms || (level === 'alert' || level === 'warn' ? 9000 : 5000));
+  }, []);
+
+  // Notifications reçues du moteur
+  const handleInbox = useCallback(
+    (v) => {
+      if (!v?.me) return;
+      const key = `pe-seen-${backend.mode}-${v.me.id}`;
+      if (seen.current == null) seen.current = Number(localStorage.getItem(key) || 0);
+      const fresh = (v.inbox || []).filter((n) => n.id > seen.current);
+      if (!fresh.length) return;
+      const first = seen.current === 0;
+      seen.current = Math.max(...fresh.map((n) => n.id));
+      localStorage.setItem(key, String(seen.current));
+      for (const n of fresh) {
+        if (first && v.now - n.at > 30000) continue;
+        if (!SCREEN_ONLY.has(n.kind) && n.kind !== 'transmitted') toast(n.text, n.level === 'alert' ? 'alert' : n.level);
+        if (SOUND_KINDS.has(n.kind) || n.level === 'alert') {
+          beep(n.level === 'success' ? 'success' : n.level === 'warn' ? 'warn' : 'alert');
+          vibrate(n.level);
+        }
+        systemNotify(n.text);
+        if (n.kind === 'transmitted') setModal({ type: 'success', data: n.data || {}, text: n.text });
+      }
+    },
+    [backend, toast],
+  );
+
+  useEffect(() => {
+    const off = backend.onView((v) => {
+      setView(v);
+      handleInbox(v);
+    });
+    backend.onAuthLost = () => {
+      setView(null);
+      toast('Votre session a expiré. Créez un nouveau profil.', 'warn');
+    };
+    if (backend.lastView) handleInbox(backend.lastView);
+    return off;
+  }, [backend]);
+
+  useEffect(
+    () =>
+      position.subscribe((p) => {
+        setPos(p);
+        setPosStatus(position.status());
+      }),
+    [position],
+  );
+
+  // Position transmise : seulement quand c'est utile (recherche, réservation, actions localisées)
+  useEffect(() => {
+    backend.positionProvider = () => position.get();
+    backend.shouldSendPosition = (action) => {
+      const v = viewRef.current;
+      return !!(v && (v.search || v.reservation)) || ['startSearch', 'respondOffer', 'giverRespond', 'reportSpot', 'announceDeparture', 'setParking', 'cantPark', 'confirmTransmission'].includes(action);
+    };
+  }, [backend, position]);
+
+  // GPS : démarré dès qu'une activité en a besoin
+  useEffect(() => {
+    if (view && (view.search || view.reservation || view.giving || ['search-form', 'give-form', 'report-form'].includes(ui.screen))) position.ensure();
+  }, [view && !!(view.search || view.reservation || view.giving), ui.screen]);
+
+  // Pilote automatique de la position simulée
+  useEffect(() => {
+    const r = view?.reservation;
+    if (position.mode !== 'sim' || !r || r.myConfirmed) return position.setTarget(null);
+    if (r.role === 'seeker') position.setTarget({ lat: r.spot.lat, lng: r.spot.lng, mPerMin: DRIVE_M_PER_MIN });
+    else position.setTarget({ lat: r.spot.lat, lng: r.spot.lng, mPerMin: WALK_M_PER_MIN * 1.6 });
+  }, [view?.reservation?.id, view?.reservation?.myConfirmed, posStatus]);
+
+  const act = useCallback(
+    async (action, payload = {}, { okToast } = {}) => {
+      unlockAudio();
+      setBusy(action);
+      try {
+        const r = await backend.call(action, payload);
+        if (r.error) {
+          toast(r.error.message, 'warn');
+          return { ok: false, error: r.error };
+        }
+        if (okToast) toast(okToast, 'success');
+        return { ok: true, result: r.result };
+      } catch (e) {
+        toast(e.message || 'Erreur', 'danger');
+        return { ok: false, error: e };
+      } finally {
+        setBusy(null);
+      }
+    },
+    [backend, toast],
+  );
+
+  const screen = pickScreen(view, ui);
+  const ctx = {
+    view,
+    ui,
+    setUi,
+    go,
+    act,
+    busy,
+    pos,
+    posStatus,
+    position,
+    backend,
+    config: CONFIG,
+    modeInfo,
+    onSwitchMode,
+    now: () => backend.now(),
+    toast,
+    setModal,
+    openProfile: () => setUi({ overlay: 'profile' }),
+  };
+
+  // Revenir à l'accueil quand une activité se termine
+  const prevScreen = useRef(screen);
+  useEffect(() => {
+    if (['reservation', 'giving', 'searching', 'proposal'].includes(prevScreen.current) && screen !== prevScreen.current && !['reservation', 'giving', 'searching', 'proposal'].includes(screen)) {
+      setUiState((u) => ({ ...u, screen: 'home', draft: null, pick: null }));
+    }
+    prevScreen.current = screen;
+  }, [screen]);
+
+  const spec = useMemo(() => (screen === 'onboarding' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos)), [screen, view, ui, pos]);
+
+  let body;
+  if (screen === 'onboarding') body = html`<${Onboarding} ctx=${ctx} />`;
+  else if (screen === 'reservation') body = html`<${Reservation} ctx=${ctx} />`;
+  else if (screen === 'proposal') body = html`<${Proposal} ctx=${ctx} />`;
+  else if (screen === 'giving') body = html`<${Giving} ctx=${ctx} />`;
+  else if (screen === 'searching') body = html`<${Searching} ctx=${ctx} />`;
+  else if (screen === 'search-form') body = html`<${SearchForm} ctx=${ctx} />`;
+  else if (screen === 'give-form') body = html`<${GiveForm} ctx=${ctx} />`;
+  else if (screen === 'report-form') body = html`<${ReportForm} ctx=${ctx} />`;
+  else body = html`<${Home} ctx=${ctx} />`;
+
+  const me = view?.me;
+  return html`<div class=${`app screen-${screen}`}>
+    <header class="topbar">
+      <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
+        <span class="logo" aria-hidden="true">P</span>
+        <span class="brand-name">Parking Entraide</span>
+        <span class=${`mode mode-${backend.mode}`}>${backend.mode === 'demo' ? `DÉMO${view?.demo?.scale > 1 ? ` ×${view.demo.scale}` : ''}` : 'EN LIGNE'}</span>
+      </div>
+      ${me
+        ? html`<button class="me" onClick=${ctx.openProfile} aria-label="Mon profil">
+            <span class="me-points" title="Points d'entraide">★ ${me.points}</span>
+            <span class="me-rel" title="Fiabilité">${me.reliability}%</span>
+            <span class="me-avatar">${me.pseudo.slice(0, 1).toUpperCase()}</span>
+          </button>`
+        : null}
+    </header>
+    ${view?.connection === 'offline' ? html`<div class="offline">Hors connexion — nouvelle tentative…</div>` : null}
+    ${spec.size !== 'hidden'
+      ? html`<div class="map-wrap">
+          <${MapView}
+            layers=${spec.layers}
+            fit=${spec.fit}
+            size=${spec.size}
+            center=${pos || view?.parking || CONFIG.defaultCenter}
+            picking=${!!ui.pick}
+            onPick=${(p) => ui.pick && ui.pick.onPick(p)}
+          />
+          ${ui.pick
+            ? html`<div class="pick-hint">
+                <span>${ui.pick.label || 'Touchez la carte'}</span>
+                <button class="btn btn-ghost btn-sm" onClick=${() => setUi({ pick: null })}>Annuler</button>
+              </div>`
+            : null}
+          ${pos?.sim ? html`<div class="sim-badge" title="Position simulée">Position simulée</div>` : null}
+        </div>`
+      : null}
+    <main class="panel">${body}</main>
+    <${Toasts} items=${toasts} onDismiss=${(id) => setToasts((t) => t.filter((x) => x.id !== id))} />
+    ${modal?.type === 'success'
+      ? html`<${Modal} onClose=${() => setModal(null)} tone="success">
+          <div class="success">
+            <div class="success-icon" aria-hidden="true">${modal.data.role === 'giver' ? (modal.data.points ? `+${modal.data.points}` : '✓') : 'P'}</div>
+            <h2>${modal.data.role === 'giver' ? 'Place transmise !' : 'Vous êtes garé !'}</h2>
+            <p>${modal.text}</p>
+            <${Btn} big kind="primary" onClick=${() => setModal(null)}>OK</${Btn}>
+          </div>
+        </${Modal}>`
+      : null}
+    ${ui.overlay === 'profile' && view?.me ? html`<${Profile} ctx=${ctx} onClose=${() => setUi({ overlay: null })} />` : null}
+    ${ui.overlay === 'vehicle' && view?.me
+      ? html`<div class="overlay">
+          <div class="overlay-head">
+            <h2>Ajouter un véhicule</h2>
+            <button class="btn btn-ghost" onClick=${() => setUi({ overlay: 'profile' })}>Fermer</button>
+          </div>
+          <${VehicleWizard} ctx=${ctx} onDone=${() => setUi({ overlay: 'profile' })} />
+        </div>`
+      : null}
+  </div>`;
+}
+
+export function mount(el, props) {
+  render(html`<${App} ...${props} />`, el);
+}
+
+export { distanceM };

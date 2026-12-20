@@ -1,0 +1,79 @@
+// Premier lancement : principe, choix du mode, pseudonyme, puis premier véhicule.
+import { html, useState } from '../../../vendor/htm-preact.js';
+import { Btn, Field, Section, Banner, Card } from '../components.js';
+import { VehicleWizard } from './vehicle.js';
+
+export function Onboarding({ ctx }) {
+  const { view, backend, modeInfo } = ctx;
+  const [pseudo, setPseudo] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  if (view?.me && !view.vehicles.length) {
+    return html`<div class="onboarding">
+      <p class="hello">Bienvenue ${view.me.pseudo} !</p>
+      <${VehicleWizard} ctx=${ctx} first />
+    </div>`;
+  }
+
+  const create = async () => {
+    setBusy(true);
+    try {
+      await backend.register(pseudo.trim());
+    } catch (e) {
+      ctx.toast(e.message, 'warn');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const humans = backend.mode === 'demo' ? view?.demo?.humans || backend.demoInfo?.(backend.load())?.humans || [] : [];
+
+  return html`<div class="onboarding">
+    <div class="hero">
+      <div class="hero-logo" aria-hidden="true">P</div>
+      <h1>Parking Entraide</h1>
+      <p class="tagline">Transmettez votre place à un conducteur qui en cherche une.</p>
+    </div>
+    <div class="principle">
+      <b>J'aide les autres</b> → <b>je gagne des points</b> → <b>je suis prioritaire</b> quand j'ai besoin d'une place.
+    </div>
+    <ol class="how">
+      <li><span class="how-dot blue">1</span><span><b>Je cherche une place</b> près de ma destination.</span></li>
+      <li><span class="how-dot green">2</span><span><b>Je vais libérer ma place</b> : l'appli trouve le bon conducteur.</span></li>
+      <li><span class="how-dot amber">3</span><span><b>Je signale une place libre</b> vue en passant.</span></li>
+    </ol>
+
+    <${Section} title="Mode">
+      <div class="mode-cards">
+        <button type="button" class=${`mode-card${modeInfo.current === 'online' ? ' on' : ''}`} disabled=${!modeInfo.onlineAvailable} onClick=${() => ctx.onSwitchMode('online')}>
+          <b>En ligne</b>
+          <span>Avec de vrais conducteurs : testez la transmission entre deux téléphones.</span>
+          ${!modeInfo.onlineAvailable ? html`<em>Indisponible sur cet hébergement (voir README : déploiement Netlify).</em>` : null}
+        </button>
+        <button type="button" class=${`mode-card${modeInfo.current === 'demo' ? ' on' : ''}`} onClick=${() => ctx.onSwitchMode('demo')}>
+          <b>Démo</b>
+          <span>Des conducteurs virtuels jouent l'autre rôle. Tout fonctionne sur ce téléphone, sans serveur.</span>
+        </button>
+      </div>
+    </${Section}>
+
+    ${humans.length
+      ? html`<${Card}>
+          <p class="muted">Profils de démo déjà créés sur cet appareil :</p>
+          <div class="row wrap">
+            ${humans.map((h) => html`<${Btn} kind="ghost" onClick=${() => backend.switchUser(h.id)}>Reprendre « ${h.pseudo} »</${Btn}>`)}
+          </div>
+        </${Card}>`
+      : null}
+
+    <${Section} title="Votre profil" step="1">
+      <${Field} label="Pseudonyme" hint="Visible par les conducteurs avec qui vous échangez une place. Pas de nom complet ni de téléphone.">
+        <input class="input" maxlength="24" value=${pseudo} placeholder="ex. Paul" onInput=${(e) => setPseudo(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && pseudo.trim().length >= 2 && create()} />
+      </${Field}>
+      <${Btn} big kind="primary" disabled=${pseudo.trim().length < 2} busy=${busy} onClick=${create}>Créer mon profil</${Btn}>
+    </${Section}>
+    ${backend.mode === 'demo'
+      ? html`<${Banner} tone="info" icon="i">Astuce : ouvrez l'appli dans deux fenêtres de ce navigateur avec deux profils différents pour simuler deux téléphones.</${Banner}>`
+      : null}
+  </div>`;
+}
