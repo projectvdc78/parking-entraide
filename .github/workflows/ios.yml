@@ -1,18 +1,11 @@
 name: iOS
 
-# Construit l'application iPhone sur un Mac de GitHub (gratuit pour un dépôt public) :
-# vérifie à chaque modification que le projet Xcode compile. Aucune signature Apple ici ;
-# l'envoi vers TestFlight sera ajouté quand le compte Apple Developer sera prêt.
+# Construit l'application iPhone sur un Mac de GitHub (gratuit pour un dépôt public) et vérifie
+# que le projet Xcode compile. Aucune signature Apple ici ; l'envoi vers TestFlight sera ajouté
+# quand le compte Apple Developer sera prêt.
+# Pour l'instant, on peaufine le site : ce workflow ne se lance qu'à la main
+# (onglet Actions > iOS > Run workflow).
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'ios/**'
-      - 'public/**'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - '.github/workflows/ios.yml'
   workflow_dispatch:
 
 jobs:

@@ -162,10 +162,11 @@ ceux du site (dossier `public/`, embarqué dans l'application), et l'application
 en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
 
 - **Pas besoin de Mac pour compiler** : le workflow GitHub « iOS » construit l'application sur un Mac de
-  GitHub à chaque modification (gratuit pour un dépôt public). Un Mac reste utile pour essayer sur le
-  simulateur : `npm run ios:sync` puis `npm run ios:open` (Xcode).
-- Avant le premier envoi : renseigner `appApiBase` dans `public/config.js` (adresse complète de l'API,
-  ex. `https://parklib.netlify.app/api`).
+  GitHub (gratuit pour un dépôt public). Pour l'instant il ne se lance qu'à la main (*Actions → iOS →
+  Run workflow*), le temps de peaufiner le site. Un Mac reste utile pour essayer sur le simulateur :
+  `npm run ios:sync` puis `npm run ios:open` (Xcode).
+- L'application appelle le serveur à l'adresse `appApiBase` de `public/config.js`
+  (`https://parking-entraide.netlify.app/api`).
 - Dans l'application : pas d'AdSense (réservé aux sites web ; ce sera AdMob), pas de bouton Google web
   (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
 
