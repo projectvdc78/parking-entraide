@@ -1,5 +1,6 @@
 # Publie le dossier public/ sur GitHub Pages (mode démo : conducteurs virtuels, sans serveur).
 # Activez d'abord : Settings > Pages > Build and deployment > Source : « GitHub Actions ».
+# Dépôt privé : la publication est sautée (Pages demande un dépôt public avec un compte gratuit).
 name: Tests et publication GitHub Pages
 
 on:
@@ -24,7 +25,9 @@ jobs:
       - run: npm test
 
   deploy:
-    if: github.event_name != 'pull_request'
+    # Sur un compte GitHub gratuit, Pages n'existe que pour les dépôts publics :
+    # tant que le dépôt est privé, on lance seulement les tests.
+    if: github.event_name != 'pull_request' && !github.event.repository.private
     needs: tests
     runs-on: ubuntu-latest
     permissions:

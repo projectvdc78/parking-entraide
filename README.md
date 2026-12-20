@@ -82,7 +82,9 @@ npx netlify-cli deploy --prod
 
 Le workflow `.github/workflows/pages.yml` lance les tests puis publie `public/` à chaque push sur `main`.
 
-1. Poussez le projet sur GitHub (branche `main`).
+1. Poussez le projet sur GitHub (branche `main`). Avec un compte GitHub gratuit, le dépôt doit être
+   **public** (*Settings → General → Danger Zone → Change visibility*) : tant qu'il est privé, le
+   workflow lance seulement les tests et ne publie rien.
 2. Dans le dépôt : *Settings → Pages → Build and deployment → Source : **GitHub Actions***.
 3. Relancez le workflow si besoin (*Actions → Tests et publication GitHub Pages → Run workflow*).
 4. L'application est disponible sur `https://<compte>.github.io/<dépôt>/` en mode démo.
