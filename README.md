@@ -155,6 +155,37 @@ n'est pas un secret).
 
 ---
 
+## Application iPhone (App Store)
+
+Le dossier `ios/` contient le projet Xcode de l'application, créé avec **Capacitor** : les écrans sont
+ceux du site (dossier `public/`, embarqué dans l'application), et l'application parle au même serveur
+en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
+
+- **Pas besoin de Mac pour compiler** : le workflow GitHub « iOS » construit l'application sur un Mac de
+  GitHub à chaque modification (gratuit pour un dépôt public). Un Mac reste utile pour essayer sur le
+  simulateur : `npm run ios:sync` puis `npm run ios:open` (Xcode).
+- Avant le premier envoi : renseigner `appApiBase` dans `public/config.js` (adresse complète de l'API,
+  ex. `https://parklib.netlify.app/api`).
+- Dans l'application : pas d'AdSense (réservé aux sites web ; ce sera AdMob), pas de bouton Google web
+  (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
+
+### Feuille de route vers l'App Store
+
+| # | Étape | Qui |
+|---|---|---|
+| 1 | Nom Parklib, projet iOS, icône, compilation automatique sur Mac | ✅ fait |
+| 2 | Compte **Apple Developer** (99 € par an), fiche de l'app dans App Store Connect, clé d'API App Store Connect dans les secrets GitHub | vous |
+| 3 | Envoi automatique de chaque version vers **TestFlight** (installation sur vos iPhone) | Claude |
+| 4 | Fonctions natives : **Se connecter avec Apple** (obligatoire si Google est proposé, règle 4.8), Google natif, GPS en arrière-plan pendant un échange, **notifications push**, écran maintenu allumé, vibrations | Claude (+ clés Apple dans Netlify) |
+| 5 | Publicité dans l'app avec **AdMob** (et la demande d'autorisation de suivi d'Apple si annonces personnalisées) | vous + Claude |
+| 6 | Base de données temps réel (Supabase) quand les utilisateurs se comptent en centaines | vous + Claude |
+| 7 | Fiche App Store : captures d'écran 6,9 pouces, description, mots-clés, « confidentialité de l'app », âge, URL de support et de confidentialité, notes pour les vérificateurs (code démo) | Claude prépare, vous validez |
+| 8 | Soumission, vérification par Apple (1 à 3 jours en général), corrections éventuelles, publication | vous |
+
+Règles d'Apple déjà respectées : suppression du compte dans l'application (5.1.1), politique de
+confidentialité, aucune publicité pendant la conduite, chiffrement standard uniquement (déclaré dans
+`Info.plist`).
+
 ## Ce qui est implémenté
 
 | Cahier des charges | Dans l'application |
@@ -224,7 +255,9 @@ server/
   google.js                  vérification des jetons Google (signature RS256, destinataire, date)
   stores.js                  stockage : Netlify Blobs, mémoire, fichier
   dev-server.mjs             serveur local
-netlify/functions/api.mjs    fonction Netlify → /api/*
+netlify/functions/api.mjs    fonction Netlify → /api/* et /ads.txt
+ios/                         application iPhone (Capacitor, Xcode)
+capacitor.config.json        identifiant et nom de l'application
 tests/                       tests du moteur, de l'identification, de l'API ; e2e navigateur
 ```
 
@@ -268,12 +301,13 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Six scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
+Sept scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
 accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
 comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
 avec un faux Google de test, et la publicité (présente sur l'accueil et les pages d'information,
-absente pendant une recherche) avec un faux AdSense. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
+absente pendant une recherche) avec un faux AdSense, et l'application iPhone simulée (pages embarquées,
+API sur un autre domaine, sans Google web ni AdSense). `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :
 
