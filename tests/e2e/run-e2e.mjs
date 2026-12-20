@@ -10,7 +10,8 @@
 //   2. Accès démo : invisible sans code configuré, mauvais code refusé, bon code accepté.
 //   3. Démo : je libère ma place pour un conducteur virtuel.
 //   4. Démo : je cherche une place et un conducteur virtuel me la transmet.
-//   5. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil.
+//   5. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil,
+//      suppression du compte.
 //   6. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
 //
 // Les tuiles de carte sont remplacées par une image vide, et Google par un faux Google de test
@@ -323,6 +324,15 @@ async function scenarioGoogle(browser) {
   await shot(c, 'profil-sans-google');
   await googleClick(c, await g.token({ sub: 'G-200', given_name: 'Inès' }));
   await until(c, 'compte lié', async () => /Lié à votre compte Google/.test(await text(c)), 10);
+
+  // Téléphone C : suppression du compte -> retour à l'accueil, et Google repart de zéro
+  await c.getByRole('button', { name: 'Supprimer mon compte' }).click();
+  await c.locator('.delete-account').scrollIntoViewIfNeeded();
+  await shot(c, 'suppression');
+  await click(c, 'Supprimer définitivement');
+  await c.getByRole('button', { name: 'Continuer sans compte Google' }).waitFor({ timeout: 10000 });
+  await googleClick(c, await g.token({ sub: 'G-200', given_name: 'Inès' }));
+  await until(c, 'nouveau compte après suppression', async () => /Choisissez votre pseudonyme/.test(await text(c)), 10);
   return [a, b, c];
 }
 

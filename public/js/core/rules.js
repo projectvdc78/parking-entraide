@@ -117,6 +117,7 @@ export const RULES = {
 
   // Nettoyage de l'état partagé
   pruneEndedAfterMin: 60,
+  inactiveAccountDays: 730, // compte sans aucune connexion pendant 2 ans : supprimé (RGPD)
   inboxMaxItems: 30,
   inboxMaxAgeMin: 180,
   historyMaxItems: 40,

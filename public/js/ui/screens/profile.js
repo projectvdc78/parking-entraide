@@ -35,6 +35,33 @@ function AccountSection({ ctx }) {
   </${Section}>`;
 }
 
+/** « Supprimer mon compte » : deux étapes, et refusé par le serveur pendant une activité en cours. */
+function DeleteAccount({ ctx }) {
+  const [open, setOpen] = useState(false);
+  const { backend, view } = ctx;
+  if (!open) {
+    return html`<button type="button" class="link danger-link" onClick=${() => setOpen(true)}>Supprimer mon compte</button>`;
+  }
+  const remove = async () => {
+    const r = await ctx.act('deleteAccount', { confirm: 'SUPPRIMER' });
+    if (!r.ok) return;
+    if (backend.mode === 'online') googleSignedOut();
+    backend.logout();
+    location.reload();
+  };
+  return html`<div class="delete-account">
+    <p><b>Supprimer définitivement votre compte ?</b></p>
+    <p class="muted small">
+      Pseudonyme, véhicules et plaques, points (${view.me.points}), fiabilité, historique et place enregistrée sont effacés du serveur.
+      ${view.me.account === 'google' ? ' Le lien avec votre compte Google est supprimé aussi.' : ''} Cette action est irréversible.
+    </p>
+    <div class="row">
+      <${Btn} kind="ghost" onClick=${() => setOpen(false)}>Annuler</${Btn}>
+      <${Btn} kind="danger" busy=${ctx.busy === 'deleteAccount'} onClick=${remove}>Supprimer définitivement</${Btn}>
+    </div>
+  </div>`;
+}
+
 function VehicleRow({ ctx, v, isDefault }) {
   const [edit, setEdit] = useState(false); // false | 'marge' | 'plaque'
   const [plate, setPlate] = useState(v.plate || '');
@@ -227,6 +254,7 @@ export function Profile({ ctx, onClose }) {
               ) && (googleSignedOut(), backend.logout(), location.reload())}
             >Se déconnecter</${Btn}>`
         : null}
+      <${DeleteAccount} ctx=${ctx} />
       <${InfoLinks} />
       <p class="muted small">ParkAlert — prototype. Fond de carte © OpenStreetMap.</p>
     </${Section}>

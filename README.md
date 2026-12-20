@@ -234,6 +234,13 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
   l'appli, nouveau compte, ou rattachement avec `link`), `POST /api/rpc` (`{ action, payload, position }`
   → vue de l'utilisateur), `POST /api/demo` (code démo), `GET /api/health`. Chaque téléphone a son
   propre jeton ; le serveur n'en garde qu'une empreinte SHA-256 (10 téléphones par compte au plus).
+- **Actualisation** (`public/js/backend/poll.js`) : toutes les 3 s pendant une réservation ou quand une
+  réponse est attendue, 5 s pendant une recherche ou un départ, 30 s sur l'accueil, et plus du tout en
+  arrière-plan sans rien en cours (reprise immédiate au retour à l'écran). Hors connexion : 5, 10, 20 puis 30 s.
+- **Suppression du compte** : « Mon profil » → « Supprimer mon compte » efface immédiatement compte,
+  véhicules, plaques, points, historique et place enregistrée (refusé pendant une recherche, un départ ou
+  une réservation en cours). Un compte sans connexion depuis 2 ans est supprimé automatiquement
+  (`inactiveAccountDays`).
 - **Stockage** : l'état est un document JSON dans Netlify Blobs, écrit avec contrôle de version (ETag) :
   deux téléphones qui agissent en même temps ne s'écrasent pas. Les positions en direct sont stockées à
   part, **seulement pendant une réservation**, puis supprimées.
@@ -249,12 +256,13 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-52 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+57 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
 (signature falsifiée, mauvaise clé, jeton expiré, mauvais destinataire… sont refusés), les plaques
-(format, masquage, jamais transmises en entier) et le fichier `ads.txt`.
+(format, masquage, jamais transmises en entier), la suppression du compte (rien ne reste), le rythme
+d'actualisation et le fichier `ads.txt`.
 
 ```bash
 npm run test:e2e
@@ -262,7 +270,8 @@ npm run test:e2e
 
 Six scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
 accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
-comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant)
+comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
+suppression du compte)
 avec un faux Google de test, et la publicité (présente sur l'accueil et les pages d'information,
 absente pendant une recherche) avec un faux AdSense. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
@@ -281,15 +290,17 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
 - **Position simulée** : désactivée en ligne (`allowSimulatedPosition: false` dans `public/config.js`),
   à laisser ainsi : sinon un utilisateur pourrait tricher sur sa position.
 - **Comptes** : avec Google, le profil suit la personne. Sans Google, il est lié au téléphone : effacer
-  les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail, ni de bouton
-  « supprimer mon compte ».
+  les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail.
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
   Pendant une réservation, l'écran doit rester allumé. Une application native (ou Capacitor) sera
   nécessaire pour les notifications push et le suivi en arrière-plan.
 - **Notifications** : sons, vibrations et notifications système tant que l'application est ouverte ;
   pas encore de notifications push serveur.
-- **Échelle** : l'état unique dans Netlify Blobs convient au MVP (quelques centaines d'utilisateurs
-  actifs). Au-delà : une base avec index géographique (PostgreSQL + PostGIS, Supabase…).
+- **Échelle et coût** : l'état unique dans Netlify Blobs convient au MVP (quelques centaines d'utilisateurs
+  actifs). Chaque actualisation est un appel au serveur, compté par Netlify. Ordres de grandeur par
+  téléphone : 120 appels par heure sur l'accueil, 720 pendant une recherche, 1 200 pendant une
+  réservation, aucun quand l'appli est en arrière-plan sans rien en cours. Au-delà de l'offre gratuite :
+  forfait Netlify payant, ou une base avec mises à jour en temps réel (Supabase Realtime, PostGIS).
 - **Temps de trajet** : estimation à vol d'oiseau ; brancher un calcul d'itinéraire (OSRM, IGN…) plus tard.
 - **Base véhicules** : environ 100 modèles courants, dimensions constructeurs **à vérifier** avant
   production. L'identification pourrait être complétée par une IA, toujours sans inventer de dimensions (§4).

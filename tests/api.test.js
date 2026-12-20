@@ -168,6 +168,21 @@ describe('API — connexion Google', () => {
     assert.equal((await c.call('/api/rpc', { action: 'sync' }, phoneB.body.token)).status, 200);
   });
 
+  test('supprimer son compte : tous ses téléphones sont déconnectés, Google repart de zéro', async () => {
+    const { g, c } = await setup();
+    const a = await c.call('/api/login', { credential: await g.token(), pseudo: 'Paulo' });
+    await c.call('/api/rpc', { action: 'addVehicle', payload: CAPTUR }, a.body.token);
+    const b = await c.call('/api/login', { credential: await g.token() });
+    const del = await c.call('/api/rpc', { action: 'deleteAccount', payload: { confirm: 'SUPPRIMER' } }, a.body.token);
+    assert.equal(del.status, 200);
+    assert.equal(del.body.error, null);
+    assert.equal(del.body.view.me, null);
+    assert.equal((await c.call('/api/rpc', { action: 'sync' }, a.body.token)).status, 401);
+    assert.equal((await c.call('/api/rpc', { action: 'sync' }, b.body.token)).status, 401);
+    const again = await c.call('/api/login', { credential: await g.token() });
+    assert.deepEqual(again.body, { needPseudo: true, suggestion: 'Paul' }, 'nouveau compte : rien n’a été gardé');
+  });
+
   test('lier Google à un profil existant garde ses points et véhicules', async () => {
     const { g, c } = await setup();
     const reg = await c.call('/api/register', { pseudo: 'Léa' });

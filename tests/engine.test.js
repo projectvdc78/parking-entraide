@@ -638,3 +638,44 @@ describe('§17 — plaque d’immatriculation', () => {
     assert.equal(w.view(g.id).reservation.myVehicle.plate, 'GH-482-KL');
   });
 });
+
+describe('RGPD — suppression du compte', () => {
+  test('« Supprimer mon compte » efface toutes ses données, et rien d’autre', () => {
+    const w = world();
+    const s = seekerNear(w, 'Léa', P208, SPOT, { etaMin: 3 });
+    const g = giverAt(w, 'Paul', CAPTUR, SPOT, { delayMin: 'now' });
+    w.act(s.id, 'respondOffer', { offerId: offerOf(w, s.id).offerId, accept: true });
+    w.act(g.id, 'giverRespond', { offerId: w.view(g.id).giving.request.offerId, accept: true });
+    // pendant la réservation : refusé
+    assertCode(() => w.act(g.id, 'deleteAccount', { confirm: 'SUPPRIMER' }), 'account_busy');
+    assertCode(() => w.act(s.id, 'deleteAccount', { confirm: 'SUPPRIMER' }), 'account_busy');
+    w.pos(g.id, destinationPoint(SPOT, 5, 90));
+    w.pos(s.id, destinationPoint(SPOT, 15, 0));
+    w.advance(1 * SEC);
+    w.act(s.id, 'confirmTransmission');
+    w.act(g.id, 'confirmTransmission');
+    assert.equal(w.view(g.id).reservation, null);
+    w.act(g.id, 'reportSpot', { lat: SPOT.lat + 0.001, lng: SPOT.lng, quality: 'normal' });
+    assertCode(() => w.act(g.id, 'deleteAccount', {}), 'confirm_required');
+    w.act(g.id, 'deleteAccount', { confirm: 'SUPPRIMER' });
+    const json = JSON.stringify(w.state);
+    assert.ok(!json.includes(g.id), 'plus aucune trace du compte');
+    assert.ok(!json.includes(CAPTUR.plate), 'ni de sa plaque');
+    assert.equal(w.view(g.id).me, null);
+    // l'autre conducteur garde son compte, ses points et son véhicule
+    assert.equal(w.view(s.id).me.pseudo, 'Léa');
+    assert.equal(w.view(s.id).vehicles.length, 1);
+  });
+
+  test('un compte inactif depuis 2 ans est supprimé automatiquement', () => {
+    const w = world();
+    const old = w.user('Ancien', CLIO);
+    const recent = w.user('Récent', P208);
+    w.state.users[old].lastSeenAt = w.now - (RULES.inactiveAccountDays + 1) * 24 * 3600000;
+    w.state.users[recent].lastSeenAt = w.now - 10 * 24 * 3600000;
+    w.tick();
+    assert.equal(w.state.users[old], undefined);
+    assert.ok(!JSON.stringify(w.state).includes(old));
+    assert.ok(w.state.users[recent]);
+  });
+});

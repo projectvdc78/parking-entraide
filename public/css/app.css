@@ -1307,3 +1307,18 @@ p {
 .info-links a {
   color: var(--ink-2);
 }
+.danger-link {
+  color: var(--red);
+  margin: 10px auto 0;
+  display: block;
+}
+.delete-account {
+  border: 2px solid var(--red);
+  background: var(--red-l);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+.delete-account p {
+  margin: 0 0 6px;
+}

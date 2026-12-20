@@ -1329,6 +1329,51 @@ function tickReservation(state, r, now) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Suppression du compte (RGPD) : à la demande, ou après une longue inactivité
+// ---------------------------------------------------------------------------
+
+/** Le compte a-t-il une activité en cours (recherche, départ, réservation) ? */
+function accountBusy(state, userId) {
+  return (
+    Object.values(state.searches).some((s) => s.userId === userId && ['active', 'offered', 'reserved'].includes(s.status)) ||
+    Object.values(state.spots).some((s) => s.userId === userId && ['open', 'offered', 'reserved'].includes(s.status)) ||
+    Object.values(state.reservations).some((r) => r.status === 'active' && (r.giverId === userId || r.seekerId === userId))
+  );
+}
+
+/** Efface toutes les données d'un compte sans activité en cours. */
+function removeUserData(state, userId) {
+  for (const [id, v] of Object.entries(state.vehicles)) if (v.userId === userId) delete state.vehicles[id];
+  for (const [id, s] of Object.entries(state.searches)) if (s.userId === userId) delete state.searches[id];
+  for (const [id, s] of Object.entries(state.spots)) {
+    if (s.userId === userId) delete state.spots[id];
+    else if (s.status === 'report') {
+      if (s.thanks?.includes(userId)) s.thanks = s.thanks.filter((x) => x !== userId);
+      for (const k of Object.keys(s.flags || {})) if (s.flags[k].includes(userId)) s.flags[k] = s.flags[k].filter((x) => x !== userId);
+    }
+  }
+  for (const [id, o] of Object.entries(state.offers)) if (o.seekerId === userId || o.giverId === userId) delete state.offers[id];
+  for (const [id, r] of Object.entries(state.reservations)) if (r.giverId === userId || r.seekerId === userId) delete state.reservations[id];
+  if (state.rewards.some((x) => x.giverId === userId || x.seekerId === userId)) {
+    state.rewards = state.rewards.filter((x) => x.giverId !== userId && x.seekerId !== userId);
+  }
+  delete state.parkings[userId];
+  delete state.inbox[userId];
+  delete state.sharing[userId];
+  if (state.positions) delete state.positions[userId];
+  delete state.users[userId];
+}
+
+function deleteAccount(state, userId, { confirm } = {}) {
+  if (confirm !== 'SUPPRIMER') fail('confirm_required', 'Confirmation manquante.');
+  if (accountBusy(state, userId)) {
+    fail('account_busy', 'Terminez ou annulez d’abord votre recherche, votre départ ou votre réservation en cours.');
+  }
+  removeUserData(state, userId);
+  return { deleted: true };
+}
+
 function prune(state, now) {
   const cutoff = now - RULES.pruneEndedAfterMin * MIN;
   const ended = (x) => x.endedAt != null && x.endedAt < cutoff;
@@ -1350,6 +1395,11 @@ function prune(state, now) {
   const pairWindow = RULES.pairRewardCooldownH * 60 * MIN;
   if (state.rewards.some((x) => now - x.at >= pairWindow)) state.rewards = state.rewards.filter((x) => now - x.at < pairWindow);
   for (const [uid, p] of Object.entries(state.positions || {})) if (now - p.at > 30 * MIN) delete state.positions[uid];
+  // comptes inactifs depuis trop longtemps : supprimés (RGPD)
+  const idle = RULES.inactiveAccountDays * DAY;
+  for (const u of Object.values(state.users)) {
+    if (!u.bot && now - (u.lastSeenAt || u.createdAt) > idle && !accountBusy(state, u.id)) removeUserData(state, u.id);
+  }
   const win = RULES.reliability.windowDays * DAY;
   for (const u of Object.values(state.users)) {
     for (const k of Object.keys(u.marks)) {
@@ -1707,6 +1757,7 @@ export const ACTIONS = {
   reportSpot,
   thankReport,
   flagReport,
+  deleteAccount,
 };
 
 export function dispatch(state, userId, action, payload, now) {

@@ -1,4 +1,5 @@
 // Backend du mode en ligne : dialogue avec l'API (fonction Netlify, /api/*).
+import { pollDelayMs } from './poll.js';
 
 const TOKEN_KEY = 'pe-online-token';
 
@@ -16,7 +17,15 @@ export class RemoteBackend {
     this.pollTimer = null;
     this.inflight = null;
     this.online = true;
+    this.failures = 0;
     this.onAuthLost = null;
+    // retour au premier plan : actualisation immédiate si la dernière date un peu
+    this.onVisible = () => {
+      if (document.hidden || !this.token) return;
+      if (Date.now() - this.lastViewAt > 2000) this.sync().catch(() => {});
+      else this.schedule();
+    };
+    document.addEventListener('visibilitychange', this.onVisible);
   }
 
   /** Le serveur répond-il ? -> { online, demo, google } (demo : code démo configuré ; google : ID client). */
@@ -89,9 +98,11 @@ export class RemoteBackend {
     try {
       res = await fetch(`${this.apiBase}${path}`, { method: 'POST', headers, body: JSON.stringify(body), cache: 'no-store' });
     } catch {
+      this.failures++;
       this.setOnline(false);
       throw Object.assign(new Error('Connexion impossible. Vérifiez votre réseau.'), { code: 'network' });
     }
+    this.failures = 0;
     this.setOnline(true);
     const json = await res.json().catch(() => ({}));
     if (res.status === 401 && logoutOn401) {
@@ -152,14 +163,12 @@ export class RemoteBackend {
     return this.inflight;
   }
 
-  /** Rythme de rafraîchissement : rapide quand une recherche / réservation est en cours. */
+  /** Prochaine actualisation : voir poll.js (rapide seulement quand c'est utile). */
   schedule() {
     clearTimeout(this.pollTimer);
-    const v = this.lastView;
-    const active = v && (v.reservation || v.proposal || v.search || v.giving);
-    let ms = active ? 2000 : 8000;
-    if (document.hidden) ms = active ? 4000 : 30000;
-    if (!this.online) ms = 5000;
+    if (!this.token) return;
+    const ms = pollDelayMs(this.lastView, { hidden: document.hidden, online: this.online, failures: this.failures });
+    if (ms == null) return;
     this.pollTimer = setTimeout(() => {
       this.sync().catch(() => {}).finally(() => this.schedule());
     }, ms);
@@ -173,5 +182,6 @@ export class RemoteBackend {
 
   destroy() {
     clearTimeout(this.pollTimer);
+    document.removeEventListener('visibilitychange', this.onVisible);
   }
 }
