@@ -127,8 +127,12 @@ p {
   color: #fde68a;
 }
 .me-rel {
-  font-size: 0.85rem;
-  opacity: 0.85;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fde68a;
+  border: 1px solid rgb(253 230 138 / 50%);
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 .me-avatar {
   width: 32px;
@@ -557,7 +561,7 @@ p {
 }
 .q-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 .q-grid .chip-later {
@@ -1043,6 +1047,10 @@ p {
   display: grid;
   gap: 6px;
   pointer-events: none;
+}
+.has-overlay .toasts {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
 }
 .toast {
   pointer-events: auto;

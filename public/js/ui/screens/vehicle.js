@@ -29,7 +29,7 @@ function yearsText(v) {
   return `${v.from}–${v.to ?? 'aujourd’hui'}`;
 }
 
-const EXAMPLES = ['Renault Captur', 'Peugeot 208', 'Clio', 'Tesla Model 3'];
+const EXAMPLES = ['Renault Captur', 'Peugeot 208', 'Renault Clio', 'Tesla Model 3'];
 const STEPS = { model: 1, manual: 1, color: 2, plate: 3 };
 
 function Progress({ step }) {
@@ -69,13 +69,17 @@ export function PlateInput({ value, onInput, autofocus = false }) {
 }
 
 export function VehicleWizard({ ctx, onDone, first = false }) {
-  const [step, setStep] = useState('model');
+  const [step, setStepRaw] = useState('model');
+  // chaque étape commence en haut de l'écran (écran d'accueil ou fenêtre « Ajouter un véhicule »)
+  const setStep = (next) => {
+    setStepRaw(next);
+    document.querySelectorAll('.panel, .overlay').forEach((el) => (el.scrollTop = 0));
+  };
   const [text, setText] = useState('');
   const [choice, setChoice] = useState(null); // véhicule (sans id) en cours de création
   const [manual, setManual] = useState({ brand: '', model: '', length: 4.2, width: 1.8 });
   const [plate, setPlate] = useState('');
   const [comfort, setComfort] = useState('normal');
-  const [custom, setCustom] = useState(60);
 
   const sugg = text.trim().length >= 2 ? suggestVehicles(text) : null;
 
@@ -86,12 +90,12 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
   };
 
   const save = async () => {
-    const v = { ...choice, plate, comfort, comfortCustomCm: comfort === 'perso' ? custom : null };
+    const v = { ...choice, plate, comfort, comfortCustomCm: null };
     const r = await ctx.act('addVehicle', v, { okToast: 'Véhicule enregistré.' });
     if (r.ok) onDone && onDone();
   };
 
-  const title = first ? html`<${Section} title="Votre véhicule" step="2"><${Progress} step=${step} /></${Section}>` : html`<${Progress} step=${step} />`;
+  const title = html`<${Progress} step=${step} />`;
 
   if (step === 'model') {
     return html`<div class="wizard">
@@ -169,7 +173,8 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
 
   // plaque + préférence de stationnement (§5)
   const plateOk = !!normalizePlate(plate);
-  const need = choice.lengthCm + (comfort === 'perso' ? custom : RULES.comfortMarginCm[comfort]);
+  const margin = RULES.comfortMarginCm[comfort];
+  const need = choice.lengthCm + margin;
   return html`<div class="wizard">
     ${title}
     <${Section} title="Votre plaque d'immatriculation">
@@ -178,11 +183,8 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
       <p class="muted small">Elle sert à reconnaître la bonne voiture au moment de l'échange. L'autre conducteur n'en voit que la fin (par exemple ••-•23-CD), et seulement une fois la place réservée.</p>
     </${Section}>
     <${Section} title="Pour vous garer, vous préférez…">
-      <${Chips} options=${COMFORT_OPTIONS} value=${comfort} onChange=${setComfort} columns=${2} label="Préférence de stationnement" />
-      ${comfort === 'perso'
-        ? html`<${Field} label="Marge souhaitée (devant + derrière)"><${Stepper} value=${custom} min=${10} max=${300} step=${10} unit="cm" onChange=${setCustom} /></${Field}>`
-        : null}
-      <p class="hint-box">Votre voiture ${meters(choice.lengthCm)} + ${COMFORT_OPTIONS.find((o) => o.value === comfort).label} = besoin estimé de <b>${meters(need)}</b>. Modifiable pour chaque recherche.</p>
+      <${Chips} options=${COMFORT_OPTIONS} value=${comfort} onChange=${setComfort} columns=${1} label="Préférence de stationnement" />
+      <p class="hint-box">Votre voiture ${meters(choice.lengthCm)} + ${margin} cm de marge = besoin estimé de <b>${meters(need)}</b>. Modifiable pour chaque recherche.</p>
     </${Section}>
     <${Btn} big kind="primary" disabled=${!plateOk} busy=${ctx.busy === 'addVehicle'} onClick=${save}>Enregistrer ce véhicule</${Btn}>
     <button type="button" class="link center" onClick=${() => setStep('color')}>Changer la couleur</button>

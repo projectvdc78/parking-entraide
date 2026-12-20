@@ -1,6 +1,6 @@
 // §10 / §14 / §16 / §33 — annoncer son départ et suivre son annonce.
 import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Field, Section, Stepper, Banner, Countdown, Card, Modal } from '../components.js';
+import { Btn, Chips, Section, Stepper, Banner, Countdown, Card, Modal } from '../components.js';
 import { SPACE_OPTIONS, DELAY_OPTIONS } from '../options.js';
 import { clockText, minutesText, meters, pluralize } from '../../core/format.js';
 import { destinationPoint } from '../../core/geo.js';
@@ -10,7 +10,7 @@ export function GiveForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
   const pk = view.parking;
   const def = view.vehicles.find((v) => v.id === view.me.defaultVehicleId) || view.vehicles[0];
-  const draft = ui.draft || { car: null, vehicleId: pk?.vehicle?.id || def.id, quality: pk?.quality || null, customCm: pk?.customCm ?? 60, delay: null, customDelay: 12 };
+  const draft = ui.draft || { car: null, vehicleId: pk?.vehicle?.id || def.id, quality: pk?.quality && pk.quality !== 'perso' ? pk.quality : null, delay: null, customDelay: 12 };
   const setDraft = (d) => setUi({ draft: d });
   useEffect(() => {
     if (!ui.draft) setDraft(draft);
@@ -24,7 +24,6 @@ export function GiveForm({ ctx }) {
       delayMin: delayValue,
       wait,
       quality: draft.quality,
-      customCm: draft.quality === 'perso' ? draft.customCm : undefined,
     };
     if (!pk) Object.assign(payload, { lat: car.lat, lng: car.lng, vehicleId: draft.vehicleId });
     const r = await ctx.act('announceDeparture', payload);
@@ -64,10 +63,7 @@ export function GiveForm({ ctx }) {
 
     ${car
       ? html`<${Section} title="Comment est l'espace autour de votre voiture ?" step="2">
-          <${Chips} options=${SPACE_OPTIONS} value=${draft.quality} onChange=${(q) => setDraft({ ...draft, quality: q })} columns=${2} label="Espace autour de la voiture" />
-          ${draft.quality === 'perso'
-            ? html`<${Field} label="Espace libre total (devant + derrière)"><${Stepper} value=${draft.customCm} min=${0} max=${300} step=${10} unit="cm" onChange=${(v) => setDraft({ ...draft, customCm: v })} /></${Field}>`
-            : null}
+          <${Chips} options=${SPACE_OPTIONS} value=${draft.quality} onChange=${(q) => setDraft({ ...draft, quality: q })} columns=${3} label="Espace autour de la voiture" />
           <p class="muted small">Pas besoin de mesurer : une estimation suffit.</p>
         </${Section}>`
       : null}

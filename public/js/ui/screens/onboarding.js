@@ -54,7 +54,7 @@ export function Onboarding({ ctx }) {
 
   if (view?.me && !view.vehicles.length) {
     return html`<div class="onboarding">
-      <p class="hello">Bienvenue ${view.me.pseudo} !</p>
+      <p class="hello">Bienvenue ${view.me.pseudo} ! Dernière étape : votre véhicule.</p>
       <${VehicleWizard} ctx=${ctx} first />
     </div>`;
   }
@@ -81,7 +81,7 @@ export function Onboarding({ ctx }) {
     }
   };
 
-  const pseudoForm = (title) => html`<${Section} title=${title} step="1">
+  const pseudoForm = (title) => html`<${Section} title=${title}>
     <${Field} label="Pseudonyme" hint="Visible par les conducteurs avec qui vous échangez une place. Pas de nom complet ni de téléphone.">
       <input class="input" maxlength="24" value=${pseudo} placeholder="ex. Paul" onInput=${(e) => setPseudo(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && pseudo.trim().length >= 2 && create()} />
     </${Field}>
@@ -93,7 +93,7 @@ export function Onboarding({ ctx }) {
     account = html`${pseudoForm('Choisissez votre pseudonyme')}
       <p class="muted small">Connecté avec Google. Votre adresse e-mail n'est jamais montrée aux autres conducteurs.</p>`;
   } else if (googleId && !noGoogle) {
-    account = html`<${Section} title="Votre compte" step="1">
+    account = html`<${Section} title="Votre compte">
       <p class="muted">Connectez-vous pour retrouver votre profil, vos véhicules et vos points sur n'importe quel téléphone.</p>
       <${GoogleButton} clientId=${googleId} onCredential=${onGoogle} />
       <p class="muted small">Les autres conducteurs ne voient que votre pseudonyme, jamais votre nom ni votre e-mail.</p>
@@ -118,11 +118,11 @@ export function Onboarding({ ctx }) {
     <div class="principle">
       <b>J'aide les autres</b> → <b>je gagne des points</b> → <b>je suis prioritaire</b> quand j'ai besoin d'une place.
     </div>
-    <ol class="how">
-      <li><span class="how-dot blue">1</span><span><b>Je cherche une place</b> près de ma destination.</span></li>
-      <li><span class="how-dot green">2</span><span><b>Je vais libérer ma place</b> : l'appli trouve le bon conducteur.</span></li>
-      <li><span class="how-dot amber">3</span><span><b>Je signale une place libre</b> vue en passant.</span></li>
-    </ol>
+    <ul class="how">
+      <li><span class="how-dot blue" aria-hidden="true">⌕</span><span><b>Je cherche une place</b> près de ma destination.</span></li>
+      <li><span class="how-dot green" aria-hidden="true">⇥</span><span><b>Je vais libérer ma place</b> : l'appli trouve le bon conducteur.</span></li>
+      <li><span class="how-dot amber" aria-hidden="true">!</span><span><b>Je signale une place libre</b> vue en passant.</span></li>
+    </ul>
 
     ${modeInfo.demoAllowed
       ? html`<${Section} title="Mode">

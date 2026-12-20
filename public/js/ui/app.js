@@ -137,7 +137,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
   const toast = useCallback((text, level = 'info', ms) => {
     const id = Math.random().toString(36).slice(2);
     setToasts((t) => [...t.slice(-2), { id, text, level }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms || (level === 'alert' || level === 'warn' ? 9000 : 5000));
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), ms || (level === 'alert' || level === 'warn' ? 9000 : 4000));
   }, []);
 
   // Notifications reçues du moteur
@@ -262,6 +262,12 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     prevScreen.current = screen;
   }, [screen]);
 
+  // Chaque nouvel écran commence en haut (sinon l'accueil s'ouvre à moitié défilé)
+  const panelRef = useRef(null);
+  useEffect(() => {
+    if (panelRef.current) panelRef.current.scrollTop = 0;
+  }, [screen]);
+
   const spec = useMemo(() => (screen === 'onboarding' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos)), [screen, view, ui, pos]);
 
   let body;
@@ -276,7 +282,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
   else body = html`<${Home} ctx=${ctx} />`;
 
   const me = view?.me;
-  return html`<div class=${`app screen-${screen}`}>
+  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}`}>
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
         <span class="logo" aria-hidden="true">P</span>
@@ -286,7 +292,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
       ${me
         ? html`<button class="me" onClick=${ctx.openProfile} aria-label="Mon profil">
             <span class="me-points" title="Points d'entraide">★ ${me.points}</span>
-            <span class="me-rel" title="Fiabilité">${me.reliability}%</span>
+            ${me.reliability < 90 ? html`<span class="me-rel" title="Fiabilité : voir Mon profil">Fiabilité ${me.reliability} %</span>` : null}
             <span class="me-avatar">${me.pseudo.slice(0, 1).toUpperCase()}</span>
           </button>`
         : null}
@@ -311,7 +317,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
           ${pos?.sim ? html`<div class="sim-badge" title="Position simulée">Position simulée</div>` : null}
         </div>`
       : null}
-    <main class="panel">${body}</main>
+    <main class="panel" ref=${panelRef}>${body}</main>
     <${Toasts} items=${toasts} onDismiss=${(id) => setToasts((t) => t.filter((x) => x.id !== id))} />
     ${modal?.type === 'success'
       ? html`<${Modal} onClose=${() => setModal(null)} tone="success">

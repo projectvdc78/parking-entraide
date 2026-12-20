@@ -1,9 +1,9 @@
 // §3 — profil, points, fiabilité, véhicules, réglages (à faire à l'arrêt, §34).
 import { html, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Section, Card, Banner, Stepper, Field, Plate } from '../components.js';
+import { Btn, Chips, Section, Card, Banner, Plate } from '../components.js';
 import { PlateInput } from './vehicle.js';
 import { normalizePlate } from '../../core/plate.js';
-import { COMFORT_OPTIONS } from '../options.js';
+import { COMFORT_OPTIONS, comfortChoice } from '../options.js';
 import { meters, clockText } from '../../core/format.js';
 import { COMFORT_LABELS, RULES } from '../../core/rules.js';
 import { BEHAVIORS } from '../../core/demo.js';
@@ -65,8 +65,7 @@ function DeleteAccount({ ctx }) {
 function VehicleRow({ ctx, v, isDefault }) {
   const [edit, setEdit] = useState(false); // false | 'marge' | 'plaque'
   const [plate, setPlate] = useState(v.plate || '');
-  const [comfort, setComfort] = useState(v.comfort || 'normal');
-  const [custom, setCustom] = useState(v.comfortCustomCm || 60);
+  const [comfort, setComfort] = useState(comfortChoice(v.comfort));
   return html`<div class="vehicle-row">
     <div class="vr-main">
       <b>${v.label}</b>${isDefault ? html` <span class="badge">par défaut</span>` : null}
@@ -95,14 +94,13 @@ function VehicleRow({ ctx, v, isDefault }) {
         </div>`
       : edit
       ? html`<div class="vr-edit">
-          <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${comfort} onChange=${setComfort} columns=${4} label="Marge" />
-          ${comfort === 'perso' ? html`<${Stepper} value=${custom} min=${10} max=${300} step=${10} unit="cm" onChange=${setCustom} />` : null}
+          <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${comfort} onChange=${setComfort} columns=${3} label="Marge" />
           <div class="row">
             <${Btn} kind="ghost" onClick=${() => setEdit(false)}>Annuler</${Btn}>
             <${Btn}
               kind="primary"
               onClick=${async () => {
-                const r = await ctx.act('updateVehicle', { vehicleId: v.id, comfort, comfortCustomCm: comfort === 'perso' ? custom : null });
+                const r = await ctx.act('updateVehicle', { vehicleId: v.id, comfort, comfortCustomCm: null });
                 if (r.ok) setEdit(false);
               }}
               >Enregistrer</${Btn}>

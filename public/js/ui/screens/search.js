@@ -1,7 +1,7 @@
 // §8 / §9 / §15 — rechercher une place, attendre, recevoir une proposition.
 import { html, useEffect, useRef, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Field, Section, Stepper, Banner, Countdown, Card } from '../components.js';
-import { COMFORT_OPTIONS, DISTANCE_OPTIONS } from '../options.js';
+import { Btn, Chips, Field, Section, Banner, Countdown, Card } from '../components.js';
+import { COMFORT_OPTIONS, DISTANCE_OPTIONS, comfortChoice } from '../options.js';
 import { searchAddress } from '../../services/geocode.js';
 import { distanceText, minutesText, clockText, meters, pluralize } from '../../core/format.js';
 import { distanceM, destinationPoint } from '../../core/geo.js';
@@ -56,20 +56,20 @@ function DestinationPicker({ ctx, draft, setDraft }) {
       >Toucher la carte</${Btn}>
       <${Btn} kind="ghost" disabled=${!ctx.pos} onClick=${() => ctx.pos && choose({ lat: ctx.pos.lat, lng: ctx.pos.lng, label: 'Ma position actuelle' })}>Ici</${Btn}>
     </div>
-    ${draft.dest ? html`<p class="chosen">Destination : <b>${draft.dest.label}</b></p>` : null}
+    ${draft.dest && q !== draft.dest.label ? html`<p class="chosen">Destination retenue : <b>${draft.dest.label}</b></p>` : null}
   </div>`;
 }
 
 export function SearchForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
   const defVehicle = view.vehicles.find((v) => v.id === view.me.defaultVehicleId) || view.vehicles[0];
-  const draft = ui.draft || { dest: null, maxDistM: 400, vehicleId: defVehicle.id, comfort: defVehicle.comfort || 'normal', comfortCustomCm: defVehicle.comfortCustomCm || 60 };
+  const draft = ui.draft || { dest: null, maxDistM: 400, vehicleId: defVehicle.id, comfort: comfortChoice(defVehicle.comfort) };
   const setDraft = (d) => setUi({ draft: d });
   useEffect(() => {
     if (!ui.draft) setDraft(draft);
   }, []);
   const vehicle = view.vehicles.find((v) => v.id === draft.vehicleId) || defVehicle;
-  const margin = draft.comfort === 'perso' ? draft.comfortCustomCm : RULES.comfortMarginCm[draft.comfort];
+  const margin = RULES.comfortMarginCm[draft.comfort];
 
   const start = async () => {
     let pos = ctx.pos;
@@ -86,7 +86,6 @@ export function SearchForm({ ctx }) {
       dest: draft.dest,
       maxDistM: draft.maxDistM,
       comfort: draft.comfort,
-      comfortCustomCm: draft.comfort === 'perso' ? draft.comfortCustomCm : undefined,
       pos,
     });
   };
@@ -102,7 +101,7 @@ export function SearchForm({ ctx }) {
             value=${draft.vehicleId}
             onChange=${(id) => {
               const v = view.vehicles.find((x) => x.id === id);
-              setDraft({ ...draft, vehicleId: id, comfort: v.comfort || 'normal', comfortCustomCm: v.comfortCustomCm || 60 });
+              setDraft({ ...draft, vehicleId: id, comfort: comfortChoice(v.comfort) });
             }}
             label="Véhicule"
           />
@@ -112,10 +111,7 @@ export function SearchForm({ ctx }) {
       <${Chips} options=${DISTANCE_OPTIONS} value=${draft.maxDistM} onChange=${(m) => setDraft({ ...draft, maxDistM: m })} columns=${4} label="Distance" />
     </${Section}>
     <${Section} title="Votre marge pour vous garer">
-      <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${draft.comfort} onChange=${(c) => setDraft({ ...draft, comfort: c })} columns=${4} label="Marge" />
-      ${draft.comfort === 'perso'
-        ? html`<${Stepper} value=${draft.comfortCustomCm} min=${10} max=${300} step=${10} unit="cm" onChange=${(v) => setDraft({ ...draft, comfortCustomCm: v })} />`
-        : null}
+      <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${draft.comfort} onChange=${(c) => setDraft({ ...draft, comfort: c })} columns=${3} label="Marge" />
       <p class="hint-box">${vehicle.label} : ${meters(vehicle.lengthCm)} + ${margin} cm = besoin estimé de <b>${meters(vehicle.lengthCm + margin)}</b></p>
     </${Section}>
     <div class="sticky-actions">

@@ -5,19 +5,23 @@ import { meters } from '../core/format.js';
 export const DRIVE_M_PER_MIN = (RULES.citySpeedKmh * 1000) / 60 / RULES.detourFactor;
 export const WALK_M_PER_MIN = RULES.walkMPerMin / 1.2;
 
-/** §5 — marge de celui qui cherche */
-export const COMFORT_OPTIONS = ['serre', 'normal', 'aise', 'perso'].map((v) => ({
+/** §5 — marge de celui qui cherche (trois choix simples, pas de valeur personnalisée) */
+export const COMFORT_OPTIONS = ['serre', 'normal', 'aise'].map((v) => ({
   value: v,
   label: COMFORT_LABELS[v],
-  hint: v === 'perso' ? COMFORT_HINTS[v] : `${COMFORT_HINTS[v]} (+${RULES.comfortMarginCm[v]} cm)`,
+  hint: `${COMFORT_HINTS[v]} (+${RULES.comfortMarginCm[v]} cm)`,
 }));
+
+/** Préférence d'un véhicule ramenée à l'un des trois choix (anciens véhicules « personnalisé » → normal). */
+export function comfortChoice(c) {
+  return COMFORT_OPTIONS.some((o) => o.value === c) ? c : 'normal';
+}
 
 /** §6 — « Comment est l'espace autour de votre voiture ? » */
 export const SPACE_OPTIONS = [
   { value: 'serre', label: 'SERRÉ', hint: 'Pare-chocs presque collés' },
   { value: 'normal', label: 'NORMAL', hint: 'Espace habituel' },
   { value: 'aise', label: "À L'AISE", hint: 'Beaucoup de marge' },
-  { value: 'perso', label: 'PERSONNALISÉ', hint: 'Je précise' },
 ];
 
 /** §32 — qualification d'une place signalée */
@@ -25,7 +29,6 @@ export const REPORT_OPTIONS = [
   { value: 'serre', label: 'Serrée', hint: `≈ ${meters(RULES.reportLengthCm.serre)}` },
   { value: 'normal', label: 'Normale', hint: `≈ ${meters(RULES.reportLengthCm.normal)}` },
   { value: 'aise', label: "À l'aise", hint: `≈ ${meters(RULES.reportLengthCm.aise)}` },
-  { value: 'perso', label: 'Personnalisé', hint: 'Longueur estimée' },
 ];
 
 /** §10 */

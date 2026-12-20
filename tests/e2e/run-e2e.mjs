@@ -103,7 +103,7 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
   if (forceSim || ads || nativeApi) await ctx.route(/\/config\.js$/, async (r) => {
     const res = await r.fetch();
     let body = await res.text();
-    if (nativeApi) body = body.replace(/appApiBase:\s*''/, `appApiBase: '${nativeApi}'`);
+    if (nativeApi) body = body.replace(/appApiBase:\s*'[^']*'/, `appApiBase: '${nativeApi}'`);
     if (forceSim) body = body.replace(/allowSimulatedPosition:\s*false/, 'allowSimulatedPosition: true');
     if (ads) body = body.replace(/adsense:\s*\{[^}]*\}/, `adsense: { client: '${TEST_AD_CLIENT}', slot: '1234567890' }`);
     await r.fulfill({ response: res, body });
@@ -187,7 +187,7 @@ async function finishVehicle(page, vehicle, plate = `EE-${plateNo++}-TS`) {
 
 async function announce(page, delayLabel) {
   await click(page, 'Ma voiture est garée ici', 500);
-  await click(page, /^NORMAL$/i, 500);
+  await click(page, /^NORMAL\b/i, 500);
   await click(page, 'Je vais libérer ma place', 500);
   await radio(page, delayLabel);
   await click(page, 'Annoncer mon départ', 800);

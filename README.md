@@ -166,7 +166,7 @@ en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
   Run workflow*), le temps de peaufiner le site. Un Mac reste utile pour essayer sur le simulateur :
   `npm run ios:sync` puis `npm run ios:open` (Xcode).
 - L'application appelle le serveur à l'adresse `appApiBase` de `public/config.js`
-  (`https://parking-entraide.netlify.app/api`).
+  (`https://parklib.netlify.app/api`).
 - Dans l'application : pas d'AdSense (réservé aux sites web ; ce sera AdMob), pas de bouton Google web
   (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
 
@@ -193,7 +193,7 @@ confidentialité, aucune publicité pendant la conduite, chiffrement standard un
 |---|---|
 | §3 Profil | Pseudonyme seul (pas de nom, pas de téléphone), points, fiabilité, historique |
 | §4 Véhicule | En trois étapes : **le modèle** (suggestions pendant la frappe : « Capt » → Captur I, II…, tolérant aux fautes ; dimensions issues d'une base constructeurs, l'outil **n'invente jamais** de dimensions : sinon saisie manuelle, marquée « saisie par vous »), puis **la couleur**, puis **la plaque d'immatriculation** (mise au format AB-123-CD, ancien format et plaques étrangères acceptés) |
-| §5 Préférence | Serré / Normal / À l'aise / Personnalisé (+30 / +50 / +100 cm / au choix), modifiable à chaque recherche |
+| §5 Préférence | Serré / Normal / À l'aise (+30 / +50 / +100 cm), modifiable à chaque recherche. Le choix « Personnalisé » du cahier des charges a été retiré à la demande de l'équipe (§5, §6 et §32) : trois choix suffisent |
 | §6–§7 Qualité de la place | « Ma voiture est garée ici », qualification maintenant ou plus tard (redemandée avant d'annoncer) ; longueur estimée = véhicule du donneur + espace autour |
 | §8–§9 Recherche | Destination (adresse, carte ou position), rayon 200 m → 1,5 km ; **rayon intelligent** : une place un peu hors rayon est proposée s'il y a peu de candidats, avec le message « place à 520 m, vous aviez demandé 400 m » |
 | §10–§11 Départ | Maintenant / 5 / 10 / 15 / 20 / 30 min / personnalisé ; rappel d'annonce |
@@ -290,7 +290,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-57 tests (moteur, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+59 tests (moteur, listes de choix, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test

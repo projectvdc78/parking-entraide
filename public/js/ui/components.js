@@ -67,7 +67,7 @@ export function Countdown({ until, from, now, label }) {
   const pct = Math.max(0, Math.min(100, (left / total) * 100));
   return html`<div class="countdown" aria-label=${label}>
     <div class="countdown-bar" style=${`width:${pct}%`}></div>
-    <span class="countdown-text">${Math.ceil(left / 1000)} s</span>
+    <span class="countdown-text">${label ? `${label} : ` : ''}${Math.ceil(left / 1000)} s</span>
   </div>`;
 }
 

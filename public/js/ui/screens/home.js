@@ -1,6 +1,6 @@
 // Accueil : les trois actions principales (§2), la place actuelle (§6) et le rappel (§11).
 import { html, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Card, Banner, Field, Stepper } from '../components.js';
+import { Btn, Card, Banner } from '../components.js';
 import { SPACE_OPTIONS } from '../options.js';
 import { clockText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
@@ -10,26 +10,16 @@ const REMINDER_KEY = 'pe-reminder-dismissed';
 
 /** « Vous êtes garé ? Comment est l'espace autour de votre voiture ? » */
 export function QualityPrompt({ ctx, compact = false, onDone }) {
-  const [perso, setPerso] = useState(false);
-  const [cm, setCm] = useState(60);
-  const send = async (quality, customCm) => {
-    const r = await ctx.act('qualifyParking', { quality, customCm });
+  const send = async (quality) => {
+    const r = await ctx.act('qualifyParking', { quality });
     if (r.ok && onDone) onDone();
   };
   return html`<${Card} tone="highlight">
     <p class="q-title">Vous êtes garé ? Comment est l'espace autour de votre voiture ?</p>
-    ${perso
-      ? html`<div>
-          <${Field} label="Espace libre total (devant + derrière)"><${Stepper} value=${cm} min=${0} max=${300} step=${10} unit="cm" onChange=${setCm} /></${Field}>
-          <div class="row">
-            <${Btn} kind="ghost" onClick=${() => setPerso(false)}>Retour</${Btn}>
-            <${Btn} kind="primary" onClick=${() => send('perso', cm)}>Valider</${Btn}>
-          </div>
-        </div>`
-      : html`<div class="q-grid">
-          ${SPACE_OPTIONS.map((o) => html`<button type="button" class="chip" onClick=${() => (o.value === 'perso' ? setPerso(true) : send(o.value))}><span class="chip-label">${o.label}</span></button>`)}
-          ${compact ? null : html`<button type="button" class="chip chip-later" onClick=${() => send('later')}><span class="chip-label">PLUS TARD</span></button>`}
-        </div>`}
+    <div class="q-grid">
+      ${SPACE_OPTIONS.map((o) => html`<button type="button" class="chip" onClick=${() => send(o.value)}><span class="chip-label">${o.label}</span><span class="chip-hint">${o.hint}</span></button>`)}
+      ${compact ? null : html`<button type="button" class="chip chip-later" onClick=${() => send('later')}><span class="chip-label">PLUS TARD</span></button>`}
+    </div>
   </${Card}>`;
 }
 

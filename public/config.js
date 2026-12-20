@@ -14,7 +14,7 @@ export default {
   // Application iPhone : elle contient les pages, mais pas le serveur. Elle a donc besoin de
   // l'adresse complète de l'API en ligne, ex. 'https://parklib.netlify.app/api'
   // (ou 'https://parklib.fr/api' une fois le nom de domaine branché).
-  appApiBase: 'https://parking-entraide.netlify.app/api',
+  appApiBase: 'https://parklib.netlify.app/api',
 
   // Connexion « Continuer avec Google » : ID client OAuth (public, ce n'est pas un secret).
   // Créé sur console.cloud.google.com > Google Auth Platform > Clients (type « Application Web »),
