@@ -17,9 +17,12 @@
 //   8. Notifications, rafraîchissement, carte : la proposition part en notification chiffrée vers
 //      le téléphone (faux service de notification local) ; un rafraîchissement garde l'écran et le
 //      formulaire en cours ; la carte s'agrandit en plein écran.
+//   9. Guidage vers une place signalée : « Y aller », consigne, voix, arrêt du guidage.
+//   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
-// Les tuiles de carte sont remplacées par une image vide, et Google par un faux Google de test
-// (jetons au même format, signés par une clé de test) : aucun accès réseau externe nécessaire.
+// Les tuiles de carte sont remplacées par une image vide, Google par un faux Google de test
+// (jetons au même format, signés par une clé de test), le calculateur d'itinéraire par un faux
+// trajet en « L », et la voix par un enregistreur : aucun accès réseau externe nécessaire.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -32,6 +35,7 @@ import ece from 'http_ece';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeGoogle, TEST_CLIENT_ID } from '../google-fake.js';
+import { fakeOsrm, parseOsrmUrl } from '../route-fake.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
@@ -127,6 +131,26 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
   if (pushEndpoint) await ctx.addInitScript({ content: FAKE_PUSH(pushEndpoint) });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
+  // Faux calculateur d'itinéraire : trajet en « L » entre les deux points demandés
+  const routeCalls = [];
+  await ctx.route(/routing\.openstreetmap\.de/, (r) => {
+    const q = parseOsrmUrl(r.request().url());
+    routeCalls.push(q);
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fakeOsrm(q.from, q.to)) });
+  });
+  // Voix : on note les phrases prononcées au lieu de les lire
+  await ctx.addInitScript(() => {
+    window.__spoken = [];
+    window.SpeechSynthesisUtterance = class {
+      constructor(text) {
+        this.text = text;
+      }
+    };
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak: (u) => u.text.trim() && window.__spoken.push(u.text), cancel() {}, getVoices: () => [] },
+    });
+  });
   // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
   // Application iPhone simulée : Capacitor présent, API sur un autre domaine (comme capacitor://localhost)
   if (nativeApi) await ctx.addInitScript(() => (window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }));
@@ -151,6 +175,7 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
     [mode, pos],
   );
   const page = await ctx.newPage();
+  page.routeCalls = routeCalls;
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => {
@@ -270,6 +295,8 @@ async function scenarioOnline(browser) {
   await announce(paul, '10 min');
   await searchHere(lea);
   await until(lea, 'proposition reçue', async () => /je veux cette place/i.test(await text(lea)), 20);
+  await until(lea, 'itinéraire affiché avec la proposition', async () => /Itinéraire sur la carte : [\d,]+ k?m par la route/.test(await text(lea)), 10);
+  assert.ok((await lea.locator('path.route-line').count()) >= 1, 'trajet dessiné sur la carte');
   await shot(lea, 'proposition');
   await click(lea, 'Je veux cette place', 800);
 
@@ -285,6 +312,19 @@ async function scenarioOnline(browser) {
   assert.doesNotMatch(await text(lea), /GH-482/);
   await until(lea, '« Paul rejoint son véhicule » (§18)', async () => /Paul rejoint son véhicule – environ \d+ min/.test(await text(lea)), 10);
   await until(paul, 'réservation côté donneur', async () => /Place réservée par Léa/.test(await text(paul)), 20);
+
+  // Guidage de Léa jusqu'à la place : prochaine consigne, voix, trajet, liens Waze / Google Maps
+  // (le point de départ simulé est tiré au hasard : virage à droite ou à gauche)
+  await until(lea, 'guidage affiché', async () => /Tournez à (droite|gauche), Rue de la Place/.test(await text(lea)), 10);
+  assert.match(await text(lea), /Reste [\d,]+ k?m · environ \d+ min/);
+  assert.ok((await lea.locator('path.route-line').count()) >= 1, 'trajet sur la carte pendant la réservation');
+  const spoken = await lea.evaluate(() => window.__spoken);
+  assert.ok(spoken.some((t) => /^C'est parti : \d+ min jusqu'à la place\. Dans [\d,]+ (mètres|kilomètres?), tournez à (droite|gauche), Rue de la Place\.$/.test(t)), `voix : ${JSON.stringify(spoken)}`);
+  const waze = await lea.locator('a[data-nav="waze"]').getAttribute('href');
+  assert.equal(waze, 'https://waze.com/ul?ll=48.856600,2.352200&navigate=yes');
+  assert.match(await lea.locator('a[data-nav="gmaps"]').getAttribute('href'), /destination=48\.856600,2\.352200&travelmode=driving/);
+  assert.equal(lea.routeCalls.length, 1, 'un seul calcul : la proposition et la réservation partagent le trajet');
+  assert.equal(await paul.locator('.nav-panel').count(), 0, 'pas de guidage pour celui qui part');
   await shot(lea, 'reservation');
   await shot(paul, 'reservation');
 
@@ -297,7 +337,10 @@ async function scenarioOnline(browser) {
   await until(lea, '« Paul est prêt » (§18)', async () => /Paul est prêt/.test(await text(lea)), 20);
 
   const parked = button(lea, /je suis garé/i);
-  await until(lea, 'Léa arrive sur place', async () => parked.isEnabled(), 120);
+  await until(lea, 'Léa suit le trajet puis arrive sur place', async () => parked.isEnabled(), 120);
+  const spokenAll = await lea.evaluate(() => window.__spoken);
+  assert.ok(spokenAll.some((t) => /arrivée à la place/i.test(t)), `consigne d'arrivée : ${JSON.stringify(spokenAll)}`);
+  assert.equal(lea.routeCalls.length, 1, 'pas de recalcul : la position simulée suit le trajet');
   await until(paul, 'Paul voit Léa à proximité', async () => /Léa est à proximité/.test(await text(paul)), 20);
   await click(paul, /^Place transmise$/, 1000);
   await click(lea, /je suis garé/i, 1500);
@@ -499,6 +542,37 @@ async function scenarioPushRefreshMap(browser) {
   }
 }
 
+async function scenarioReportGuidance(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const SPOT = { lat: 48.8606, lng: 2.3376 };
+  const ana = await phone(browser, base, 'ana', { mode: 'online', pos: SPOT });
+  const bob = await phone(browser, base, 'bob', { mode: 'online', pos: { lat: 48.8625, lng: 2.3395 } });
+  await onboard(ana, 'Ana', 'Renault Clio 2020 bleue');
+  await onboard(bob, 'Bob', 'Peugeot 208 2021 blanche');
+
+  await click(ana, 'Je signale une place libre', 500);
+  await ana.getByRole('radio', { name: /^Normale\b/i }).click();
+  await click(ana, 'Signaler cette place', 800);
+
+  await searchHere(bob);
+  await until(bob, 'place signalée listée', async () => /PLACE SIGNALÉE/.test(await text(bob)), 15);
+  await click(bob, /^Y aller$/, 500);
+  await until(bob, 'guidage vers la place signalée', async () => /Tournez à (droite|gauche), Rue de la Place/.test(await text(bob)), 10);
+  assert.match(await text(bob), /Votre recherche continue/);
+  assert.match(await text(bob), /Guidage en cours/);
+  assert.ok((await bob.locator('path.route-line').count()) >= 1, 'trajet sur la carte');
+  await until(bob, 'consigne vocale', async () => (await bob.evaluate(() => window.__spoken)).some((t) => /tournez à (droite|gauche)/.test(t)), 5);
+
+  // la voix se coupe d'un appui
+  await click(bob, /^🔊 Voix$/);
+  assert.match(await text(bob), /Voix coupée/);
+  await click(bob, 'Arrêter le guidage', 400);
+  assert.equal(await bob.locator('.nav-panel').count(), 0);
+  assert.equal(await bob.locator('path.route-line').count(), 0, 'trajet effacé');
+  await click(bob, 'Arrêter la recherche', 600);
+  return [ana, bob];
+}
+
 async function scenarioDemoGive(browser) {
   const me = await demoPhone(browser, 'demo-donneur');
   await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
@@ -563,6 +637,7 @@ try {
     ['Publicité', scenarioAds],
     ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],
     ['Notifications, rafraîchissement et grande carte', scenarioPushRefreshMap],
+    ['Guidage vers une place signalée', scenarioReportGuidance],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {

@@ -51,4 +51,12 @@ export default {
 
   // Recherche d'adresse : Géoplateforme IGN (France, gratuite, sans clé), puis Nominatim
   geocoders: ['geopf', 'nominatim'],
+
+  // Guidage jusqu'à la place : calcul d'itinéraire en voiture (format OSRM).
+  // Par défaut, le serveur public d'OpenStreetMap (FOSSGIS), gratuit pour un usage modéré.
+  // Pour un vrai lancement : votre propre serveur OSRM, ou un service compatible.
+  routing: {
+    url: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
+    attribution: 'Itinéraire : OSRM / FOSSGIS, données © OpenStreetMap',
+  },
 };

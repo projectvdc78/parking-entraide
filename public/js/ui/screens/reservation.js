@@ -4,6 +4,7 @@ import { Btn, Banner, Card, Modal, Swatch, Stepper, Plate } from '../components.
 import { COLOR_SWATCH, clockText, minutesText, distanceText } from '../../core/format.js';
 import { distanceM } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
+import { NavPanel } from '../navigation.js';
 
 function VehicleToSpot({ vehicle, pseudo, reliabilityLabel }) {
   return html`<div class="spot-vehicle">
@@ -67,6 +68,7 @@ function SeekerView({ ctx, r }) {
       <span class="res-tag">Place réservée</span>
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}</span>
     </div>
+    ${ctx.nav && !r.myConfirmed ? html`<${NavPanel} nav=${ctx.nav} />` : null}
     <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} />
     <div class=${`giver-status gs-${g.code}`}>
       <span class="gs-dot" aria-hidden="true"></span><b>${g.text}</b>

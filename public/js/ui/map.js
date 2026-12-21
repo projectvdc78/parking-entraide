@@ -26,7 +26,7 @@ function icon(type, o) {
  * @param {Function} [p.onPick]
  * @param {string} [p.size]  'large' | 'medium' | 'small' | 'hidden'
  */
-export function MapView({ layers = [], fit, picking = false, onPick, size = 'medium', center }) {
+export function MapView({ layers = [], fit, picking = false, onPick, size = 'medium', center, follow = null }) {
   const el = useRef(null);
   const map = useRef(null);
   const group = useRef(null);
@@ -34,6 +34,7 @@ export function MapView({ layers = [], fit, picking = false, onPick, size = 'med
   const fitTimer = useRef(null);
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
+  const touched = useRef(0); // dernier déplacement de la carte par l'utilisateur
   const pickingRef = useRef(picking);
   pickingRef.current = picking;
 
@@ -46,6 +47,9 @@ export function MapView({ layers = [], fit, picking = false, onPick, size = 'med
       if (pickingRef.current && pickRef.current) pickRef.current({ lat: e.latlng.lat, lng: e.latlng.lng });
     });
     group.current = L.layerGroup().addTo(m);
+    const touch = () => (touched.current = Date.now());
+    el.current.addEventListener('pointerdown', touch, { passive: true });
+    el.current.addEventListener('wheel', touch, { passive: true });
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current);
@@ -60,6 +64,14 @@ export function MapView({ layers = [], fit, picking = false, onPick, size = 'med
     if (!g) return;
     g.clearLayers();
     for (const l of layers) {
+      if (l?.type === 'route') {
+        // itinéraire : liseré blanc + trait bleu, sous les marqueurs
+        if (!l.points?.length) continue;
+        const style = l.preview ? { color: '#2563eb', weight: 5, opacity: 0.55, dashArray: '8 8' } : { color: '#2563eb', weight: 6, opacity: 0.9 };
+        L.polyline(l.points, { color: '#fff', weight: style.weight + 4, opacity: 0.9, interactive: false, className: 'route-casing' }).addTo(g);
+        L.polyline(l.points, { ...style, interactive: false, className: 'route-line' }).addTo(g);
+        continue;
+      }
       if (!l || !Number.isFinite(l.lat)) continue;
       const ll = [l.lat, l.lng];
       if (l.type === 'radius') {
@@ -100,6 +112,16 @@ export function MapView({ layers = [], fit, picking = false, onPick, size = 'med
     const key = fit.key;
     fitTimer.current = setTimeout(() => map.current === m && lastFit.current === key && apply(false), 320);
   }, [fit && fit.key, fit && fit.points]);
+
+  // Guidage : la carte suit la voiture quand elle approche du bord
+  // (sauf si l'utilisateur vient de déplacer la carte lui-même)
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !follow || !Number.isFinite(follow.lat) || Date.now() - touched.current < 15000) return;
+    const ll = L.latLng(follow.lat, follow.lng);
+    if (m.getBounds().pad(-0.25).contains(ll)) return;
+    m.panTo(ll, { animate: true });
+  }, [follow && follow.lat, follow && follow.lng]);
 
   useEffect(() => () => clearTimeout(fitTimer.current), []);
 

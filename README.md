@@ -132,6 +132,21 @@ Les messages sont chiffrés pour le téléphone destinataire (Google, Apple ou M
 pouvoir les lire). Celui qui vient d'agir n'est pas notifié tant que son appli est à l'écran. Les adresses
 d'abonnement refusées par le service (téléphone désabonné) sont oubliées automatiquement.
 
+### Guidage GPS jusqu'à la place
+
+Rien à configurer. Dès qu'une place est proposée, l'itinéraire en voiture apparaît sur la carte ;
+pendant la réservation, le conducteur qui arrive est guidé dans l'appli : flèche et prochaine consigne
+en grand (« 120 m — Tournez à droite, rue de Rivoli »), distance et temps restants, **consignes à voix
+haute** (coupables d'un appui), carte qui suit la voiture, **nouvel itinéraire** si l'on s'écarte du trajet,
+et l'écran reste allumé. Boutons **Waze**, **Google Maps** (et **Plans** sur iPhone) pour un guidage avec
+trafic en temps réel. Même guidage pour rejoindre une place signalée (bouton « Y aller »).
+
+Les itinéraires viennent du serveur OSRM public d'OpenStreetMap (FOSSGIS, `routing.openstreetmap.de`),
+gratuit et sans clé, mais à usage raisonnable (pas de garantie de service). Pour un vrai lancement : un
+service dédié (Géoplateforme IGN, GraphHopper, Mapbox… ou votre propre serveur OSRM), réglé dans
+`routing` de `public/config.js` (un autre format de réponse demande une adaptation de
+`public/js/services/routing.js`). Si le service ne répond pas, l'appli le dit et propose Waze / Google Maps.
+
 ### Publicité (Google AdSense)
 
 Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **« Comment ça marche »**,
@@ -213,7 +228,7 @@ confidentialité, aucune publicité pendant la conduite, chiffrement standard un
 | §10–§11 Départ | Maintenant / 5 / 10 / 15 / 20 / 30 min / personnalisé ; rappel d'annonce |
 | §12–§14, §35 Priorités | Taille d'abord (les points ne rendent jamais compatible un véhicule incompatible), puis temps ; **départ différé : priorité aux points** ; **« Maintenant » : le plus rapide d'abord** (les points départagent les temps proches) ; avertissement « pas de points si personne ne récupère la place » |
 | §15–§17 Proposition | Proposition à un seul conducteur à la fois, délai de réponse, puis le suivant ; le donneur voit « Peugeot 208 blanche souhaite récupérer votre place – arrivée estimée : 7 min » (modèle + couleur ; pas encore la plaque) ; une fois la place réservée, chacun voit aussi **la fin de la plaque** de l'autre (« ••-•82-KL », §17 : la plaque complète n'est jamais transmise) |
-| §18–§19 Guidage | Positions partagées **uniquement pendant la réservation** ; « Paul rejoint son véhicule – environ 4 min », « bientôt à son véhicule », « prêt » ; position du donneur **approximative** tant qu'il est loin de sa voiture ; arrêt automatique du partage |
+| §18–§19 Guidage | **Itinéraire GPS jusqu'à la place** (trajet sur la carte, consignes affichées et à voix haute, recalcul en cas d'écart, ou ouverture dans Waze / Google Maps / Plans) ; positions partagées **uniquement pendant la réservation** ; « Paul rejoint son véhicule – environ 4 min », « bientôt à son véhicule », « prêt » ; position du donneur **approximative** tant qu'il est loin de sa voiture ; arrêt automatique du partage |
 | §20–§22 Arrivée | Rappel au donneur 3 min avant ; bouton **JE SUIS DANS MA VOITURE ET PRÊT À PARTIR** ; « ne bloquez pas la rue » ; détection de proximité 50 m (+ précision GPS) |
 | §23–§24 Retard | Tolérance 2 min, avertissement, puis le donneur choisit : attendre +2 / +5 / +10 min / personnalisé, ou **réattribution urgente** (le plus rapide, puis points, puis fiabilité) |
 | §25, §31 Annulations et fiabilité | Annulation rapide sans impact, tôt = faible impact, tard = malus, absence = malus fort ; retards et signalements faux **répétés** pénalisés ; fiabilité distincte des points |
@@ -304,7 +319,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-67 tests (moteur, listes de choix, notifications push chiffrées, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+76 tests (moteur, listes de choix, notifications push chiffrées, guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -316,7 +331,8 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Huit scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
+Neuf scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
+(avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps),
 accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
 comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
@@ -324,7 +340,8 @@ avec un faux Google de test, et la publicité (présente sur l'accueil et les pa
 absente pendant une recherche) avec un faux AdSense, et l'application iPhone simulée (pages embarquées,
 API sur un autre domaine, sans Google web ni AdSense), et les notifications (la proposition arrive chiffrée
 sur le téléphone via un faux service de notification), le rafraîchissement de la page (même écran, même
-formulaire, jamais l'écran d'inscription) et la carte en plein écran. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
+formulaire, jamais l'écran d'inscription), la carte en plein écran, et le guidage vers une place signalée
+(« Y aller », voix coupée, arrêt du guidage). Le calculateur d'itinéraire est remplacé par un faux trajet. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :
 
@@ -343,7 +360,8 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
 - **Comptes** : avec Google, le profil suit la personne. Sans Google, il est lié au téléphone : effacer
   les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail.
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
-  Pendant une réservation, l'écran doit rester allumé. Une application native (ou Capacitor) sera
+  Pendant une réservation, l'appli garde l'écran allumé (si le navigateur le permet). Partir dans Waze
+  ou Google Maps met Parklib en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli. Une application native (ou Capacitor) sera
   nécessaire pour le suivi en arrière-plan.
 - **Notifications push sur iPhone** : seulement si Parklib est ajouté à l'écran d'accueil (Partager ›
   Sur l'écran d'accueil, iOS 16.4 ou plus récent) — règle d'Apple. L'appli l'explique à l'utilisateur.
@@ -353,7 +371,8 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
   téléphone : 120 appels par heure sur l'accueil, 720 pendant une recherche, 1 200 pendant une
   réservation, aucun quand l'appli est en arrière-plan sans rien en cours. Au-delà de l'offre gratuite :
   forfait Netlify payant, ou une base avec mises à jour en temps réel (Supabase Realtime, PostGIS).
-- **Temps de trajet** : estimation à vol d'oiseau ; brancher un calcul d'itinéraire (OSRM, IGN…) plus tard.
+- **Temps de trajet** : le guidage utilise le vrai itinéraire, mais l'heure d'arrivée annoncée au donneur
+  et les priorités restent calculées à vol d'oiseau (même règle pour tous, sans appel extérieur côté serveur).
 - **Base véhicules** : environ 100 modèles courants, dimensions constructeurs **à vérifier** avant
   production. L'identification pourrait être complétée par une IA, toujours sans inventer de dimensions (§4).
 - **Fond de carte** : les tuiles OpenStreetMap ont une politique d'usage limitée ; pour un lancement,

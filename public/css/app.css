@@ -955,6 +955,73 @@ p {
   border-top: 1px dashed var(--line);
 }
 
+/* ---------- guidage jusqu'à la place ---------- */
+.nav-panel {
+  background: #1e3a8a;
+  color: #fff;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin: 8px 0 10px;
+  box-shadow: var(--shadow);
+}
+.nav-panel .muted {
+  color: #c7d2fe;
+}
+.nav-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.nav-arrow {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: #fff;
+  color: #1e3a8a;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.nav-dist {
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.nav-instruction {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.nav-meta {
+  margin-top: 6px;
+}
+.nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.nav-panel .btn-ghost {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.nav-panel p.small {
+  margin: 6px 0 0;
+}
+.nav-panel p.tiny {
+  margin: 2px 0 0;
+}
+.nav-report {
+  margin-bottom: 10px;
+}
+.leaflet-overlay-pane path.route-line {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* ---------- fenêtres ---------- */
 .modal-back {
   position: fixed;
@@ -1397,4 +1464,7 @@ p {
   to {
     transform: rotate(360deg);
   }
+}
+.tiny {
+  font-size: 0.72rem;
 }

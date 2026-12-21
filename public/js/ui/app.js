@@ -17,6 +17,10 @@ import { Profile } from './screens/profile.js';
 import { VehicleWizard } from './screens/vehicle.js';
 import { readSession, writeSession } from './session-state.js';
 import { refreshPush, onPushMessage } from '../services/push.js';
+import { useRoute } from './navigation.js';
+import { remainingLine } from '../core/route.js';
+import { unlockSpeech } from '../services/voice.js';
+import { keepScreenOn } from '../services/wake-lock.js';
 
 const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
 const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
@@ -32,7 +36,24 @@ function pickScreen(view, ui, hasAccount = false) {
   return ui.screen || 'home';
 }
 
-function mapSpec(screen, view, ui, pos) {
+/**
+ * Destination du guidage : la place réservée (ou proposée, en aperçu), ou une place signalée
+ * que l'on a choisi de rejoindre.
+ */
+function navTargetFor(screen, view, ui) {
+  if (screen === 'reservation') {
+    const r = view.reservation;
+    return r.role === 'seeker' && !r.myConfirmed ? { lat: r.spot.lat, lng: r.spot.lng, kind: 'reservation' } : null;
+  }
+  if (screen === 'proposal') return { lat: view.proposal.spot.lat, lng: view.proposal.spot.lng, kind: 'preview' };
+  if (screen === 'searching' && ui.nav) {
+    const rep = (view.reports || []).find((x) => x.id === ui.nav.id);
+    return rep ? { lat: rep.lat, lng: rep.lng, kind: 'report', id: rep.id } : null;
+  }
+  return null;
+}
+
+function mapSpec(screen, view, ui, pos, nav) {
   const L = [];
   const me = pos ? { type: 'me', lat: pos.lat, lng: pos.lng, sim: pos.sim, title: pos.sim ? 'Vous (position simulée)' : 'Vous' } : null;
   const reports = (view?.reports || []).map((r) => ({
@@ -70,9 +91,9 @@ function mapSpec(screen, view, ui, pos) {
       L.push({ type: 'radius', lat: s.dest.lat, lng: s.dest.lng, radiusM: s.extendedLimitM, dashed: true, color: '#64748b' });
       L.push(...reports);
       if (view.proposal) L.push({ type: 'spot', lat: view.proposal.spot.lat, lng: view.proposal.spot.lng, title: 'Place proposée' });
-      fit = view.proposal
-        ? { key: `prop:${view.proposal.offerId}`, points: [s.dest, view.proposal.spot, me] }
-        : { key: `search:${s.id}`, points: [destinationPoint(s.dest, s.extendedLimitM, 0), destinationPoint(s.dest, s.extendedLimitM, 180), me] };
+      if (nav?.kind === 'report') fit = { key: `navrep:${nav.id}:${nav.route ? 1 : 0}`, points: [nav.target, me, ...bbox(nav.route)] };
+      else if (view.proposal) fit = { key: `prop:${view.proposal.offerId}:${nav?.route ? 1 : 0}`, points: [s.dest, view.proposal.spot, me, ...bbox(nav?.route)] };
+      else fit = { key: `search:${s.id}`, points: [destinationPoint(s.dest, s.extendedLimitM, 0), destinationPoint(s.dest, s.extendedLimitM, 180), me] };
       break;
     }
     case 'give-form': {
@@ -99,8 +120,8 @@ function mapSpec(screen, view, ui, pos) {
         else if (o.approx) L.push({ type: 'approx', lat: o.lat, lng: o.lng, radiusM: o.radiusM });
         else L.push({ type: 'walker', lat: o.lat, lng: o.lng, title: r.other.pseudo });
       }
-      // recadrage quand la position de l’autre conducteur apparaît (ou disparaît)
-      fit = { key: `res:${r.id}:${o ? 1 : 0}:${me ? 1 : 0}`, points: [r.spot, o, me] };
+      // recadrage quand la position de l’autre conducteur (ou l'itinéraire) apparaît
+      fit = { key: `res:${r.id}:${o ? 1 : 0}:${me ? 1 : 0}:${nav?.route ? 1 : 0}`, points: [r.spot, o, me, ...bbox(nav?.route)] };
       break;
     }
     case 'report-form': {
@@ -113,6 +134,7 @@ function mapSpec(screen, view, ui, pos) {
     default:
       size = 'hidden';
   }
+  if (nav?.route) L.unshift({ type: 'route', points: remainingLine(nav.route, nav.progress), preview: nav.target.kind === 'preview' });
   if (me) {
     if (pos.acc > 30 && !pos.sim) L.push({ type: 'accuracy', lat: pos.lat, lng: pos.lng, radiusM: pos.acc });
     L.push(me);
@@ -120,6 +142,22 @@ function mapSpec(screen, view, ui, pos) {
   if (ui.pick) size = 'large';
   if (!fit && me) fit = { key: `me:${screen}`, points: [me], zoom: 16 };
   return { layers: L, fit, size };
+}
+
+/** Coins de l'itinéraire, pour que la carte le montre en entier. */
+function bbox(route) {
+  if (!route) return [];
+  let [s, w, n, e] = [90, 180, -90, -180];
+  for (const [la, ln] of route.line) {
+    s = Math.min(s, la);
+    n = Math.max(n, la);
+    w = Math.min(w, ln);
+    e = Math.max(e, ln);
+  }
+  return [
+    { lat: s, lng: w },
+    { lat: n, lng: e },
+  ];
 }
 
 const UI_KEY = 'pe-ui';
@@ -226,17 +264,10 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     position.ensure();
   }, [position]);
 
-  // Pilote automatique de la position simulée
-  useEffect(() => {
-    const r = view?.reservation;
-    if (position.mode !== 'sim' || !r || r.myConfirmed) return position.setTarget(null);
-    if (r.role === 'seeker') position.setTarget({ lat: r.spot.lat, lng: r.spot.lng, mPerMin: DRIVE_M_PER_MIN });
-    else position.setTarget({ lat: r.spot.lat, lng: r.spot.lng, mPerMin: WALK_M_PER_MIN * 1.6 });
-  }, [view?.reservation?.id, view?.reservation?.myConfirmed, posStatus]);
-
   const act = useCallback(
     async (action, payload = {}, { okToast } = {}) => {
       unlockAudio();
+      unlockSpeech();
       setBusy(action);
       try {
         const r = await backend.call(action, payload);
@@ -258,6 +289,29 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
 
   const screen = pickScreen(view, ui, backend.mode === 'online' && !!backend.token);
 
+  // Guidage jusqu'à la place
+  const navTarget = view?.me ? navTargetFor(screen, view, ui) : null;
+  const nav = useRoute(navTarget, pos);
+  useEffect(() => {
+    if (ui.nav && screen !== 'searching') setUi({ nav: null });
+  }, [screen]);
+
+  // Pilote automatique de la position simulée (en voiture : le long de l'itinéraire)
+  const simPath = nav?.target.kind === 'reservation' ? nav.route?.line : null;
+  useEffect(() => {
+    const r = view?.reservation;
+    if (position.mode !== 'sim' || !r || r.myConfirmed) return position.setTarget(null);
+    if (r.role === 'seeker') position.setTarget({ lat: r.spot.lat, lng: r.spot.lng, mPerMin: DRIVE_M_PER_MIN, path: simPath || undefined });
+    else position.setTarget({ lat: r.spot.lat, lng: r.spot.lng, mPerMin: WALK_M_PER_MIN * 1.6 });
+  }, [view?.reservation?.id, view?.reservation?.myConfirmed, posStatus, simPath]);
+
+  // Écran allumé pendant une réservation (GPS envoyé, guidage visible)
+  const resActive = !!view?.reservation && !view.reservation.myConfirmed;
+  useEffect(() => {
+    keepScreenOn(resActive);
+    return () => keepScreenOn(false);
+  }, [resActive]);
+
   // Rafraîchissement de la page : on retrouve le même écran et le formulaire en cours
   useEffect(() => {
     const keep = ['search-form', 'give-form', 'report-form'].includes(ui.screen);
@@ -272,6 +326,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     busy,
     pos,
     posStatus,
+    nav,
     position,
     backend,
     config: CONFIG,
@@ -282,6 +337,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     toast,
     setModal,
     openProfile: () => setUi({ overlay: 'profile' }),
+    panelTop: () => panelRef.current?.scrollTo({ top: 0, behavior: 'smooth' }),
   };
 
   // Revenir à l'accueil quand une activité se termine
@@ -304,7 +360,10 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     if (modal || view?.giving?.request) setMapFull(false);
   }, [modal, view?.giving?.request?.offerId]);
 
-  const spec = useMemo(() => (screen === 'onboarding' || screen === 'loading' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos)), [screen, view, ui, pos]);
+  const spec = useMemo(
+    () => (screen === 'onboarding' || screen === 'loading' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos, nav)),
+    [screen, view, ui, pos, nav?.route, nav?.progress?.alongM, nav?.target?.kind],
+  );
   const full = mapFull && spec.size !== 'hidden';
   // en plein écran, on recadre sur les mêmes éléments (clé différente = nouveau cadrage)
   const fit = spec.fit && full ? { ...spec.fit, key: `${spec.fit.key}:full` } : spec.fit;
@@ -346,6 +405,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
             size=${full ? 'full' : spec.size}
             center=${pos || view?.parking || position.lastKnown() || CONFIG.defaultCenter}
             picking=${!!ui.pick}
+            follow=${nav?.route && nav.target.kind !== 'preview' ? pos : null}
             onPick=${(p) => ui.pick && ui.pick.onPick(p)}
           />
           ${ui.pick

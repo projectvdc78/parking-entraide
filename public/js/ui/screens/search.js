@@ -7,6 +7,7 @@ import { searchAddress } from '../../services/geocode.js';
 import { distanceText, minutesText, clockText, meters, pluralize } from '../../core/format.js';
 import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
+import { NavPanel } from '../navigation.js';
 
 function DestinationPicker({ ctx, draft, setDraft }) {
   const [q, setQ] = useState(draft.dest?.label || '');
@@ -135,6 +136,9 @@ function ReportItem({ ctx, r }) {
     ${r.mine
       ? html`<span class="muted small">Votre signalement</span>`
       : html`<div class="row nowrap">
+          ${ctx.ui.nav?.id === r.id
+            ? html`<span class="muted small">Guidage en cours</span>`
+            : html`<button class="btn btn-primary btn-sm" onClick=${() => (ctx.setUi({ nav: { id: r.id } }), ctx.panelTop?.())}>Y aller</button>`}
           <button class="btn btn-ghost btn-sm" disabled=${r.thanked} onClick=${() => ctx.act('thankReport', { spotId: r.id })}>${r.thanked ? 'Merci ✓' : '👍 Merci'}</button>
           <button class="btn btn-ghost btn-sm" disabled=${r.flagged} onClick=${() => ctx.act('flagReport', { spotId: r.id, kind: 'gone' }, { okToast: 'Merci, signalement mis à jour.' })}>Déjà prise</button>
           <button class="btn btn-ghost btn-sm" disabled=${r.flagged} onClick=${() => ctx.act('flagReport', { spotId: r.id, kind: 'fake' }, { okToast: 'Merci, signalement contesté.' })}>Introuvable</button>
@@ -146,7 +150,15 @@ export function Searching({ ctx }) {
   const { view } = ctx;
   const s = view.search;
   const waited = Math.max(0, Math.round((ctx.now() - s.createdAt) / 60000));
+  const guiding = ctx.nav?.target.kind === 'report';
   return html`<div class="searching">
+    ${guiding
+      ? html`<div class="nav-report">
+          <div class="report-tag">PLACE SIGNALÉE – DISPONIBILITÉ NON GARANTIE</div>
+          <${NavPanel} nav=${ctx.nav} onStop=${() => ctx.setUi({ nav: null })} />
+          <p class="muted small">Votre recherche continue : si une place réservée se libère, elle s'affichera aussitôt.</p>
+        </div>`
+      : null}
     <div class="status-line">
       <span class="pulse" aria-hidden="true"></span>
       <div>
@@ -194,6 +206,7 @@ export function Proposal({ ctx }) {
       <div class="proposal-big">À ${distanceText(p.distDestM)} de votre destination</div>
       <div class="proposal-big">Vous pouvez y arriver dans environ ${minutesText(p.etaMin)}</div>
       <div class="muted">${delayText}</div>
+      ${ctx.nav?.route ? html`<div class="muted small">Itinéraire sur la carte : ${distanceText(ctx.nav.route.distanceM)} par la route</div>` : null}
       ${p.outOfRadius
         ? html`<${Banner} tone="info" icon="↔">Vous aviez demandé ${distanceText(p.maxDistM)}. Voulez-vous quand même la voir ?</${Banner}>`
         : null}

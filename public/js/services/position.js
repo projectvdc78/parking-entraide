@@ -3,7 +3,7 @@
 // En simulation, un « pilote automatique » peut déplacer la position vers une cible
 // (la place réservée en voiture, ou sa propre voiture à pied), à vitesse réglable.
 
-import { moveTowards } from '../core/geo.js';
+import { moveTowards, distanceM } from '../core/geo.js';
 
 const SIM_KEY = 'pe-sim-pos';
 const LAST_KEY = 'pe-last-pos'; // dernière position GPS connue (centrage de la carte au démarrage)
@@ -152,10 +152,34 @@ export class PositionService {
     this.emit();
   }
 
-  /** Cible du pilote automatique : { lat, lng, mPerMin } ou null. */
+  /** Cible du pilote automatique : { lat, lng, mPerMin, path? } ou null (path : itinéraire [[lat, lng]…] à suivre). */
   setTarget(t) {
-    const same = t && this.target && t.lat === this.target.lat && t.lng === this.target.lng && t.mPerMin === this.target.mPerMin;
-    if (!same) this.target = t;
+    const same = t && this.target && t.lat === this.target.lat && t.lng === this.target.lng && t.mPerMin === this.target.mPerMin && t.path === this.target.path;
+    if (same) return;
+    this.target = t;
+    this.pathIdx = 0;
+  }
+
+  /** Prochain point à rejoindre : le long de l'itinéraire s'il y en a un, sinon tout droit. */
+  waypoint() {
+    const path = this.target.path;
+    if (!path?.length) return this.target;
+    if (this.pathIdx === 0) {
+      // départ : le point de l'itinéraire le plus proche
+      let best = 0;
+      let bestD = Infinity;
+      path.forEach(([lat, lng], i) => {
+        const d = (lat - this.simPos.lat) ** 2 + (lng - this.simPos.lng) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      this.pathIdx = best + 1;
+    }
+    if (this.pathIdx >= path.length) return this.target;
+    const [lat, lng] = path[this.pathIdx];
+    return { lat, lng };
   }
 
   autopilot() {
@@ -163,8 +187,17 @@ export class PositionService {
     const dt = Math.min(now - this.lastStep, 5000);
     this.lastStep = now;
     if (this.mode !== 'sim' || !this.target || !this.speed) return;
-    const meters = (this.target.mPerMin * this.speed * this.timeScale() * dt) / 60000;
-    const next = moveTowards(this.simPos, this.target, meters);
+    let meters = (this.target.mPerMin * this.speed * this.timeScale() * dt) / 60000;
+    let next = this.simPos;
+    for (let guard = 0; guard < 50 && meters > 0.01; guard++) {
+      const w = this.waypoint();
+      const d = distanceM(next, w);
+      next = moveTowards(next, w, meters);
+      meters -= Math.min(meters, d);
+      if (d > 0.5 && meters <= 0) break;
+      if (w === this.target) break;
+      this.pathIdx++;
+    }
     if (next.lat === this.simPos.lat && next.lng === this.simPos.lng) return;
     this.simPos = next;
     localStorage.setItem(SIM_KEY, JSON.stringify(this.simPos));
