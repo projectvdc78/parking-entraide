@@ -10,7 +10,7 @@
 // Règle d'or : une action vérifie tout AVANT de modifier l'état (elle lève une
 // EngineError sinon), pour ne jamais laisser l'état à moitié modifié.
 
-import { RULES } from './rules.js';
+import { RULES, FLAG_REASONS } from './rules.js';
 import { distanceM, driveEtaMin, walkMin, approximate, isValidPoint } from './geo.js';
 import { vehicleLabel, reliabilityLabel, clockText, distanceText, minutesText, COLORS } from './format.js';
 import { normalizePlate, maskPlate } from './plate.js';
@@ -18,6 +18,9 @@ import { normalizePlate, maskPlate } from './plate.js';
 const MIN = 60000;
 const DAY = 24 * 60 * MIN;
 const QUALITIES = ['serre', 'normal', 'aise', 'perso'];
+/** Préférences proposées pour un véhicule ; « serré » (retiré) et « personnalisé » deviennent « normal ». */
+const VEHICLE_COMFORTS = ['normal', 'aise'];
+const vehicleComfort = (c) => (VEHICLE_COMFORTS.includes(c) ? c : 'normal');
 
 export class EngineError extends Error {
   constructor(code, message) {
@@ -359,7 +362,7 @@ function sanitizeVehicle(input, partial = false) {
   if (!partial || input.comfort !== undefined) {
     const c = input.comfort || 'normal';
     if (!QUALITIES.includes(c)) fail('vehicle_invalid', 'Préférence de stationnement inconnue.');
-    out.comfort = c;
+    out.comfort = vehicleComfort(c);
   }
   if (!partial || input.comfortCustomCm !== undefined) {
     out.comfortCustomCm = input.comfortCustomCm == null ? null : comfortMarginCm('perso', input.comfortCustomCm);
@@ -476,7 +479,7 @@ function clearParking(state, userId) {
 // ---------------------------------------------------------------------------
 
 function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfortCustomCm, pos } = {}, now) {
-  getUser(state, userId);
+  assertNotSuspended(getUser(state, userId), now);
   assertFree(state, userId);
   const v = ownVehicle(state, userId, vehicleId);
   const d = dest && { lat: Number(dest.lat), lng: Number(dest.lng) };
@@ -485,9 +488,10 @@ function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfor
   if (!isValidPoint(p)) {
     fail('position_required', 'Activez la localisation (ou la position simulée) pour lancer la recherche.');
   }
-  const c = comfort || v.comfort || 'normal';
-  if (!QUALITIES.includes(c)) fail('comfort_invalid', 'Préférence de stationnement inconnue.');
-  const custom = c === 'perso' ? comfortMarginCm('perso', comfortCustomCm ?? v.comfortCustomCm) : null;
+  const asked = comfort || v.comfort || 'normal';
+  if (!QUALITIES.includes(asked)) fail('comfort_invalid', 'Préférence de stationnement inconnue.');
+  const c = vehicleComfort(asked);
+  const custom = null;
   const id = newId(state, 's');
   state.searches[id] = {
     id,
@@ -559,6 +563,7 @@ export function evaluateCandidate(state, spot, search, now) {
   if (spot.triedSearches.includes(search.id) || search.declinedSpots.includes(spot.id)) return null;
   const user = state.users[search.userId];
   if (!user) return null;
+  if (isSuspended(user, now) || isBlocked(state, spot.userId, search.userId)) return null; // signalements, blocages
   if (activeReservationOf(state, search.userId)) return null;
   if (!sizeCompatible(spot, search.needCm, search.widthCm)) return null; // taille
   const distDestM = distanceM(spot, search.dest); // destination
@@ -813,6 +818,7 @@ function createReservation(state, offer, now, auto) {
 function endReservation(state, r, status, now) {
   r.status = status;
   r.endedAt = now;
+  addPartners(state, r, now);
   if (state.sharing[r.giverId] === r.id) delete state.sharing[r.giverId];
   if (state.sharing[r.seekerId] === r.id) delete state.sharing[r.seekerId];
 }
@@ -1117,6 +1123,7 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
   }
   r.pointsAwarded = points;
   r.noPointsReason = reason;
+  counters(state).transmissions++;
   const bonus = RULES.reliability.successBonus;
   const gBefore = giver.reliability;
   giver.reliability = clamp(gBefore + bonus, 0, 100);
@@ -1145,9 +1152,9 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
       ? `Place transmise ! +${points} points. Merci pour votre aide.`
       : `Place transmise ! Pas de points cette fois : ${reason}. Merci quand même !`,
     'success',
-    { role: 'giver', points, reason },
+    { role: 'giver', points, reason, resId: r.id, pseudo: seeker.pseudo },
   );
-  notify(state, now, seeker.id, 'transmitted', 'Vous êtes garé, bonne journée ! Le suivi de position est arrêté.', 'success', { role: 'seeker' });
+  notify(state, now, seeker.id, 'transmitted', 'Vous êtes garé, bonne journée ! Le suivi de position est arrêté.', 'success', { role: 'seeker', resId: r.id, pseudo: giver.pseudo });
   referralOnExchange(state, giver, seeker.id, now);
   referralOnExchange(state, seeker, giver.id, now);
 }
@@ -1157,7 +1164,7 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
 // ---------------------------------------------------------------------------
 
 function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, quality, customCm, vehicleId } = {}, now) {
-  getUser(state, userId);
+  assertNotSuspended(getUser(state, userId), now);
   assertFree(state, userId);
   let parking = state.parkings[userId];
   if (!parking) {
@@ -1223,6 +1230,7 @@ function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, qua
 
 function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicleId } = {}, now) {
   const u = getUser(state, userId);
+  assertNotSuspended(u, now);
   const p = { lat: Number(lat), lng: Number(lng) };
   if (!isValidPoint(p)) fail('position_required', 'Indiquez où se trouve la place.');
   if (!QUALITIES.includes(quality)) fail('quality_required', 'Comment est la place ?');
@@ -1465,6 +1473,18 @@ function removeUserData(state, userId) {
   if (state.rewards.some((x) => x.giverId === userId || x.seekerId === userId)) {
     state.rewards = state.rewards.filter((x) => x.giverId !== userId && x.seekerId !== userId);
   }
+  // chez les autres : plus d'échange ni de blocage à son nom ; ses signalements restent, anonymes
+  for (const o of Object.values(state.users)) {
+    if (o.id === userId) continue;
+    if (o.partners?.some((p) => p.id === userId)) o.partners = o.partners.filter((p) => p.id !== userId);
+    if (o.blocked?.some((x) => x.id === userId)) o.blocked = o.blocked.filter((x) => x.id !== userId);
+    for (const f of o.flags || []) {
+      if (f.by === userId) {
+        f.by = `supprime-${f.resId}`;
+        f.byPseudo = 'compte supprimé';
+      }
+    }
+  }
   delete state.parkings[userId];
   delete state.inbox[userId];
   delete state.sharing[userId];
@@ -1524,6 +1544,257 @@ export function dropPushEndpoints(state, gone) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Confiance entre conducteurs : notes en étoiles, signalements, blocages
+// (ajoutés à la demande de l'équipe, hors cahier des charges)
+// ---------------------------------------------------------------------------
+
+/** À la fin d'une réservation (réussie ou non), chacun garde l'autre dans ses « derniers échanges ». */
+function addPartners(state, r, now) {
+  const pairs = [
+    [r.giverId, r.seekerId, 'giver'],
+    [r.seekerId, r.giverId, 'seeker'],
+  ];
+  for (const [a, b, role] of pairs) {
+    const u = state.users[a];
+    const o = state.users[b];
+    if (!u || !o) continue;
+    const list = (u.partners || []).filter((p) => p.resId !== r.id);
+    list.push({ resId: r.id, id: b, pseudo: o.pseudo, role, at: now, outcome: r.status, rate: r.status === 'transmitted' ? 'pending' : null });
+    u.partners = list.slice(-RULES.partners.max);
+  }
+}
+
+/** La personne de l'échange `resId` : réservation en cours, ou l'un des derniers échanges. */
+function partnerOf(state, u, resId) {
+  const r = typeof resId === 'string' ? state.reservations[resId] : null;
+  if (r && r.status === 'active' && (r.giverId === u.id || r.seekerId === u.id)) {
+    const id = r.giverId === u.id ? r.seekerId : r.giverId;
+    return { resId, id, pseudo: state.users[id]?.pseudo || 'un ancien membre', entry: null };
+  }
+  const p = (u.partners || []).find((x) => x.resId === resId);
+  if (!p) fail('partner_unknown', 'Échange introuvable : seuls les échanges des 30 derniers jours peuvent être notés ou signalés.');
+  return { resId, id: p.id, pseudo: p.pseudo, entry: p };
+}
+
+export function isBlocked(state, a, b) {
+  return !!(state.users[a]?.blocked?.some((x) => x.id === b) || state.users[b]?.blocked?.some((x) => x.id === a));
+}
+
+export const isSuspended = (u, now) => !!(u && u.suspendedUntil && u.suspendedUntil > now);
+
+function assertNotSuspended(u, now) {
+  if (isSuspended(u, now)) {
+    fail('suspended', "Votre compte est suspendu pour le moment, après plusieurs signalements d'autres conducteurs. Détails dans « Mon profil ».");
+  }
+}
+
+/** Moyenne affichée aux autres : seulement à partir de quelques avis. */
+function publicRating(u) {
+  const count = u?.ratingCount || 0;
+  if (count < RULES.rating.minToShow) return { avg: null, count };
+  return { avg: Math.round((u.ratingSum / count) * 10) / 10, count };
+}
+
+function rateExchange(state, userId, { resId, stars } = {}, now) {
+  const u = getUser(state, userId);
+  const p = (u.partners || []).find((x) => x.resId === resId);
+  if (!p || p.rate == null) fail('rating_unknown', 'Seuls les échanges réussis peuvent être notés.');
+  if (p.rate === 'done') fail('rating_done', 'Vous avez déjà noté cet échange.');
+  if (now - p.at > RULES.rating.windowDays * DAY) fail('rating_expired', 'Il est trop tard pour noter cet échange.');
+  const n = Number(stars);
+  if (!Number.isInteger(n) || n < 1 || n > 5) fail('rating_invalid', 'Choisissez de 1 à 5 étoiles.');
+  p.rate = 'done';
+  p.stars = n;
+  const t = state.users[p.id];
+  if (t) {
+    t.ratingSum = (t.ratingSum || 0) + n;
+    t.ratingCount = (t.ratingCount || 0) + 1;
+  }
+  return { stars: n };
+}
+
+function skipRating(state, userId, { resId } = {}) {
+  const u = getUser(state, userId);
+  const p = (u.partners || []).find((x) => x.resId === resId);
+  if (p && p.rate === 'pending') p.rate = 'skipped';
+}
+
+function blockEntry(u, target) {
+  const list = (u.blocked || []).filter((x) => x.id !== target.id);
+  list.push(target);
+  u.blocked = list.slice(-RULES.moderation.maxBlocked);
+}
+
+function flagUser(state, userId, { resId, reason, details, block = true } = {}, now) {
+  const u = getUser(state, userId);
+  if (!Object.prototype.hasOwnProperty.call(FLAG_REASONS, reason)) fail('flag_reason', 'Choisissez un motif.');
+  const p = partnerOf(state, u, resId);
+  const text = String(details ?? '').replace(/[<>]/g, '').trim().slice(0, 300);
+  if (reason === 'other' && text.length < 5) fail('flag_details', 'Décrivez le problème en quelques mots.');
+  const t = state.users[p.id];
+  if (t) {
+    const flags = (t.flags || []).filter((f) => f.by !== userId);
+    flags.push({ by: userId, byPseudo: u.pseudo, reason, details: text, at: now, resId: p.resId });
+    t.flags = flags.slice(-50);
+    checkSuspension(state, t, now);
+  }
+  if (block) blockEntry(u, { id: p.id, pseudo: p.pseudo, at: now, key: p.resId });
+  return { flagged: true, blocked: !!block, pseudo: p.pseudo };
+}
+
+/** Plusieurs conducteurs différents signalent le même compte : suspension automatique. */
+function checkSuspension(state, t, now) {
+  const M = RULES.moderation;
+  if (t.bot || isSuspended(t, now)) return;
+  const since = Math.max(now - M.windowDays * DAY, t.suspendedAt || 0);
+  const by = new Set((t.flags || []).filter((f) => f.at > since).map((f) => f.by));
+  if (by.size < M.suspendAfter) return;
+  t.suspendedAt = now;
+  t.suspendedUntil = now + M.suspendDays * DAY;
+  t.suspensions = (t.suspensions || 0) + 1;
+  notify(
+    state,
+    now,
+    t.id,
+    'suspended',
+    `Votre compte est suspendu pour ${M.suspendDays} jours : plusieurs conducteurs ont signalé un problème. Détails dans « Mon profil ».`,
+    'alert',
+  );
+}
+
+function blockUser(state, userId, { resId } = {}, now) {
+  const u = getUser(state, userId);
+  const p = partnerOf(state, u, resId);
+  blockEntry(u, { id: p.id, pseudo: p.pseudo, at: now, key: p.resId });
+  return { pseudo: p.pseudo };
+}
+
+function unblockUser(state, userId, { key } = {}) {
+  const u = getUser(state, userId);
+  u.blocked = (u.blocked || []).filter((x) => x.key !== key);
+}
+
+/** « Vous aimez Parklib ? » : oui, non, ou rien (null). */
+function setAppLike(state, userId, { like } = {}, now) {
+  const u = getUser(state, userId);
+  u.appLike = like === true ? true : like === false ? false : null;
+  u.appLikeAt = now;
+}
+
+/** L'appli a été installée sur l'écran d'accueil d'un téléphone de ce membre. */
+function markInstalled(state, userId, _p, now) {
+  const u = getUser(state, userId);
+  if (!u.installedAt) u.installedAt = now;
+}
+
+function trustView(state, u, now) {
+  const win = RULES.rating.windowDays * DAY;
+  const partners = (u.partners || []).filter((p) => now - p.at <= RULES.partners.keepDays * DAY);
+  const blockedIds = new Set((u.blocked || []).map((x) => x.id));
+  return {
+    toRate: partners
+      .filter((p) => p.rate === 'pending' && now - p.at <= win)
+      .reverse()
+      .map((p) => ({ resId: p.resId, pseudo: p.pseudo, role: p.role, at: p.at })),
+    exchanges: partners
+      .slice()
+      .reverse()
+      .slice(0, 10)
+      .map((p) => ({
+        resId: p.resId,
+        pseudo: p.pseudo,
+        role: p.role,
+        at: p.at,
+        done: p.outcome === 'transmitted',
+        canRate: p.rate === 'pending' && now - p.at <= win,
+        stars: p.stars || null,
+        flagged: !!state.users[p.id]?.flags?.some((f) => f.by === u.id),
+        blocked: blockedIds.has(p.id),
+      })),
+  };
+}
+
+/**
+ * Modération par l'éditeur (page admin.html, protégée par le code ADMIN_CODE du serveur).
+ *   list      -> comptes signalés ou suspendus, avec les signalements
+ *   suspend   { userId, days } ; unsuspend { userId } ; clearFlags { userId }
+ */
+export function moderate(state, op, { userId, days } = {}, now) {
+  if (op === 'list') {
+    const users = Object.values(state.users)
+      .filter((u) => !u.bot && (u.flags?.length || u.suspendedUntil))
+      .map((u) => ({
+        id: u.id,
+        pseudo: u.pseudo,
+        createdAt: u.createdAt,
+        lastSeenAt: u.lastSeenAt || null,
+        points: u.points,
+        reliability: u.reliability,
+        rating: publicRating(u),
+        suspendedUntil: isSuspended(u, now) ? u.suspendedUntil : null,
+        suspensions: u.suspensions || 0,
+        flags: (u.flags || [])
+          .slice()
+          .reverse()
+          .map((f) => ({ reason: FLAG_REASONS[f.reason] || f.reason, details: f.details, at: f.at, by: f.byPseudo })),
+      }))
+      .sort((a, b) => (b.flags[0]?.at || 0) - (a.flags[0]?.at || 0));
+    return { users, stats: publicStats(state, now) };
+  }
+  const u = state.users[userId];
+  if (!u || u.bot) fail('user_unknown', 'Compte introuvable.');
+  if (op === 'suspend') {
+    const d = Math.round(Number(days));
+    if (!(d >= 1 && d <= 3650)) fail('days_invalid', 'Durée de 1 à 3650 jours.');
+    u.suspendedAt = now;
+    u.suspendedUntil = now + d * DAY;
+    u.suspensions = (u.suspensions || 0) + 1;
+    notify(state, now, u.id, 'suspended', `Votre compte est suspendu pour ${d} jours après des signalements d'autres conducteurs. Détails dans « Mon profil ».`, 'alert');
+  } else if (op === 'unsuspend') {
+    u.suspendedUntil = null;
+    u.suspendedAt = now; // les signalements d'avant ne la relancent pas
+  } else if (op === 'clearFlags') {
+    u.flags = [];
+  } else fail('op_unknown', 'Opération inconnue.');
+  return { ok: true };
+}
+
+/** Échanges réussis avant la création du compteur : estimés d'après les historiques. */
+function estimateTransmissions(state) {
+  let n = 0;
+  for (const u of Object.values(state.users)) n += (u.history || []).filter((h) => /^Place transmise/.test(h.label)).length;
+  return n;
+}
+
+/** Nombre d'échanges réussis depuis le début (compteur créé au premier besoin). */
+function counters(state) {
+  return (state.counters ||= { transmissions: estimateTransmissions(state) });
+}
+
+/** Chiffres publics du site de présentation : uniquement des totaux, jamais de donnée personnelle. */
+export function publicStats(state, now) {
+  let members = 0;
+  let installs = 0;
+  let sum = 0;
+  let ratings = 0;
+  let likes = 0;
+  let votes = 0;
+  for (const u of Object.values(state.users)) {
+    if (u.bot) continue;
+    members++;
+    if (u.installedAt) installs++;
+    sum += u.ratingSum || 0;
+    ratings += u.ratingCount || 0;
+    if (u.appLike === true || u.appLike === false) {
+      votes++;
+      if (u.appLike) likes++;
+    }
+  }
+  const exchanges = state.counters ? state.counters.transmissions : estimateTransmissions(state);
+  return { members, installs, exchanges, rating: ratings ? Math.round((sum / ratings) * 10) / 10 : null, ratings, likes, votes, at: now };
+}
+
 function deleteAccount(state, userId, { confirm } = {}) {
   if (confirm !== 'SUPPRIMER') fail('confirm_required', 'Confirmation manquante.');
   if (accountBusy(state, userId)) {
@@ -1558,6 +1829,10 @@ function prune(state, now) {
   const idle = RULES.inactiveAccountDays * DAY;
   for (const u of Object.values(state.users)) {
     if (!u.bot && now - (u.lastSeenAt || u.createdAt) > idle && !accountBusy(state, u.id)) removeUserData(state, u.id);
+  }
+  const keep = RULES.partners.keepDays * DAY;
+  for (const u of Object.values(state.users)) {
+    if (u.partners?.some((p) => now - p.at > keep)) u.partners = u.partners.filter((p) => now - p.at <= keep);
   }
   const win = RULES.reliability.windowDays * DAY;
   for (const u of Object.values(state.users)) {
@@ -1716,6 +1991,7 @@ function reservationView(state, r, userId, now) {
       pseudo: other.pseudo,
       vehicle: vehicleView(role === 'giver' ? sv : gv, { own: false, withPlate: true }),
       reliabilityLabel: reliabilityLabel(other.reliability),
+      rating: publicRating(other),
       position: otherPosition,
     },
     giverStatus: giverStatusView(state, r, spot, now),
@@ -1759,6 +2035,11 @@ export function buildView(state, userId, now) {
       account: u.googleSub ? 'google' : 'device', // compte Google, ou lié à ce téléphone seulement
       pushDevices: u.pushSubs?.length || 0, // téléphones qui reçoivent les notifications
       referral: referralView(state, u, now),
+      rating: { ...publicRating(u), minToShow: RULES.rating.minToShow },
+      suspendedUntil: isSuspended(u, now) ? u.suspendedUntil : null,
+      appLike: u.appLike ?? null,
+      installed: !!u.installedAt,
+      blocked: (u.blocked || []).map((x) => ({ key: x.key, pseudo: x.pseudo, at: x.at })),
       defaultVehicleId: u.defaultVehicleId,
       rewardCooldownUntil:
         u.lastRewardAt && now - u.lastRewardAt < RULES.giverRewardCooldownMin * MIN ? u.lastRewardAt + RULES.giverRewardCooldownMin * MIN : null,
@@ -1783,6 +2064,7 @@ export function buildView(state, userId, now) {
     nearby: null,
     inbox: (state.inbox[userId] || []).slice(-15),
     history: u.history.slice(-25).reverse(),
+    ...trustView(state, u, now),
   };
 
   const r = activeReservationOf(state, userId);
@@ -1829,6 +2111,7 @@ export function buildView(state, userId, now) {
           mode: sp.mode,
           urgent: sp.urgent,
           spot: { lat: sp.lat, lng: sp.lng },
+          giverRating: publicRating(state.users[sp.userId]),
         };
       }
     }
@@ -1844,6 +2127,7 @@ export function buildView(state, userId, now) {
       request = {
         offerId: o.id,
         vehicle: vehicleView(state.vehicles[s.vehicleId], { own: false }),
+        rating: publicRating(state.users[s.userId]),
         etaMin: driveEtaMin(searchPos(state, s, now), spot),
         expiresAt: o.giverExpiresAt,
       };
@@ -1922,6 +2206,13 @@ export const ACTIONS = {
   pushSubscribe,
   pushUnsubscribe,
   useReferral,
+  rateExchange,
+  skipRating,
+  flagUser,
+  blockUser,
+  unblockUser,
+  setAppLike,
+  markInstalled,
 };
 
 export function dispatch(state, userId, action, payload, now) {

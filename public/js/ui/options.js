@@ -5,14 +5,14 @@ import { meters } from '../core/format.js';
 export const DRIVE_M_PER_MIN = (RULES.citySpeedKmh * 1000) / 60 / RULES.detourFactor;
 export const WALK_M_PER_MIN = RULES.walkMPerMin / 1.2;
 
-/** §5 — marge de celui qui cherche (trois choix simples, pas de valeur personnalisée) */
-export const COMFORT_OPTIONS = ['serre', 'normal', 'aise'].map((v) => ({
+/** §5 — marge de celui qui cherche (deux choix simples : ni « Serré » ni valeur personnalisée) */
+export const COMFORT_OPTIONS = ['normal', 'aise'].map((v) => ({
   value: v,
   label: COMFORT_LABELS[v],
   hint: `${COMFORT_HINTS[v]} (+${RULES.comfortMarginCm[v]} cm)`,
 }));
 
-/** Préférence d'un véhicule ramenée à l'un des trois choix (anciens véhicules « personnalisé » → normal). */
+/** Préférence d'un véhicule ramenée à l'un des choix (anciens véhicules « serré » ou « personnalisé » → normal). */
 export function comfortChoice(c) {
   return COMFORT_OPTIONS.some((o) => o.value === c) ? c : 'normal';
 }

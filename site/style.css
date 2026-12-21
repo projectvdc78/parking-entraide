@@ -520,3 +520,54 @@ details p {
     text-align: center;
   }
 }
+
+/* Chiffres réels de l'application */
+.hero-proof {
+  margin-top: 14px;
+  font-weight: 700;
+  color: #fde68a;
+}
+.stats-band {
+  background: #fffbeb;
+  padding: 44px 0;
+  text-align: center;
+}
+.stats-band h2 {
+  margin-top: 0;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 14px;
+  margin: 20px 0 10px;
+}
+.stat {
+  align-content: start;
+  background: #fff;
+  border-radius: 18px;
+  padding: 18px 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  display: grid;
+  gap: 4px;
+}
+.stat[hidden] {
+  display: none;
+}
+.stat b {
+  font-size: 2rem;
+  color: var(--blue-d);
+}
+.stat span {
+  color: #475569;
+}
+.stats-note {
+  color: #64748b;
+}
+.stat-inline {
+  font-weight: 700;
+  margin: 8px 0 14px;
+}
+.final .stat-inline {
+  margin: 0 0 18px;
+}
+

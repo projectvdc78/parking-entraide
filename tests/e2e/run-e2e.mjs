@@ -361,6 +361,52 @@ async function scenarioOnline(browser) {
   await until(lea, 'Léa garée', async () => /Vous êtes garé/.test(await text(lea)), 20);
   await shot(paul, 'fin');
   await shot(lea, 'fin');
+
+  // Notes en étoiles : chacun note l'autre dans la fenêtre de fin d'échange
+  await until(paul, 'Paul peut noter Léa', async () => /Comment s'est passé l'échange avec Léa/.test(await text(paul)), 10);
+  assert.equal(await button(paul, 'Envoyer ma note').isEnabled(), false, 'il faut choisir des étoiles');
+  await paul.locator('.modal button.star').nth(4).click();
+  await click(paul, 'Envoyer ma note', 600);
+  assert.match(await text(paul), /Votre note reste anonyme/);
+  assert.doesNotMatch(await text(paul), /Un problème avec Léa/, 'pas de proposition de signalement pour 5 étoiles');
+  await shot(paul, 'noter');
+  await click(paul, '👍 Oui', 500);
+  assert.match(await text(paul), /Parlez-en autour de vous/);
+  await click(paul, /^OK$/, 300);
+  assert.doesNotMatch(await text(paul), /Comment s'est passé l'échange/, 'déjà noté : pas de rappel sur l’accueil');
+
+  // Léa met 2 étoiles et signale Paul (véhicule différent), ce qui le bloque pour elle
+  await until(lea, 'Léa peut noter Paul', async () => /Comment s'est passé l'échange avec Paul/.test(await text(lea)), 10);
+  await lea.locator('.modal button.star').nth(1).click();
+  await click(lea, 'Envoyer ma note', 600);
+  await click(lea, 'Signaler Paul', 400);
+  await shot(lea, 'signaler');
+  assert.match(await text(lea), /Votre signalement est anonyme/);
+  assert.equal(await button(lea, 'Envoyer le signalement').isEnabled(), false, 'motif obligatoire');
+  await radio(lea, 'Autre problème');
+  assert.equal(await button(lea, 'Envoyer le signalement').isEnabled(), false, '« Autre » : précisions obligatoires');
+  await radio(lea, 'Véhicule différent de celui annoncé');
+  await lea.locator('.modal textarea').fill('Une Clio grise, pas un Captur');
+  await click(lea, 'Envoyer le signalement', 800);
+  await until(lea, 'signalement envoyé', async () => /Signalement envoyé\. Vous ne serez plus mis en relation avec Paul/.test(await text(lea)), 10);
+  await lea.locator('button.me').click();
+  await lea.waitForTimeout(300);
+  const leaProfile = await text(lea);
+  assert.match(leaProfile, /Notes et signalements/);
+  assert.match(leaProfile, /Votre note s'affichera à partir de 3 avis \(1 avis reçu\)/);
+  assert.match(leaProfile, /Paul · .* · vous avez récupéré sa place/);
+  assert.match(leaProfile, /Votre note : ★★/);
+  assert.match(leaProfile, /Signalé/);
+  assert.match(leaProfile, /Personnes bloquées/);
+  await shot(lea, 'notes-signalements');
+  await click(lea, 'Débloquer', 600);
+  assert.doesNotMatch(await text(lea), /Personnes bloquées/);
+  await click(lea, /^Fermer$/);
+
+  // Chiffres publics du site de présentation (totaux seulement)
+  const stats = await (await fetch(`${base}api/stats`)).json();
+  assert.ok(stats.members >= 2 && stats.exchanges >= 1 && stats.ratings >= 2 && stats.likes >= 1, JSON.stringify(stats));
+  assert.doesNotMatch(JSON.stringify(stats), /Paul|Léa/);
   return [paul, lea];
 }
 
@@ -613,11 +659,13 @@ async function scenarioReferralInstall(browser) {
   const code = (await paul.locator('[data-ref-code]').innerText()).trim();
   assert.match(code, /^[A-Z2-9]{6}$/);
   assert.match(await text(paul), /Aucun ami inscrit avec votre code/);
+  assert.match(await text(paul), /vous gagnez \+10 points et lui \+5\./);
   // partage : le lien contient le code
   await paul.evaluate(() => (navigator.share = async (d) => (window.__shared = d)));
   await click(paul, "Partager mon lien d'invitation", 300);
   const shared = await paul.evaluate(() => window.__shared);
-  assert.equal(shared.url, `${base}?parrain=${code}`);
+  // le lien mène au site de présentation, qui transmet le code à l'application
+  assert.equal(shared.url, `https://parklib-app.netlify.app/?parrain=${code}`);
   assert.match(shared.text, new RegExp(`Mon code de parrainage : ${code}`));
 
   // Nina ouvre le lien sur son iPhone, depuis le bouton « Installer » du site de présentation

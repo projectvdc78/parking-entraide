@@ -18,6 +18,8 @@ export default async (request, context) => {
       // Code d'accès au mode démo (Site configuration > Environment variables > DEMO_CODE).
       // Sans cette variable, le mode démo n'est proposé à personne.
       demoCode: process.env.DEMO_CODE || '',
+      // Page de modération /admin.html (signalements) : variable ADMIN_CODE, 12 caractères au moins.
+      adminCode: process.env.ADMIN_CODE || '',
       // Connexion Google : ID client de public/config.js (ou variable GOOGLE_CLIENT_ID)
       google: { clientId: process.env.GOOGLE_CLIENT_ID || CONFIG.googleClientId || '' },
       // Publicité : /ads.txt est produit à partir de public/config.js (adsense.client)

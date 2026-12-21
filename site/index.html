@@ -15,7 +15,9 @@
     <meta property="og:locale" content="fr_FR" />
     <meta property="og:title" content="Parklib — votre place, à un conducteur qui en cherche une" />
     <meta property="og:description" content="L'appli d'entraide pour se passer les places de stationnement. Gratuite, sans App Store." />
-    <meta property="og:image" content="img/partage.jpg" />
+    <meta property="og:url" content="https://parklib-app.netlify.app/" />
+    <meta property="og:image" content="https://parklib-app.netlify.app/img/partage.jpg" />
+    <link rel="canonical" href="https://parklib-app.netlify.app/" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -53,6 +55,7 @@
               <a class="btn btn-ghost" data-app="open" href="https://parklib.netlify.app/">L'essayer dans le navigateur</a>
             </div>
             <p class="small muted-light">iPhone et Android · sans App Store ni Play Store · aucune donnée bancaire</p>
+            <p class="hero-proof" data-stats-line hidden></p>
           </div>
           <div class="hero-phone">
             <figure class="phone"><img src="img/guidage.webp" width="390" height="844" alt="Guidage jusqu'à la place dans Parklib : « Serrez à gauche, Place de la Bastille »" /></figure>
@@ -63,6 +66,20 @@
       <section class="principle">
         <div class="wrap">
           <p><b>J'aide les autres</b> <span aria-hidden="true">→</span> <b>je gagne des points</b> <span aria-hidden="true">→</span> <b>je suis prioritaire</b> quand c'est moi qui cherche.</p>
+        </div>
+      </section>
+
+      <section id="chiffres" class="stats-band" hidden>
+        <div class="wrap">
+          <h2>Ils utilisent déjà Parklib</h2>
+          <div class="stats">
+            <div class="stat" data-stat="members" hidden><b data-value></b><span>membres inscrits</span></div>
+            <div class="stat" data-stat="installs" hidden><b data-value></b><span>téléphones équipés</span></div>
+            <div class="stat" data-stat="exchanges" hidden><b data-value></b><span>places transmises</span></div>
+            <div class="stat" data-stat="rating" hidden><b data-value></b><span data-label></span></div>
+            <div class="stat" data-stat="likes" hidden><b data-value></b><span data-label></span></div>
+          </div>
+          <p class="small stats-note">Chiffres réels, lus en direct dans l'application (mis à jour toutes les 5 minutes). Notes données par les conducteurs après chaque échange.</p>
         </div>
       </section>
 
@@ -117,7 +134,7 @@
             <div class="feature"><span class="f-icon" aria-hidden="true">🔔</span><h3>Notifications</h3><p>Prévenu même appli fermée : une place se libère pour vous, quelqu'un veut la vôtre, votre conducteur arrive.</p></div>
             <div class="feature"><span class="f-icon" aria-hidden="true">🚗</span><h3>La bonne taille</h3><p>Plus de 100 modèles connus : une Twingo ne reçoit pas une place d'Espace, et inversement.</p></div>
             <div class="feature"><span class="f-icon" aria-hidden="true">★</span><h3>Points et priorité</h3><p>Chaque place transmise rapporte 10 points. Les points ne s'achètent pas : ils se gagnent en aidant.</p></div>
-            <div class="feature"><span class="f-icon" aria-hidden="true">✓</span><h3>Fiabilité</h3><p>Annulations tardives et absences font baisser la fiabilité : chacun sait à qui il a affaire.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">✓</span><h3>Notes et signalements</h3><p>Après chaque échange, on se note de 1 à 5 étoiles. Un souci ? Signalez-le : un compte signalé par plusieurs conducteurs est suspendu.</p></div>
             <div class="feature"><span class="f-icon" aria-hidden="true">!</span><h3>Places signalées</h3><p>Une place libre vue en passant ? Signalez-la : un conducteur proche s'y rend, guidé.</p></div>
             <div class="feature"><span class="f-icon" aria-hidden="true">🔒</span><h3>Vie privée</h3><p>Un pseudonyme, jamais votre nom. Position partagée seulement pendant l'échange, plaque jamais montrée en entier.</p></div>
             <div class="feature"><span class="f-icon" aria-hidden="true">0 €</span><h3>Gratuit</h3><p>Pas d'abonnement, pas de paiement : Parklib vit de l'entraide (et d'un peu de publicité).</p></div>
@@ -132,6 +149,7 @@
             Parklib s'installe directement depuis le navigateur : une icône sur l'écran d'accueil, en plein écran, avec les
             notifications. Rien à télécharger depuis un magasin d'applications.
           </p>
+          <p class="stat-inline" data-stat-installs hidden>Déjà <b data-value></b> téléphones équipés.</p>
           <div class="install">
             <div class="install-card" data-device="ios">
               <h3>📱 iPhone</h3>
@@ -195,7 +213,8 @@
             <summary>Et si l'autre conducteur ne vient pas ?</summary>
             <p>
               Chacun voit l'heure d'arrivée prévue. En cas de retard, celui qui part choisit d'attendre quelques minutes ou de proposer
-              sa place à quelqu'un d'autre. Les absences et annulations tardives font baisser la fiabilité de leur auteur.
+              sa place à quelqu'un d'autre. Les absences et annulations tardives font baisser la fiabilité de leur auteur, et
+              chacun peut signaler un problème : un compte signalé par plusieurs conducteurs est suspendu.
             </p>
           </details>
           <details>
@@ -230,6 +249,7 @@
       <section class="final">
         <div class="wrap center">
           <h2>La prochaine place, c'est peut-être la vôtre.</h2>
+          <p class="stat-inline" data-stat-join hidden>Rejoignez les <b data-value></b> membres de Parklib.</p>
           <a class="btn btn-big" data-app="install" href="https://parklib.netlify.app/?installer=1">Installer Parklib</a>
         </div>
       </section>

@@ -16,6 +16,7 @@ import { InfoLinks } from '../info-links.js';
 import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
 import { ReferralSection } from '../referral.js';
+import { TrustSection } from '../trust.js';
 import { InstallSteps, useInstallState } from '../install.js';
 
 /** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
@@ -79,7 +80,7 @@ function VehicleRow({ ctx, v, isDefault }) {
       </div>
       <div class="muted small">
         ${v.generation ? `${v.generation} · ` : ''}${v.year ? `${v.year} · ` : ''}${meters(v.lengthCm)} × ${meters(v.widthCm)}
-        ${v.source === 'base' ? ' · dimensions : base automobile' : ' · dimensions saisies par vous'} · préférence : ${COMFORT_LABELS[v.comfort || 'normal'].toLowerCase()}
+        ${v.source === 'base' ? ' · dimensions : base automobile' : ' · dimensions saisies par vous'} · préférence : ${COMFORT_LABELS[comfortChoice(v.comfort)].toLowerCase()}
       </div>
     </div>
     ${edit === 'plaque'
@@ -99,7 +100,7 @@ function VehicleRow({ ctx, v, isDefault }) {
         </div>`
       : edit
       ? html`<div class="vr-edit">
-          <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${comfort} onChange=${setComfort} columns=${3} label="Marge" />
+          <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${comfort} onChange=${setComfort} columns=${2} label="Marge" />
           <div class="row">
             <${Btn} kind="ghost" onClick=${() => setEdit(false)}>Annuler</${Btn}>
             <${Btn}
@@ -156,6 +157,7 @@ export function Profile({ ctx, onClose }) {
     <${AccountSection} ctx=${ctx} />
 
     <${ReferralSection} ctx=${ctx} />
+    <${TrustSection} ctx=${ctx} />
 
     <${Section} title="Mes véhicules">
       ${view.vehicles.map((v) => html`<${VehicleRow} ctx=${ctx} v=${v} isDefault=${v.id === me.defaultVehicleId} key=${v.id} />`)}

@@ -23,8 +23,11 @@
 //   POST /api/rpc { action, payload, position, hidden } (Authorization: Bearer <token>) -> { view, result, error }
 //        hidden : l'appli de l'auteur est en arrière-plan (il reçoit alors aussi les notifications push)
 //   GET  /api/push                           -> { publicKey } : clé pour s'abonner aux notifications push
+//   GET  /api/stats                          -> chiffres publics (membres, installations, échanges, notes, avis)
+//        pour le site de présentation ; totaux seulement, lisibles depuis n'importe quel site
+//   POST /api/admin { code, op, userId?, days? } -> modération (page admin.html), si ADMIN_CODE est défini
 
-import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError, dropPushEndpoints } from '../public/js/core/engine.js';
+import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError, dropPushEndpoints, publicStats, moderate } from '../public/js/core/engine.js';
 import { verifyGoogleIdToken, googleKeys, GoogleAuthError } from './google.js';
 import { loadVapidKeys, collectPushes, deliverPushes } from './push.js';
 
@@ -66,6 +69,7 @@ export class HttpError extends Error {
  * @param {number} [o.demoFailDelayMs]  pause après un mauvais code (freine les essais en série)
  * @param {object} [o.google]  connexion Google : { clientId, getKey? } (getKey : clés publiques, pour les tests)
  * @param {object} [o.push]  notifications push : { subject, env?, fetchImpl? } (subject : adresse https du site)
+ * @param {string} [o.adminCode]  code de la page de modération (variable ADMIN_CODE, 12 caractères au moins) ; vide = désactivée
  */
 /** Ligne ads.txt d'AdSense à partir de l'identifiant éditeur (« ca-pub-123… » ou « pub-123… »). */
 export function adsTxt(client) {
@@ -73,7 +77,8 @@ export function adsTxt(client) {
   return m ? `google.com, ${m[1]}, DIRECT, f08c47fec0942fa0\n` : null;
 }
 
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null, adsense = null, push = null } = {}) {
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null, adsense = null, push = null, adminCode = '' } = {}) {
+  const adminCodeHash = String(adminCode || '').trim().length >= 12 ? sha256(String(adminCode).trim()) : null;
   // Notifications push : seulement si le stockage sait garder les clés (toujours vrai en production)
   const pushOn = !!(push && store.getMeta && store.setMetaIfNew);
   const pushSubject = push?.subject || 'https://parklib.netlify.app';
@@ -340,6 +345,33 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         const out = await rpc(request);
         await afterResponse(out.pushes, waitUntil);
         return json(200, { view: out.view, result: out.result, error: out.error });
+      }
+      if (route === 'stats' && request.method === 'GET') {
+        const cur = await store.getState();
+        const stats = cur ? publicStats(cur.data, clock()) : publicStats(createState(clock()), clock());
+        return new Response(JSON.stringify(stats), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'Access-Control-Allow-Origin': '*' },
+        });
+      }
+      if (route === 'admin' && request.method === 'POST') {
+        if (!adminCodeHash) throw new HttpError(404, 'admin_off', 'Modération désactivée : définissez ADMIN_CODE (12 caractères au moins) sur le serveur.');
+        const body = await readBody(request);
+        const code = typeof body.code === 'string' ? body.code.trim().slice(0, 200) : '';
+        if (!code || !safeEqual(await sha256(code), await adminCodeHash)) {
+          await sleep(demoFailDelayMs);
+          throw new HttpError(403, 'bad_code', 'Code incorrect.');
+        }
+        const op = typeof body.op === 'string' ? body.op : 'list';
+        const out = await transact(async (state) => {
+          try {
+            return { result: moderate(state, op, { userId: body.userId, days: body.days }, clock()) };
+          } catch (e) {
+            if (e instanceof EngineError) throw new HttpError(400, e.code, e.message);
+            throw e;
+          }
+        });
+        return json(200, out.result);
       }
       if (route === 'push' && request.method === 'GET') {
         if (!pushOn) throw new HttpError(404, 'push_off', 'Notifications indisponibles sur ce serveur.');

@@ -23,6 +23,8 @@ import { unlockSpeech } from '../services/voice.js';
 import { keepScreenOn } from '../services/wake-lock.js';
 import { pendingReferral, clearPendingReferral, installHelpRequested, clearInstallHelp } from '../services/invite.js';
 import { InstallHelp } from './install.js';
+import { isStandalone } from '../services/install.js';
+import { RateCard, FlagModal } from './trust.js';
 
 const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
 const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
@@ -307,6 +309,12 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     });
   }, [hasMe, canApplyRef]);
 
+  // Appli ouverte depuis l'écran d'accueil : comptée une fois dans les installations (chiffres du site)
+  const installedKnown = !!view?.me?.installed;
+  useEffect(() => {
+    if (backend.mode === 'online' && hasMe && !installedKnown && isStandalone()) backend.call('markInstalled').catch(() => {});
+  }, [backend, hasMe, installedKnown]);
+
   const screen = pickScreen(view, ui, backend.mode === 'online' && !!backend.token);
 
   // Guidage jusqu'à la place
@@ -355,6 +363,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     onUnlockDemo,
     now: () => backend.now(),
     toast,
+    modal,
     setModal,
     openProfile: () => setUi({ overlay: 'profile' }),
     panelTop: () => panelRef.current?.scrollTo({ top: 0, behavior: 'smooth' }),
@@ -448,10 +457,20 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
             <div class="success-icon" aria-hidden="true">${modal.data.role === 'giver' ? (modal.data.points ? `+${modal.data.points}` : '✓') : 'P'}</div>
             <h2>${modal.data.role === 'giver' ? 'Place transmise !' : 'Vous êtes garé !'}</h2>
             <p>${modal.text}</p>
+            ${modal.data.resId && modal.data.pseudo
+              ? html`<${RateCard} ctx=${ctx} item=${{ resId: modal.data.resId, pseudo: modal.data.pseudo }} inModal />`
+              : null}
             <${Btn} big kind="primary" onClick=${() => setModal(null)}>OK</${Btn}>
           </div>
         </${Modal}>`
       : null}
+    ${modal?.type === 'rate'
+      ? html`<${Modal} onClose=${() => setModal(null)}>
+          <${RateCard} ctx=${ctx} item=${modal.data} inModal onSent=${() => setModal({ ...modal, rated: true })} />
+          <${Btn} kind="ghost" onClick=${() => setModal(null)}>${modal.rated ? 'Fermer' : 'Plus tard'}</${Btn}>
+        </${Modal}>`
+      : null}
+    ${modal?.type === 'flag' ? html`<${FlagModal} ctx=${ctx} data=${modal.data} onClose=${() => setModal(null)} />` : null}
     ${ui.overlay === 'profile' && view?.me ? html`<${Profile} ctx=${ctx} onClose=${() => setUi({ overlay: null })} />` : null}
     ${installHelp && !modal ? html`<${InstallHelp} ctx=${ctx} onClose=${() => (clearInstallHelp(), setInstallHelp(false))} />` : null}
     ${ui.overlay === 'vehicle' && view?.me

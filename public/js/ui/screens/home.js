@@ -9,6 +9,7 @@ import { LocationNotice } from '../location-notice.js';
 import { PushCard } from '../push-card.js';
 import { InviteCard } from '../referral.js';
 import { InstallCard, useInstallState, shouldShowInstallCard } from '../install.js';
+import { RateCard, SuspendedBanner } from '../trust.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
 
@@ -31,6 +32,9 @@ export function Home({ ctx }) {
   const { view, go } = ctx;
   const [, force] = useState(0);
   const [requal, setRequal] = useState(false);
+  const [rated, setRated] = useState(null); // échange qui vient d'être noté : la carte reste pour dire merci
+  // (pas de doublon derrière la fenêtre de fin d'échange, qui propose déjà de noter)
+  const toRate = ctx.modal ? null : rated || view.toRate?.[0] || null;
   const installCard = shouldShowInstallCard(useInstallState()); // une carte à la fois : installer, puis notifications
   const pk = view.parking;
   const dismissed = Number(localStorage.getItem(REMINDER_KEY) || 0);
@@ -39,6 +43,10 @@ export function Home({ ctx }) {
 
   return html`<div class="home">
     <${LocationNotice} ctx=${ctx} />
+    <${SuspendedBanner} ctx=${ctx} />
+    ${toRate
+      ? html`<${RateCard} key=${toRate.resId} ctx=${ctx} item=${toRate} onStart=${() => setRated(toRate)} onDone=${() => setRated(null)} />`
+      : null}
     ${pk && ((!pk.quality && !pk.deferredAt) || requal) ? html`<${QualityPrompt} ctx=${ctx} compact=${requal} onDone=${() => setRequal(false)} />` : null}
     ${showReminder
       ? html`<${Banner} tone="info" icon="⏱">

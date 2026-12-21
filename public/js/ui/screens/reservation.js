@@ -5,8 +5,9 @@ import { COLOR_SWATCH, clockText, minutesText, distanceText } from '../../core/f
 import { distanceM } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { NavPanel } from '../navigation.js';
+import { RatingBadge } from '../trust.js';
 
-function VehicleToSpot({ vehicle, pseudo, reliabilityLabel }) {
+function VehicleToSpot({ vehicle, pseudo, reliabilityLabel, rating }) {
   return html`<div class="spot-vehicle">
     <${Swatch} color=${COLOR_SWATCH[vehicle?.color] || '#94a3b8'} />
     <div>
@@ -14,8 +15,16 @@ function VehicleToSpot({ vehicle, pseudo, reliabilityLabel }) {
       <b class="vehicle-label">${vehicle?.label || 'Véhicule'}</b>
       ${vehicle?.plateHint ? html`<div class="plate-line"><span class="muted small">Plaque</span> <${Plate} plate=${vehicle.plateHint} /></div>` : null}
       <div class="muted small">${pseudo} · fiabilité ${reliabilityLabel.toLowerCase()}</div>
+      <${RatingBadge} rating=${rating} />
     </div>
   </div>`;
+}
+
+/** Signaler l'autre conducteur pendant la réservation (absent, agressif, véhicule différent…). */
+function FlagLink({ ctx, r }) {
+  return html`<button type="button" class="link-btn flag-link" onClick=${() => ctx.setModal({ type: 'flag', data: { resId: r.id, pseudo: r.other.pseudo } })}>
+    Signaler un problème avec ${r.other.pseudo}
+  </button>`;
 }
 
 function SimControls({ ctx }) {
@@ -69,7 +78,7 @@ function SeekerView({ ctx, r }) {
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}</span>
     </div>
     ${ctx.nav && !r.myConfirmed ? html`<${NavPanel} nav=${ctx.nav} />` : null}
-    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} />
+    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} />
     <div class=${`giver-status gs-${g.code}`}>
       <span class="gs-dot" aria-hidden="true"></span><b>${g.text}</b>
     </div>
@@ -94,6 +103,7 @@ function SeekerView({ ctx, r }) {
       <${Btn} kind="ghost" onClick=${() => setSheet('cant')}>Je ne peux pas me garer</${Btn}>
       <${Btn} kind="ghost" onClick=${() => setSheet('cancel')}>Annuler ma réservation</${Btn}>
     </div>
+    <${FlagLink} ctx=${ctx} r=${r} />
     <${SimControls} ctx=${ctx} />
     ${sheet === 'cant' ? html`<${CantParkSheet} ctx=${ctx} onClose=${() => setSheet(null)} />` : null}
     ${sheet === 'cancel'
@@ -120,7 +130,7 @@ function GiverView({ ctx, r }) {
       <span class="res-tag green">Place réservée par ${r.other.pseudo}</span>
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)}</span>
     </div>
-    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} />
+    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} />
     <div class=${`giver-status ${r.seeker.arrived ? 'gs-pret' : 'gs-rejoint'}`}><span class="gs-dot" aria-hidden="true"></span><b>${r.seeker.text}</b></div>
 
     ${r.giverReminder && !r.giverReady
@@ -140,6 +150,7 @@ function GiverView({ ctx, r }) {
     <div class="row">
       <${Btn} kind="ghost" onClick=${() => setSheet('leave')}>Je dois partir</${Btn}>
     </div>
+    <${FlagLink} ctx=${ctx} r=${r} />
     <${SimControls} ctx=${ctx} />
 
     ${r.latePrompt

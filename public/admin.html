@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Modération — Parklib</title>
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/pages.css" />
+    <style>
+      .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+      .stats span { background: #f1f5f9; border-radius: 10px; padding: 6px 10px; }
+      .user { border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px; margin: 12px 0; }
+      .user h3 { margin: 0 0 4px; }
+      .user .meta { color: #64748b; font-size: 0.9rem; }
+      .user .susp { color: #b91c1c; font-weight: 700; }
+      .user ul { padding-left: 18px; }
+      .user li { margin: 6px 0; }
+      .user .details { display: block; color: #334155; font-style: italic; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      button, input { font: inherit; padding: 8px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+      button.danger { border-color: #b91c1c; color: #b91c1c; }
+      #login input { width: min(320px, 100%); }
+      #msg { min-height: 1.4em; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <header class="page-head"><a href="./"><span class="logo">P</span> Parklib</a></header>
+    <main>
+      <h1>Modération</h1>
+      <p>Comptes signalés par d'autres conducteurs. Un compte est suspendu automatiquement quand plusieurs conducteurs différents le signalent ; ici, vous pouvez lever la suspension, la prolonger ou effacer les signalements.</p>
+      <form id="login">
+        <label>Code de modération (variable ADMIN_CODE sur Netlify)<br /><input id="code" type="password" autocomplete="current-password" required minlength="12" /></label>
+        <button type="submit">Ouvrir</button>
+      </form>
+      <p id="msg" role="status"></p>
+      <div id="stats" class="stats"></div>
+      <div id="list"></div>
+    </main>
+    <script type="module" src="js/admin.js"></script>
+  </body>
+</html>

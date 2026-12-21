@@ -1,7 +1,7 @@
 // Parrainage : un code par utilisateur, récompense au premier échange réussi du filleul.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { world, giverAt, seekerNear, CENTER, MIN, SEC, CAPTUR, P208, CLIO } from './helpers.js';
+import { world, giverAt, seekerNear, exchange, CENTER, MIN, SEC, CAPTUR, P208, CLIO } from './helpers.js';
 import { EngineError, REF_CODE_RE } from '../public/js/core/engine.js';
 import { destinationPoint } from '../public/js/core/geo.js';
 import { RULES } from '../public/js/core/rules.js';
@@ -15,28 +15,6 @@ const assertCode = (fn, code) =>
   });
 
 /** Échange complet entre un donneur (nouveau) et un chercheur, à `spot`. */
-function exchange(w, giverName, seekerName, spot, { giverId, seekerId } = {}) {
-  const s = seekerId ? { id: seekerId } : seekerNear(w, seekerName, P208, spot, { etaMin: 3 });
-  if (seekerId) {
-    w.pos(seekerId, destinationPoint(spot, 600, 90));
-    w.act(seekerId, 'startSearch', { dest: { ...destinationPoint(spot, 80, 0), label: 'D' }, maxDistM: 400, pos: destinationPoint(spot, 600, 90) });
-  }
-  let g;
-  if (giverId) {
-    w.act(giverId, 'setParking', { lat: spot.lat, lng: spot.lng, quality: 'normal' });
-    w.act(giverId, 'announceDeparture', { delayMin: 'now' });
-    g = { id: giverId };
-  } else g = giverAt(w, giverName, CAPTUR, spot, { delayMin: 'now' });
-  w.act(s.id, 'respondOffer', { offerId: w.view(s.id).proposal.offerId, accept: true });
-  w.act(g.id, 'giverRespond', { offerId: w.view(g.id).giving.request.offerId, accept: true });
-  w.pos(s.id, spot);
-  w.pos(g.id, spot);
-  w.advance(SEC);
-  w.act(g.id, 'confirmTransmission');
-  w.act(s.id, 'confirmTransmission');
-  return { giver: g.id, seeker: s.id };
-}
-
 test('chaque utilisateur a un code unique de 6 caractères, sans caractères ambigus', () => {
   const w = world();
   const codes = new Set();

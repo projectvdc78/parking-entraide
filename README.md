@@ -154,13 +154,18 @@ installation, parrainage, questions fréquentes) et mène vers l'appli : « Inst
 l'installation de l'appli (`?installer=1`), et un lien d'invitation (`?parrain=CODE`) transmet le code à
 l'appli. Site statique, sans étape de build.
 
-Mise en ligne, sur Netlify (5 min, même dépôt) : **Add new site › Import an existing project › GitHub ›
-parking-entraide**, puis **Base directory : `site`**, le reste vide › **Deploy**. Renommez le site
-(Site configuration › Change site name), par exemple `decouvrir-parklib` →
-`https://decouvrir-parklib.netlify.app`. Ensuite, mettez cette adresse dans `siteUrl` de `public/config.js`
-(les liens d'invitation y mèneront), et en adresse complète dans la balise `og:image` de `site/index.html`
-(image d'aperçu des liens partagés). L'adresse de l'appli utilisée par le site est dans `site/site.js`
-(`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à `https://parklib.netlify.app/?installer=1`.
+En ligne : **https://parklib-app.netlify.app** (second site Netlify, même dépôt, **Base directory :
+`site`**). Son adresse est dans `siteUrl` de `public/config.js` (les liens d'invitation y mènent) et dans
+les balises `og:url` / `og:image` de `site/index.html` (aperçu des liens partagés). L'adresse de l'appli
+utilisée par le site est dans `site/site.js` (`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à
+`https://parklib.netlify.app/?installer=1`.
+
+**Chiffres réels** : le site lit `https://parklib.netlify.app/api/stats` (membres, téléphones équipés,
+places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
+bande « Ils utilisent déjà Parklib », la partie installation et l'appel final. Rien n'est écrit en dur.
+Un chiffre n'apparaît qu'à partir d'un minimum (`MIN` dans `site/site.js` : 20 membres, 10 installations,
+10 échanges, 5 avis), pour ne pas afficher « 3 membres » au lancement ; ajoutez `?chiffres=tous` à
+l'adresse pour tout voir. Le serveur garde ces totaux 5 minutes en cache.
 
 ### Installer l'appli sans App Store
 
@@ -177,6 +182,24 @@ d'invitation »). Le code s'enregistre tout seul quand le filleul crée son prof
 saisit dans « Mon profil » dans les 7 jours, avant le premier échange. Au **premier échange réussi du
 filleul** avec quelqu'un d'autre que son parrain : **+10 points au parrain, +5 au filleul**, 10 filleuls
 récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/core/rules.js`).
+
+### Notes, signalements, blocages et modération
+
+- **Notes** : après un échange réussi, chacun note l'autre de 1 à 5 étoiles (fenêtre de fin d'échange,
+  carte sur l'accueil, ou « Mon profil › Mes derniers échanges »), dans les 7 jours. Notes anonymes ; la
+  moyenne n'est montrée qu'à partir de 3 avis (proposition, demande, réservation).
+- **Signaler** : seulement quelqu'un avec qui on a eu une réservation (en cours, ou dans les 30 derniers
+  jours) ; motif obligatoire (absent, place inexistante, véhicule différent, agressif, conduite dangereuse,
+  triche, autre avec précisions). Un signalement par personne et par compte signalé.
+- **Bloquer** : la personne ne vous est plus jamais proposée, dans les deux sens (débloquer dans
+  « Mon profil »).
+- **Suspension automatique** : 3 conducteurs différents en 90 jours → 14 jours sans pouvoir chercher,
+  annoncer ni signaler de place. Valeurs dans `RULES.rating` et `RULES.moderation`.
+- **Modération** : page **`/admin.html`** (non référencée) : comptes signalés, motifs, précisions,
+  suspendre 14 jours ou 1 an, lever une suspension, effacer les signalements. Elle s'ouvre avec le code de
+  la variable Netlify **`ADMIN_CODE`** (12 caractères au moins ; sans elle, la page est désactivée).
+- « Vous aimez Parklib ? » (après la première note, et dans « Mon profil ») et les installations sur
+  l'écran d'accueil alimentent les chiffres du site de présentation.
 
 ### Publicité (Google AdSense)
 
@@ -310,10 +333,13 @@ public/                      application (aucune étape de build)
   js/backend/local.js        mode démo : moteur dans le navigateur (localStorage)
   js/backend/remote.js       mode en ligne : appels à l'API + actualisation
   js/services/               GPS / position simulée, adresses, sons et notifications, Google
-  js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap)
+  js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap) ;
+                             trust.js : notes, signalements, blocages ; referral.js, install.js
+  admin.html, js/admin.js    page de modération (code ADMIN_CODE)
   vendor/                    Preact/htm et Leaflet embarqués (aucun CDN)
 server/
-  handler.js                 API HTTP (inscription, connexion, actions), écriture concurrente sûre
+  handler.js                 API HTTP (inscription, connexion, actions, chiffres publics, modération),
+                             écriture concurrente sûre
   google.js                  vérification des jetons Google (signature RS256, destinataire, date)
   stores.js                  stockage : Netlify Blobs, mémoire, fichier
   dev-server.mjs             serveur local
@@ -351,7 +377,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-87 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), site de présentation (fichiers et liens), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+101 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -364,7 +390,8 @@ npm run test:e2e
 ```
 
 Onze scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
-(avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps),
+(avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
+puis les notes en étoiles, « Vous aimez Parklib ? », un signalement avec blocage, et les chiffres publics),
 accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
 comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)

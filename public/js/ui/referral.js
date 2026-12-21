@@ -33,8 +33,8 @@ export function ReferralSection({ ctx }) {
   };
   return html`<${Section} title="Parrainage">
     <p>
-      Invitez vos amis : quand l'un d'eux réussit son premier échange de place, vous gagnez <b>+${ref.sponsorPoints} points</b>
-      et lui <b>+${ref.welcomePoints}</b>.
+      Invitez vos amis : quand l'un d'eux réussit son premier échange de place,
+      vous gagnez <b>+${ref.sponsorPoints} points</b> et lui <b>+${ref.welcomePoints}</b>.
     </p>
     <div class="ref-code">
       <span class="muted small">Votre code</span>

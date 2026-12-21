@@ -9,7 +9,7 @@ export const CENTER = { lat: 48.8566, lng: 2.3522 }; // Paris
 
 export const CAPTUR = { plate: 'GH-482-KL', brand: 'Renault', model: 'Captur', generation: 'II', year: 2023, color: 'rouge', lengthCm: 423, widthCm: 180, source: 'base', comfort: 'normal' };
 export const P208 = { plate: 'FT-317-BX', brand: 'Peugeot', model: '208', generation: 'II', year: 2021, color: 'blanc', lengthCm: 406, widthCm: 175, source: 'base', comfort: 'normal' };
-export const TWINGO = { plate: 'DR-905-AZ', brand: 'Renault', model: 'Twingo', generation: 'III phase 2', year: 2020, color: 'jaune', lengthCm: 362, widthCm: 165, source: 'base', comfort: 'serre' };
+export const TWINGO = { plate: 'DR-905-AZ', brand: 'Renault', model: 'Twingo', generation: 'III phase 2', year: 2020, color: 'jaune', lengthCm: 362, widthCm: 165, source: 'base', comfort: 'normal' };
 export const ESPACE = { plate: 'EK-221-MP', brand: 'Renault', model: 'Espace', generation: 'V', year: 2018, color: 'noir', lengthCm: 486, widthCm: 189, source: 'base', comfort: 'normal' };
 export const CLIO = { plate: 'CB-640-RT', brand: 'Renault', model: 'Clio', generation: 'V', year: 2022, color: 'gris', lengthCm: 405, widthCm: 180, source: 'base', comfort: 'normal' };
 
@@ -69,4 +69,27 @@ export function seekerNear(w, pseudo, vehicle, spot, { etaMin = 5, points = 0, r
   w.pos(id, pos);
   const searchId = w.act(id, 'startSearch', { dest: { ...dest, label: 'Destination' }, maxDistM, pos, comfort });
   return { id, searchId, pos };
+}
+
+/** Un échange complet réussi (nouveaux conducteurs, ou giverId / seekerId existants). */
+export function exchange(w, giverName, seekerName, spot, { giverId, seekerId } = {}) {
+  const s = seekerId ? { id: seekerId } : seekerNear(w, seekerName, P208, spot, { etaMin: 3 });
+  if (seekerId) {
+    w.pos(seekerId, destinationPoint(spot, 600, 90));
+    w.act(seekerId, 'startSearch', { dest: { ...destinationPoint(spot, 80, 0), label: 'D' }, maxDistM: 400, pos: destinationPoint(spot, 600, 90) });
+  }
+  let g;
+  if (giverId) {
+    w.act(giverId, 'setParking', { lat: spot.lat, lng: spot.lng, quality: 'normal' });
+    w.act(giverId, 'announceDeparture', { delayMin: 'now' });
+    g = { id: giverId };
+  } else g = giverAt(w, giverName, CAPTUR, spot, { delayMin: 'now' });
+  w.act(s.id, 'respondOffer', { offerId: w.view(s.id).proposal.offerId, accept: true });
+  w.act(g.id, 'giverRespond', { offerId: w.view(g.id).giving.request.offerId, accept: true });
+  w.pos(s.id, spot);
+  w.pos(g.id, spot);
+  w.advance(SEC);
+  w.act(g.id, 'confirmTransmission');
+  w.act(s.id, 'confirmTransmission');
+  return { giver: g.id, seeker: s.id };
 }

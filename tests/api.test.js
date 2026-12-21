@@ -124,6 +124,58 @@ describe('API — stockage mémoire', () => {
     assert.equal(store._positions.size, 0, 'positions effacées après la transmission (§19)');
   });
 
+  test('chiffres publics : lisibles depuis le site de présentation, en cache 5 min, sans donnée personnelle', async () => {
+    const clock = { t: Date.UTC(2026, 5, 1, 16) };
+    const api = createApi({ store: memoryStore(), clock: () => clock.t, allowOrigin: 'https://parklib.netlify.app' });
+    const empty = await api(new Request('https://app.test/api/stats'));
+    assert.equal((await empty.json()).members, 0);
+    const { paul, lea } = await fullFlow(api, clock);
+    const lv = (await lea.rpc('sync')).view;
+    await lea.rpc('rateExchange', { resId: lv.toRate[0].resId, stars: 5 });
+    await paul.rpc('setAppLike', { like: true });
+    await paul.rpc('markInstalled');
+    const res = await api(new Request('https://app.test/api/stats'));
+    assert.equal(res.headers.get('access-control-allow-origin'), '*');
+    assert.equal(res.headers.get('cache-control'), 'public, max-age=300');
+    const st = await res.json();
+    assert.deepEqual(
+      { members: st.members, installs: st.installs, exchanges: st.exchanges, rating: st.rating, ratings: st.ratings, likes: st.likes, votes: st.votes },
+      { members: 2, installs: 1, exchanges: 1, rating: 5, ratings: 1, likes: 1, votes: 1 },
+    );
+    assert.doesNotMatch(JSON.stringify(st), /Paul|Léa/);
+  });
+
+  test('modération : désactivée sans code long, réservée au bon code, suspendre et lever', async () => {
+    const clock = { t: Date.UTC(2026, 5, 1, 16) };
+    const off = client(createApi({ store: memoryStore(), adminCode: 'court' }));
+    assert.equal((await off.call('/api/admin', { code: 'court', op: 'list' })).status, 404);
+
+    const store = memoryStore();
+    const api = createApi({ store, clock: () => clock.t, adminCode: ' Moderation-2027-xyz ', demoFailDelayMs: 0 });
+    const c = client(api);
+    const { lea } = await fullFlow(api, clock);
+    assert.equal((await c.call('/api/admin', { code: 'mauvais-code-12345', op: 'list' })).status, 403);
+    // Léa signale Paul
+    const ex = (await lea.rpc('sync')).view.exchanges[0];
+    await lea.rpc('flagUser', { resId: ex.resId, reason: 'rude', details: 'Insultes' });
+    let r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'list' });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.users.length, 1);
+    const u = r.body.users[0];
+    assert.equal(u.pseudo, 'Paul');
+    assert.deepEqual(u.flags.map((f) => [f.reason, f.details, f.by]), [['Comportement agressif ou insultant', 'Insultes', 'Léa']]);
+    assert.equal(r.body.stats.members, 2);
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'suspend', userId: u.id, days: 14 });
+    assert.equal(r.status, 200);
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'list' });
+    assert.ok(r.body.users[0].suspendedUntil > clock.t);
+    assert.equal((await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'suspend', userId: u.id, days: 0 })).status, 400);
+    await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'unsuspend', userId: u.id });
+    await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'clearFlags', userId: u.id });
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'list' });
+    assert.equal(r.body.users.length, 0);
+  });
+
   test('requêtes concurrentes : aucune écriture perdue', async () => {
     const store = memoryStore();
     const api = createApi({ store });

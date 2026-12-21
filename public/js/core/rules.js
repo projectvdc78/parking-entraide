@@ -123,6 +123,22 @@ export const RULES = {
     maxRewarded: 10, // filleuls récompensés au maximum par parrain (anti-triche)
     applyWithinDays: 7, // un code se saisit dans les 7 jours qui suivent l'inscription
   },
+  // Notes entre conducteurs (ajoutées à la demande de l'équipe). Après un échange réussi, chacun
+  // note l'autre de 1 à 5 étoiles. La moyenne n'est montrée qu'à partir de quelques avis, pour
+  // qu'on ne puisse pas deviner qui a donné quelle note.
+  rating: {
+    minToShow: 3, // avis nécessaires avant d'afficher la moyenne
+    windowDays: 7, // délai pour noter un échange
+  },
+  // Signalements et blocages. Un signalement n'est possible qu'envers quelqu'un avec qui on a eu
+  // une réservation. Plusieurs signalements de personnes différentes suspendent le compte.
+  moderation: {
+    suspendAfter: 3, // conducteurs différents qui signalent le même compte…
+    windowDays: 90, // … sur cette durée
+    suspendDays: 14, // durée de la suspension automatique
+    maxBlocked: 100,
+  },
+  partners: { keepDays: 30, max: 20 }, // derniers échanges gardés (pour noter ou signaler)
 
   // Nettoyage de l'état partagé
   pruneEndedAfterMin: 60,
@@ -144,4 +160,15 @@ export const COMFORT_HINTS = {
   normal: 'Je veux un espace normal',
   aise: 'Je préfère beaucoup de marge',
   perso: 'Je choisis ma marge',
+};
+
+/** Motifs de signalement d'un conducteur */
+export const FLAG_REASONS = {
+  no_show: "Ne s'est pas présenté",
+  place: 'Place inexistante ou déjà prise',
+  vehicle: 'Véhicule différent de celui annoncé',
+  rude: 'Comportement agressif ou insultant',
+  dangerous: 'Conduite dangereuse',
+  cheat: 'Faux profil ou triche aux points',
+  other: 'Autre problème',
 };

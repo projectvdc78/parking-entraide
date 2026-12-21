@@ -35,6 +35,7 @@ const api = staticOnly
   : createApi({
       store,
       demoCode: process.env.DEMO_CODE || '',
+      adminCode: process.env.ADMIN_CODE || '',
       google: await googleOptions(),
       adsense: CONFIG.adsense,
       // notifications push (les tests remplacent les services d'Apple / Google par un faux serveur local)

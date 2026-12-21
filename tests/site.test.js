@@ -34,3 +34,17 @@ test('configuration Netlify du site', () => {
   const toml = readFileSync(`${dir}netlify.toml`, 'utf8');
   assert.match(toml, /publish = "\."/);
 });
+
+test('chiffres : lus en direct dans l’application, jamais écrits en dur dans la page', () => {
+  const js = readFileSync(`${dir}site.js`, 'utf8');
+  assert.match(js, /fetch\(APP_URL \+ 'api\/stats'/);
+  assert.match(js, /var MIN = \{ members: 20, installs: 10, exchanges: 10, ratings: 5, votes: 5 \};/);
+  // les cases de chiffres sont vides tant que l'application n'a pas répondu
+  for (const m of html.matchAll(/<b data-value>([^<]*)<\/b>/g)) assert.equal(m[1], '');
+  assert.match(html, /<section id="chiffres" class="stats-band" hidden>/);
+});
+
+test('aperçu des liens partagés : adresse complète du site', () => {
+  assert.match(html, /<meta property="og:image" content="https:\/\/parklib-app\.netlify\.app\/img\/partage\.jpg" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/parklib-app\.netlify\.app\/" \/>/);
+});

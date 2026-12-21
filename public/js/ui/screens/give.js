@@ -6,6 +6,7 @@ import { SPACE_OPTIONS, DELAY_OPTIONS } from '../options.js';
 import { clockText, minutesText, meters, pluralize } from '../../core/format.js';
 import { destinationPoint } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
+import { RatingBadge } from '../trust.js';
 
 export function GiveForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
@@ -134,6 +135,7 @@ export function Giving({ ctx }) {
           <div class="request">
             <p class="request-text"><b>${g.request.vehicle.label}</b> souhaite récupérer votre place</p>
             <p class="request-eta">Arrivée estimée : ${minutesText(g.request.etaMin)}</p>
+            <p class="request-rating"><${RatingBadge} rating=${g.request.rating} /></p>
             <${Countdown} until=${g.request.expiresAt} from=${g.request.expiresAt - RULES.giverResponseTimeoutS * 1000} now=${ctx.now} label="Temps pour répondre" />
             <div class="row">
               <${Btn} big kind="give" busy=${ctx.busy === 'giverRespond'} onClick=${() => ctx.act('giverRespond', { offerId: g.request.offerId, accept: true })}>Accepter</${Btn}>

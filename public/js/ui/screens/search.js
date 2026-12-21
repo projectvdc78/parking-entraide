@@ -8,6 +8,7 @@ import { distanceText, minutesText, clockText, meters, pluralize } from '../../c
 import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
 import { NavPanel } from '../navigation.js';
+import { RatingBadge } from '../trust.js';
 
 function DestinationPicker({ ctx, draft, setDraft }) {
   const [q, setQ] = useState(draft.dest?.label || '');
@@ -114,7 +115,7 @@ export function SearchForm({ ctx }) {
       <${Chips} options=${DISTANCE_OPTIONS} value=${draft.maxDistM} onChange=${(m) => setDraft({ ...draft, maxDistM: m })} columns=${4} label="Distance" />
     </${Section}>
     <${Section} title="Votre marge pour vous garer">
-      <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${draft.comfort} onChange=${(c) => setDraft({ ...draft, comfort: c })} columns=${3} label="Marge" />
+      <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${draft.comfort} onChange=${(c) => setDraft({ ...draft, comfort: c })} columns=${2} label="Marge" />
       <p class="hint-box">${vehicle.label} : ${meters(vehicle.lengthCm)} + ${margin} cm = besoin estimé de <b>${meters(vehicle.lengthCm + margin)}</b></p>
     </${Section}>
     <div class="sticky-actions">
@@ -206,6 +207,7 @@ export function Proposal({ ctx }) {
       <div class="proposal-big">À ${distanceText(p.distDestM)} de votre destination</div>
       <div class="proposal-big">Vous pouvez y arriver dans environ ${minutesText(p.etaMin)}</div>
       <div class="muted">${delayText}</div>
+      ${p.giverRating ? html`<div class="small">Conducteur qui part : <${RatingBadge} rating=${p.giverRating} /></div>` : null}
       ${ctx.nav?.route ? html`<div class="muted small">Itinéraire sur la carte : ${distanceText(ctx.nav.route.distanceM)} par la route</div>` : null}
       ${p.outOfRadius
         ? html`<${Banner} tone="info" icon="↔">Vous aviez demandé ${distanceText(p.maxDistM)}. Voulez-vous quand même la voir ?</${Banner}>`

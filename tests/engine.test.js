@@ -23,12 +23,23 @@ describe('§5 / §7 — compatibilité de taille', () => {
     assert.equal(needCm({ lengthCm: 420 }, 'perso', 70), 490);
   });
 
+  test("« Serré » n'est plus proposé pour un véhicule : il devient « Normal »", () => {
+    const w = world();
+    const u = w.user('Ancien', { ...TWINGO, comfort: 'serre' });
+    const v = w.state.vehicles[w.state.users[u].defaultVehicleId];
+    assert.equal(v.comfort, 'normal');
+    v.comfort = 'serre'; // véhicule enregistré avant le changement
+    w.pos(u, SPOT);
+    w.act(u, 'startSearch', { vehicleId: v.id, dest: { ...SPOT, label: 'Destination' }, maxDistM: 800, pos: SPOT });
+    assert.equal(w.view(u).search.comfort, 'normal');
+  });
+
   test("une petite voiture qui quitte une place serrée n'alerte pas les grandes voitures", () => {
     const w = world();
     const espace = seekerNear(w, 'Grand', ESPACE, SPOT, { etaMin: 3, points: 999 });
     const twingo = seekerNear(w, 'Petit', TWINGO, SPOT, { etaMin: 6, points: 0 });
-    const g = giverAt(w, 'Donneur', TWINGO, SPOT, { quality: 'serre', delayMin: 10 });
-    assert.equal(w.state.spots[g.spotId].lengthCm, spotLengthCm(TWINGO, 'serre'));
+    const g = giverAt(w, 'Donneur', P208, SPOT, { quality: 'serre', delayMin: 10 });
+    assert.equal(w.state.spots[g.spotId].lengthCm, spotLengthCm(P208, 'serre'));
     assert.equal(offerOf(w, espace.id), null, "l'Espace ne doit pas être alerté");
     assert.ok(offerOf(w, twingo.id), 'la Twingo doit recevoir la proposition');
   });
@@ -665,6 +676,7 @@ describe('RGPD — suppression du compte', () => {
     // l'autre conducteur garde son compte, ses points et son véhicule
     assert.equal(w.view(s.id).me.pseudo, 'Léa');
     assert.equal(w.view(s.id).vehicles.length, 1);
+    assert.deepEqual(w.view(s.id).exchanges, [], "l'échange avec le compte supprimé disparaît");
   });
 
   test('un compte inactif depuis 2 ans est supprimé automatiquement', () => {

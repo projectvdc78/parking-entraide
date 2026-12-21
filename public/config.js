@@ -18,9 +18,12 @@ export default {
 
   // Adresse publique de l'application (liens d'invitation envoyés depuis l'application iPhone).
   publicUrl: 'https://parklib.netlify.app/',
-  // Site de présentation (dossier site/). Une fois en ligne, mettez son adresse ici :
-  // les liens d'invitation (parrainage) y mèneront, avec le code transmis à l'application.
-  siteUrl: '',
+  // Site de présentation (dossier site/) : les liens d'invitation (parrainage) y mènent,
+  // avec le code transmis à l'application. '' : les liens mènent directement à l'application.
+  siteUrl: 'https://parklib-app.netlify.app/',
+
+  // Contact de l'éditeur (affiché aux comptes suspendus pour contester, et dans les pages légales).
+  contactEmail: 'projectvdc78@gmail.com',
 
   // Connexion « Continuer avec Google » : ID client OAuth (public, ce n'est pas un secret).
   // Créé sur console.cloud.google.com > Google Auth Platform > Clients (type « Application Web »),
