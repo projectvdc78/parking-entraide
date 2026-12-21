@@ -7,6 +7,12 @@ const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
 const SKIP = 'script, style, textarea, [data-no-i18n], .plate, .leaflet-control-attribution';
 
 function detect() {
+  // lien depuis le site de présentation ou une page d'information : ?lang=en / ?lang=fr
+  const asked = new URLSearchParams(location.search).get('lang');
+  if (LANG_CODES.includes(asked)) {
+    localStorage.setItem(KEY, asked);
+    return asked;
+  }
   const saved = localStorage.getItem(KEY);
   if (LANG_CODES.includes(saved)) return saved;
   const nav = (navigator.languages?.[0] || navigator.language || 'fr').toLowerCase();

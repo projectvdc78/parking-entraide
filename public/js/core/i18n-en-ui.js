@@ -130,6 +130,7 @@ export default {
   'Proposition de place': 'Spot offer',
   'Une place compatible va se libérer': 'A suitable spot is about to be free',
   'de votre destination': 'from your destination',
+  'À {a} de votre destination': '{a} from your destination',
   'Vous pouvez y arriver dans environ': 'You can get there in about',
   'Je veux cette place': 'I want this spot',
   'Non merci': 'No thanks',

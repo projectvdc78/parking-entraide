@@ -213,6 +213,10 @@ export default {
   'Place transmise ! +{a} points. Merci pour votre aide.': 'Spot handed over! +{a} points. Thank you for your help.',
   'Place transmise ! Pas de points cette fois : {a}. Merci quand même !': 'Spot handed over! No points this time: {a}. Thanks anyway!',
   'Vous êtes garé, bonne journée ! Le suivi de position est arrêté.': 'You have parked, have a nice day! Location tracking has stopped.',
+  // fenêtre « Place transmise ! » : le message sans le titre répété
+  '+{a} points. Merci pour votre aide.': '+{a} points. Thank you for your help.',
+  'Pas de points cette fois : {a}. Merci quand même !': 'No points this time: {a}. Thanks anyway!',
+  'Bonne journée ! Le suivi de position est arrêté.': 'Have a nice day! Location tracking has stopped.',
   '{a} n\'a confirmé ni son départ ni la transmission': '{a} confirmed neither their departure nor the handover',
   "{a} n'a pas confirmé « Je suis garé »": '{a} did not confirm “I have parked”',
   '{a} est à proximité de votre place.': '{a} is near your spot.',

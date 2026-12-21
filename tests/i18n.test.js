@@ -1,6 +1,7 @@
 // Traduction anglaise : phrases composées, trous {a}, notifications push dans la langue choisie.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { translate, isTranslated, LANGS } from '../public/js/core/i18n.js';
 import EN from '../public/js/core/i18n-en.js';
 import { notificationPayload } from '../server/push.js';
@@ -60,4 +61,18 @@ describe('Langue enregistrée sur le profil (notifications)', () => {
     assert.equal(translate(' : the app', 'en'), ' : the app');
     assert.equal(translate(' ! Dernière étape : votre véhicule.', 'en'), '! Last step: your vehicle.');
   });
+});
+
+test('anglais : pas d’espace devant un « ? » isolé (« … avec <b>Léa</b> ? »)', () => {
+  assert.equal(translate(' ?', 'en'), '?');
+  assert.equal(translate(' ?', 'fr'), ' ?');
+  assert.equal(translate('+10 points. Merci pour votre aide.', 'en'), '+10 points. Thank you for your help.');
+});
+
+test('le site de présentation et les pages en anglais ouvrent l’appli en anglais (?lang=en)', () => {
+  const dom = readFileSync(new URL('../public/js/services/i18n-dom.js', import.meta.url), 'utf8');
+  assert.match(dom, /searchParams|URLSearchParams/);
+  assert.match(dom, /get\('lang'\)/);
+  const invite = readFileSync(new URL('../public/js/services/invite.js', import.meta.url), 'utf8');
+  assert.match(invite, /'lang'\]/, 'le paramètre est retiré de l’adresse ensuite');
 });

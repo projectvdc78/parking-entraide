@@ -7,6 +7,9 @@
   // Vide : la partie « Soutenir Parklib » reste cachée.
   var DONATION_URL = '';
 
+  // Page anglaise (site/en/) : textes, chiffres et liens vers l'appli en anglais
+  var EN = document.documentElement.lang === 'en';
+
   var params = new URLSearchParams(location.search);
   var code = (params.get('parrain') || params.get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (!/^[A-Z2-9]{6}$/.test(code)) code = '';
@@ -15,6 +18,7 @@
     var q = [];
     if (kind === 'install') q.push('installer=1');
     if (code) q.push('parrain=' + code);
+    if (EN) q.push('lang=en');
     return APP_URL + (q.length ? '?' + q.join('&') : '');
   }
 
@@ -42,10 +46,44 @@
   // Chiffres réels de l'application (membres, téléphones équipés, échanges, notes, avis),
   // lus en direct : rien n'est écrit en dur dans la page.
   var nb = function (n) {
-    return Number(n).toLocaleString('fr-FR');
+    return Number(n).toLocaleString(EN ? 'en-GB' : 'fr-FR');
+  };
+  // français : « 0 place transmise » ; anglais : « 0 spots handed over »
+  var isMany = function (n) {
+    return EN ? n !== 1 : n > 1;
+  };
+  var T = EN
+    ? {
+        member: ['member', 'members'],
+        exchange: ['spot handed over', 'spots handed over'],
+        membersLabel: ['member', 'members'],
+        installs: ['phone with the app', 'phones with the app'],
+        rating: ['rating', 'ratings'],
+        avg: function (r, n) { return 'average driver rating (' + n + ')'; },
+        on: ' from ',
+        noRating: 'driver rating: no ratings yet',
+        likes: function (l, n) { return 'of members like Parklib (' + l + ' out of ' + n + ')'; },
+        noLikes: 'members who like Parklib: no answers yet',
+        dec: '.',
+      }
+    : {
+        member: ['membre', 'membres'],
+        exchange: ['place transmise', 'places transmises'],
+        membersLabel: ['membre inscrit', 'membres inscrits'],
+        installs: ['téléphone équipé', 'téléphones équipés'],
+        rating: ['avis', 'avis'],
+        avg: function (r, n) { return 'note moyenne des conducteurs (' + n + ')'; },
+        on: ' sur ',
+        noRating: 'note des conducteurs : pas encore d’avis',
+        likes: function (l, n) { return 'des membres aiment Parklib (' + l + ' sur ' + n + ')'; },
+        noLikes: 'membres qui aiment Parklib : pas encore d’avis',
+        dec: ',',
+      };
+  var word = function (n, pair) {
+    return isMany(n) ? pair[1] : pair[0];
   };
   var plural = function (n, one, many) {
-    return nb(n) + ' ' + (n > 1 ? many : one);
+    return nb(n) + ' ' + (isMany(n) ? many : one);
   };
   function fill(sel, value, label) {
     document.querySelectorAll(sel).forEach(function (el) {
@@ -56,19 +94,19 @@
     });
   }
   function showStats(s) {
-    var line = [plural(s.members, 'membre', 'membres'), plural(s.exchanges, 'place transmise', 'places transmises')];
-    fill('[data-stat="members"]', nb(s.members), s.members > 1 ? 'membres inscrits' : 'membre inscrit');
-    fill('[data-stat="installs"]', nb(s.installs), s.installs > 1 ? 'téléphones équipés' : 'téléphone équipé');
-    fill('[data-stat="exchanges"]', nb(s.exchanges), s.exchanges > 1 ? 'places transmises' : 'place transmise');
+    var line = [plural(s.members, T.member[0], T.member[1]), plural(s.exchanges, T.exchange[0], T.exchange[1])];
+    fill('[data-stat="members"]', nb(s.members), word(s.members, T.membersLabel));
+    fill('[data-stat="installs"]', nb(s.installs), word(s.installs, T.installs));
+    fill('[data-stat="exchanges"]', nb(s.exchanges), word(s.exchanges, T.exchange));
     if (s.ratings > 0 && s.rating != null) {
-      var r = String(s.rating).replace('.', ',');
-      fill('[data-stat="rating"]', '★ ' + r + '/5', 'note moyenne des conducteurs (' + plural(s.ratings, 'avis', 'avis') + ')');
-      line.unshift('★ ' + r + '/5 sur ' + plural(s.ratings, 'avis', 'avis'));
-    } else fill('[data-stat="rating"]', '★ –', 'note des conducteurs : pas encore d’avis');
+      var r = String(s.rating).replace('.', T.dec);
+      fill('[data-stat="rating"]', '★ ' + r + '/5', T.avg(r, plural(s.ratings, T.rating[0], T.rating[1])));
+      line.unshift('★ ' + r + '/5' + T.on + plural(s.ratings, T.rating[0], T.rating[1]));
+    } else fill('[data-stat="rating"]', '★ –', T.noRating);
     if (s.votes > 0) {
-      fill('[data-stat="likes"]', Math.round((s.likes / s.votes) * 100) + ' %', 'des membres aiment Parklib (' + nb(s.likes) + ' sur ' + plural(s.votes, 'avis', 'avis') + ')');
-    } else fill('[data-stat="likes"]', '👍 –', 'membres qui aiment Parklib : pas encore d’avis');
-    if (s.installs > 0) fill('[data-stat-installs]', plural(s.installs, 'téléphone équipé', 'téléphones équipés'));
+      fill('[data-stat="likes"]', Math.round((s.likes / s.votes) * 100) + (EN ? '%' : ' %'), T.likes(nb(s.likes), plural(s.votes, T.rating[0], T.rating[1])));
+    } else fill('[data-stat="likes"]', '👍 –', T.noLikes);
+    if (s.installs > 0) fill('[data-stat-installs]', plural(s.installs, T.installs[0], T.installs[1]));
     if (s.members > 1) fill('[data-stat-join]', nb(s.members));
     document.getElementById('chiffres').hidden = false;
     var hero = document.querySelector('[data-stats-line]');
@@ -87,6 +125,45 @@
       })
       .catch(function () {});
   }
+
+  // Visiteur dont le navigateur est dans l'autre langue : petit bandeau pour changer de version
+  // (pas de redirection automatique : chacun reste libre, et les moteurs de recherche voient les deux pages)
+  var browserFr = /^fr/i.test(navigator.language || '');
+  var KEY = 'parklib-site-lang-hint';
+  var hinted = false;
+  try {
+    hinted = !!localStorage.getItem(KEY);
+  } catch (e) {}
+  if (!hinted && browserFr === EN) {
+    var bar = document.createElement('div');
+    bar.className = 'lang-banner';
+    var link = document.createElement('a');
+    link.href = EN ? '../' : 'en/';
+    link.textContent = EN ? 'Voir cette page en français' : 'View this page in English';
+    link.setAttribute('hreflang', EN ? 'fr' : 'en');
+    link.setAttribute('lang', EN ? 'fr' : 'en');
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.setAttribute('aria-label', EN ? 'Close' : 'Fermer');
+    close.textContent = '✕';
+    close.onclick = function () {
+      bar.remove();
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch (e) {}
+    };
+    bar.appendChild(document.createTextNode(EN ? '🇫🇷 ' : '🇬🇧 '));
+    bar.appendChild(link);
+    bar.appendChild(close);
+    document.body.insertBefore(bar, document.body.firstChild);
+  }
+  document.querySelectorAll('[data-lang-switch]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch (e) {}
+    });
+  });
 
   // Téléphone du visiteur : ses étapes d'installation passent en premier
   var ua = navigator.userAgent || '';

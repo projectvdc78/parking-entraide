@@ -544,7 +544,7 @@ export function App({ backend, position, modeInfo }) {
           <div class="success">
             <div class="success-icon" aria-hidden="true">${modal.data.role === 'giver' ? (modal.data.points ? `+${modal.data.points}` : '✓') : 'P'}</div>
             <h2>${modal.data.role === 'giver' ? 'Place transmise !' : 'Vous êtes garé !'}</h2>
-            <p>${modal.text}</p>
+            <p>${String(modal.text).replace(/^(Place transmise !|Vous êtes garé,)\s*/, '').replace(/^./, (c) => c.toUpperCase())}</p>
             ${modal.data.resId && modal.data.pseudo
               ? html`<${RateCard} ctx=${ctx} item=${{ resId: modal.data.resId, pseudo: modal.data.pseudo }} inModal />`
               : null}

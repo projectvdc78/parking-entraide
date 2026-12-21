@@ -118,6 +118,9 @@ export function translate(text, lang) {
     // « Bienvenue Alice ! » : en anglais, pas d'espace avant « ! ? : ; »
     const lead = lang !== 'fr' && t != null && /^[!?:;]/.test(t) ? '' : m[1];
     out = t == null ? text.replace(m[2], localizeNumbers(m[2], lang)) : `${lead}${localizeNumbers(t, lang)}${m[3]}`;
+  } else if (core && /^[!?:;]/.test(core)) {
+    // « … avec <b>Léa</b> ? » : le « ? » est un morceau de texte à part ; en anglais, pas d'espace avant
+    out = core + m[3];
   } else if (core) out = text.replace(m[2], localizeNumbers(m[2], lang));
   if (cache.size > 5000) cache.clear();
   cache.set(text, out);

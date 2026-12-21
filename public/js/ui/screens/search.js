@@ -158,7 +158,7 @@ export function Proposal({ ctx }) {
   return html`<div class="proposal">
     <div class="proposal-card" role="alertdialog" aria-label="Proposition de place">
       <div class="proposal-title">Une place compatible va se libérer</div>
-      <div class="proposal-big">À ${distanceText(p.distDestM)} de votre destination</div>
+      <div class="proposal-big">${`À ${distanceText(p.distDestM)} de votre destination`}</div>
       <div class="proposal-big">Vous pouvez y arriver dans environ ${minutesText(p.etaMin)}</div>
       <div class="muted">${delayText}</div>
       ${p.giverRating ? html`<div class="small">Conducteur qui part : <${RatingBadge} rating=${p.giverRating} /></div>` : null}

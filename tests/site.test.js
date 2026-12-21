@@ -1,5 +1,5 @@
 // Site de présentation (dossier site/) : fichiers présents, liens vers l'application, mentions.
-import { test } from 'node:test';
+import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -60,4 +60,49 @@ test('Google AdSense sur le site de présentation : code de vérification et ads
   const ads = readFileSync(`${dir}ads.txt`, 'utf8');
   assert.match(ads, /^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0\n$/);
   assert.ok(html.includes(ads.split(', ')[1].replace('pub-', 'ca-pub-')), 'même identifiant éditeur');
+});
+
+describe('Version anglaise du site (site/en/)', () => {
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  const enDir = `${dir}en/`;
+
+  test('chaque image, feuille de style et script existe', () => {
+    const refs = [...en.matchAll(/(?:src|href)="([^"#:]+)"/g)].map((m) => m[1]);
+    assert.ok(refs.length > 10);
+    for (const r of refs) assert.ok(existsSync(new URL(r, `file://${enDir}`)), `fichier manquant depuis site/en/ : ${r}`);
+  });
+
+  test("les boutons ouvrent l'application en anglais", () => {
+    const app = [...en.matchAll(/data-app="(\w+)" href="([^"]+)"/g)];
+    assert.ok(app.length >= 6);
+    for (const [, kind, href] of app) {
+      assert.equal(href, kind === 'install' ? 'https://app.parklib.workers.dev/?installer=1&lang=en' : 'https://app.parklib.workers.dev/?lang=en');
+    }
+  });
+
+  test('pages légales en anglais, existantes dans l’application', () => {
+    for (const p of ['about.html', 'legal-notice.html', 'privacy.html']) {
+      assert.match(en, new RegExp(`data-app-page="${p}"`));
+      assert.ok(existsSync(fileURLToPath(new URL(`../public/${p}`, import.meta.url))), `public/${p} manquant`);
+    }
+    assert.match(en, /Fabien Vandecandelaere/);
+    assert.match(en, /mailto:projectvdc78@gmail\.com/);
+  });
+
+  test('liens de langue dans les deux sens, et mêmes blocs dynamiques', () => {
+    assert.match(en, /<html lang="en">/);
+    assert.match(en, /hreflang="fr" href="https:\/\/site\.parklib\.workers\.dev\/"/);
+    assert.match(html, /hreflang="en" href="https:\/\/site\.parklib\.workers\.dev\/en\/"/);
+    assert.match(en, /<link rel="canonical" href="https:\/\/site\.parklib\.workers\.dev\/en\/" \/>/);
+    for (const hook of ['data-stat="members"', 'data-stat="likes"', 'data-stats-line', 'data-stat-installs', 'data-stat-join', 'data-donate-box', 'id="invite"', 'data-device="ios"']) {
+      assert.ok(html.includes(hook) && en.includes(hook), `bloc ${hook} présent dans les deux versions`);
+    }
+    assert.match(en, /<meta name="google-adsense-account" content="ca-pub-5640171592773109" \/>/);
+    assert.doesNotMatch(en, /Ouvrir l'appli|Comment ça marche|Questions fréquentes/, 'pas de français oublié');
+  });
+
+  test('aperçu des liens partagés : image en anglais', () => {
+    assert.match(en, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/en\/share\.jpg" \/>/);
+    assert.ok(existsSync(`${dir}img/en/share.jpg`));
+  });
 });

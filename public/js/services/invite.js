@@ -25,8 +25,10 @@ export function captureUrlParams() {
   const code = cleanCode(url.searchParams.get('parrain') || url.searchParams.get('ref'));
   if (/^[A-Z2-9]{6}$/.test(code)) localStorage.setItem(REF_KEY, JSON.stringify({ code, at: Date.now() }));
   if (url.searchParams.get('installer')) sessionStorage.setItem(INSTALL_KEY, '1');
-  if (['parrain', 'ref', 'installer'].some((k) => url.searchParams.has(k))) {
-    for (const k of ['parrain', 'ref', 'installer']) url.searchParams.delete(k);
+  // (?lang= est lu par services/i18n-dom.js, avant ce nettoyage)
+  const KEYS = ['parrain', 'ref', 'installer', 'lang'];
+  if (KEYS.some((k) => url.searchParams.has(k))) {
+    for (const k of KEYS) url.searchParams.delete(k);
     history.replaceState(history.state, '', url.pathname + (url.search || '') + url.hash);
   }
 }

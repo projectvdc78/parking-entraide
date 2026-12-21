@@ -200,7 +200,10 @@ voiture garée sur l'accueil et dans le formulaire de départ.
 - Boutons **Français / English** sur le premier écran et dans « Mon profil ». Sans choix, l'appli suit la langue du téléphone (français si le téléphone est en français, anglais sinon).
 - Le texte de référence reste le français dans le code. `public/js/core/i18n.js` traduit tout ce qui s'affiche à partir d'un dictionnaire « texte français → traduction » (`i18n-en.js`, `i18n-en-ui.js`, `i18n-en-guide.js`). Une entrée peut contenir des trous : `'Reste {a} · environ {b}'`.
 - Sont traduits : les écrans, les messages du serveur, les consignes vocales du guidage (voix anglaise), les heures (18:25), les nombres (1.5 km) et **les notifications push** (la langue est enregistrée sur le profil).
-- Restent en français pour l'instant : les pages Mentions légales / Confidentialité / À propos, la page de modération et le site de présentation.
+- **Pages d'information en anglais** : `about.html`, `privacy.html`, `legal-notice.html` (en face de `a-propos.html`, `confidentialite.html`, `mentions-legales.html`). Un bouton en haut de chaque page passe à l'autre langue ; les liens de l'appli suivent la langue choisie. La version française reste la version de référence : **modifier les deux** quand une règle change.
+- **Site de présentation en anglais** : `site/en/index.html` (adresse `https://site.parklib.workers.dev/en/`), avec ses captures dans `site/img/en/`. Les deux pages se signalent l'une l'autre aux moteurs de recherche (`hreflang`). Un visiteur dont le téléphone n'est pas dans la langue de la page voit un petit bandeau « View this page in English » / « Voir cette page en français » (pas de redirection automatique).
+- Les liens du site anglais ouvrent l'appli avec `?lang=en` : elle démarre directement en anglais.
+- Reste en français : la page de modération (`/admin.html`).
 - **Ajouter une langue** : copier les fichiers `i18n-en*.js` (par exemple en `i18n-es*.js`), traduire les valeurs, puis l'ajouter à `LANGS` et `DICTS` dans `i18n.js`.
 - Vérifier que tout est traduit : `E2E_I18N_COLLECT=textes.json npm run test:e2e` relève tous les textes affichés pendant les tests.
 
