@@ -13,6 +13,7 @@ import { SearchForm, Searching, Proposal } from './screens/search.js';
 import { GiveForm, Giving } from './screens/give.js';
 import { Reservation } from './screens/reservation.js';
 import { ReportForm } from './screens/report.js';
+import { AlertForm, Leaderboard } from './screens/extras.js';
 import { Profile } from './screens/profile.js';
 import { VehicleWizard } from './screens/vehicle.js';
 import { readSession, writeSession } from './session-state.js';
@@ -52,6 +53,8 @@ function navTargetFor(screen, view, ui) {
     return r.role === 'seeker' && !r.myConfirmed ? { lat: r.spot.lat, lng: r.spot.lng, kind: 'reservation' } : null;
   }
   if (screen === 'proposal') return { lat: view.proposal.spot.lat, lng: view.proposal.spot.lng, kind: 'preview' };
+  // « Retrouver ma voiture » : itinéraire à pied jusqu'à la voiture garée
+  if (screen === 'home' && ui.walk && view.parking) return { lat: view.parking.lat, lng: view.parking.lng, kind: 'car', goal: 'car', mode: 'foot' };
   if (screen === 'searching' && ui.nav) {
     const rep = (view.reports || []).find((x) => x.id === ui.nav.id);
     return rep ? { lat: rep.lat, lng: rep.lng, kind: 'report', id: rep.id } : null;
@@ -74,9 +77,24 @@ function mapSpec(screen, view, ui, pos, nav) {
   switch (screen) {
     case 'home': {
       if (view.parking) L.push({ type: 'parking', lat: view.parking.lat, lng: view.parking.lng, title: 'Ma voiture' });
+      if (nav?.target.kind === 'car') {
+        size = 'large';
+        fit = { key: `walk:${nav.route ? 1 : 0}`, points: [nav.target, me, ...bbox(nav.route)] };
+        break;
+      }
       L.push(...reports);
       const p = me || view.parking;
       fit = p ? { key: `home:${Math.round(p.lat * 500)}:${Math.round(p.lng * 500)}`, points: [p], zoom: 16 } : null;
+      break;
+    }
+    case 'alert-form': {
+      size = 'small';
+      const d = ui.draft?.place;
+      if (d) {
+        L.push({ type: 'dest', lat: d.lat, lng: d.lng, title: d.label || 'Endroit surveillé' });
+        L.push({ type: 'radius', lat: d.lat, lng: d.lng, radiusM: ui.draft.radiusM || 500 });
+        fit = { key: `af:${d.lat}:${d.lng}:${ui.draft.radiusM}`, points: [destinationPoint(d, (ui.draft.radiusM || 500) * 1.2, 0), destinationPoint(d, (ui.draft.radiusM || 500) * 1.2, 180)] };
+      }
       break;
     }
     case 'search-form': {
@@ -324,7 +342,11 @@ export function App({ backend, position, modeInfo }) {
   const nav = useRoute(navTarget, pos);
   useEffect(() => {
     if (ui.nav && screen !== 'searching') setUi({ nav: null });
+    if (ui.walk && screen !== 'home') setUi({ walk: false });
   }, [screen]);
+  useEffect(() => {
+    if (ui.walk && view?.me && !view.parking) setUi({ walk: false }); // voiture retirée entre-temps
+  }, [!!view?.parking]);
 
   // Pilote automatique de la position simulée (en voiture : le long de l'itinéraire)
   const simPath = nav?.target.kind === 'reservation' ? nav.route?.line : null;
@@ -336,7 +358,7 @@ export function App({ backend, position, modeInfo }) {
   }, [view?.reservation?.id, view?.reservation?.myConfirmed, posStatus, simPath]);
 
   // Écran allumé pendant une réservation (GPS envoyé, guidage visible)
-  const resActive = !!view?.reservation && !view.reservation.myConfirmed;
+  const resActive = (!!view?.reservation && !view.reservation.myConfirmed) || (!!ui.walk && screen === 'home');
   useEffect(() => {
     keepScreenOn(resActive);
     return () => keepScreenOn(false);
@@ -344,9 +366,9 @@ export function App({ backend, position, modeInfo }) {
 
   // Rafraîchissement de la page : on retrouve le même écran et le formulaire en cours
   useEffect(() => {
-    const keep = ['search-form', 'give-form', 'report-form'].includes(ui.screen);
-    writeSession(UI_KEY, { screen: keep ? ui.screen : 'home', draft: keep ? ui.draft : null, overlay: ui.overlay });
-  }, [ui.screen, ui.draft, ui.overlay]);
+    const keep = ['search-form', 'give-form', 'report-form', 'alert-form', 'leaderboard'].includes(ui.screen);
+    writeSession(UI_KEY, { screen: keep ? ui.screen : 'home', draft: keep ? ui.draft : null, overlay: ui.overlay, walk: !!ui.walk && ui.screen === 'home' });
+  }, [ui.screen, ui.draft, ui.overlay, ui.walk]);
   const ctx = {
     view,
     ui,
@@ -450,6 +472,8 @@ export function App({ backend, position, modeInfo }) {
   else if (screen === 'search-form') body = html`<${SearchForm} ctx=${ctx} />`;
   else if (screen === 'give-form') body = html`<${GiveForm} ctx=${ctx} />`;
   else if (screen === 'report-form') body = html`<${ReportForm} ctx=${ctx} />`;
+  else if (screen === 'alert-form') body = html`<${AlertForm} ctx=${ctx} />`;
+  else if (screen === 'leaderboard') body = html`<${Leaderboard} ctx=${ctx} />`;
   else body = html`<${Home} ctx=${ctx} />`;
 
   const me = view?.me;

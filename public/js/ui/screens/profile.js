@@ -15,6 +15,7 @@ import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
 import { ReferralSection } from '../referral.js';
 import { TrustSection } from '../trust.js';
+import { FavoritesSection, AlertsSection } from './extras.js';
 import { DonateBlock, donationUrl } from '../donate.js';
 import { InstallSteps, useInstallState } from '../install.js';
 
@@ -160,6 +161,16 @@ export function Profile({ ctx, onClose }) {
     <${Section} title="Mes véhicules">
       ${view.vehicles.map((v) => html`<${VehicleRow} ctx=${ctx} v=${v} isDefault=${v.id === me.defaultVehicleId} key=${v.id} />`)}
       ${view.vehicles.length < 5 ? html`<${Btn} kind="ghost" onClick=${() => ctx.setUi({ overlay: 'vehicle' })}>+ Ajouter un véhicule</${Btn}>` : null}
+    </${Section}>
+
+    <${FavoritesSection} ctx=${ctx} />
+    <${AlertsSection} ctx=${ctx} />
+    <${Section} title="Classement du quartier">
+      <label class="check">
+        <input type="checkbox" checked=${me.settings.leaderboard !== false} onChange=${(e) => ctx.act('updateProfile', { settings: { leaderboard: e.target.checked } })} />
+        <span>Apparaître dans le classement du quartier (pseudonyme et nombre de places données)</span>
+      </label>
+      <${Btn} kind="ghost" onClick=${() => (ctx.setUi({ overlay: null }), ctx.go('leaderboard'))}>🏆 Voir le classement</${Btn}>
     </${Section}>
 
     <${Section} title="Notifications">

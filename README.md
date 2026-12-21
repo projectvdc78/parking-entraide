@@ -195,6 +195,25 @@ cartes :
 L'adresse d'un point (`reverseAddress` dans `public/js/services/geocode.js`) est aussi affichée pour la
 voiture garée sur l'accueil et dans le formulaire de départ.
 
+### Adresses favorites, alertes, « Retrouver ma voiture », classement du quartier
+
+- **Adresses** (Maison, Travail, ou un autre nom) : « ☆ Enregistrer cette adresse » sous l'endroit choisi ;
+  elles s'affichent ensuite en un appui sous la barre de recherche. Gardées sur le serveur avec le compte
+  (10 au plus), supprimables dans *Mon profil*.
+- **Alertes** (bouton « Alertes » de l'accueil) : un endroit, une distance (300 m, 500 m, 1 km), des jours
+  et une plage horaire, à l'heure du téléphone (fuseau envoyé avec l'alerte ; une plage peut passer minuit,
+  « de 0 h à 0 h » = toute la journée). Quand un départ est annoncé (et pas pris tout de suite par un
+  conducteur qui cherche) ou qu'une place est signalée dans la zone, la personne reçoit une notification
+  (au plus une toutes les 10 min par alerte, rien si elle cherche déjà) et un bandeau « Chercher une place
+  là-bas » qui pré-remplit la recherche. 5 alertes au plus.
+- **Retrouver ma voiture** : sur la carte « Ma voiture » de l'accueil, guidage **à pied** (serveur OSRM
+  `routed-foot`, `routing.footUrl` dans `public/config.js`), voix, Google Maps / Plans à pied, écran
+  allumé, et le guidage reprend après un rafraîchissement.
+- **Classement du quartier** (bouton « Classement ») : conducteurs à moins de 3 km, 30 derniers jours,
+  rangés par places transmises (seulement celles qui ont rapporté des points, pour éviter la triche entre
+  amis) puis par signalements jugés utiles (premier « merci »). Le quartier de chaque aide est gardé à
+  ~100 m près, 90 jours. On peut ne pas apparaître (*Mon profil* ou l'écran du classement).
+
 ### Dons
 
 Mettez l'adresse de votre page de dons (Ko-fi, PayPal, Tipeee…) dans `donationUrl` de `public/config.js`
@@ -445,7 +464,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-103 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+122 tests (moteur, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -457,7 +476,7 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Neuf scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
+Dix scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
 puis les notes en étoiles, « Vous aimez Parklib ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
@@ -470,7 +489,9 @@ formulaire, jamais l'écran d'inscription), la carte en plein écran, et le guid
 (« Y aller », voix coupée, arrêt du guidage), le parrainage et l'installation (lien d'invitation partagé,
 ouvert sur un iPhone simulé avec l'aide à l'installation, code enregistré, visible des deux côtés), et
 la localisation coupée puis retrouvée (refusée, autorisée puis retour dans l'appli, coupée en arrière-plan,
-« Réessayer »), ainsi que les notifications bloquées puis réautorisées (réabonnement automatique).
+« Réessayer »), ainsi que les notifications bloquées puis réautorisées (réabonnement automatique), et
+« Retrouver ma voiture » à pied, l'adresse « Maison », une alerte reçue quand un autre conducteur part tout
+près (puis la recherche pré-remplie) et le classement du quartier.
 Le calculateur d'itinéraire est remplacé par un faux trajet. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :

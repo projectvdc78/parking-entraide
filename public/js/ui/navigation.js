@@ -10,13 +10,19 @@ import { speak, voiceEnabled, setVoiceEnabled, voiceSupported, unlockSpeech } fr
 
 const REROUTE_EVERY_MS = 10000; // au plus un recalcul toutes les 10 s
 const RETRY_AFTER_MS = 30000; // service indisponible : nouvel essai après 30 s
-const ARRIVED_M = 30;
+const ARRIVED_M = { car: 30, foot: 20 };
+const GOAL = {
+  spot: { here: 'la place est ici', to: "jusqu'à la place", aria: "Guidage jusqu'à la place" },
+  car: { here: 'votre voiture est ici', to: "jusqu'à votre voiture", aria: "Guidage à pied jusqu'à votre voiture" },
+};
+const goalOf = (target) => GOAL[target?.goal] || GOAL.spot;
 
 /** Itinéraire vers `target` depuis `pos`, recalculé quand le conducteur quitte le trajet. */
 export function useRoute(target, pos) {
   const [st, setSt] = useState({ key: null, route: null, status: 'idle', n: 0 });
   const meta = useRef({ key: null, at: 0, busy: false });
-  const key = target ? `${target.lat.toFixed(5)},${target.lng.toFixed(5)}` : null;
+  const mode = target?.mode === 'foot' ? 'foot' : 'car';
+  const key = target ? `${mode}:${target.lat.toFixed(5)},${target.lng.toFixed(5)}` : null;
 
   useEffect(() => {
     const m = meta.current;
@@ -31,7 +37,7 @@ export function useRoute(target, pos) {
     m.key = key;
     m.at = now;
     m.busy = true;
-    fetchRoute(pos, target)
+    fetchRoute(pos, target, { mode })
       .then((route) => setSt((s) => ({ key, route: route || (s.key === key ? s.route : null), status: route ? 'ok' : 'error', n: s.n + 1 })))
       .catch(() => setSt((s) => ({ key, route: s.key === key ? s.route : null, status: s.key === key && s.route ? 'ok' : 'error', n: s.n })))
       .finally(() => {
@@ -47,7 +53,8 @@ export function useRoute(target, pos) {
     status: s.status === 'idle' ? 'loading' : s.status,
     version: s.n,
     progress: s.route && pos ? routeProgress(s.route, pos) : null,
-    arrived: !!(pos && distanceM(pos, target) <= ARRIVED_M),
+    mode,
+    arrived: !!(pos && distanceM(pos, target) <= ARRIVED_M[mode]),
   };
 }
 
@@ -63,7 +70,7 @@ function useVoiceGuidance(nav, active) {
     if (nav.arrived) {
       if (!said.current.has('arrive')) {
         said.current.add('arrive');
-        speak('Vous êtes arrivé. La place est ici.');
+        speak(`Vous êtes arrivé : ${goalOf(nav.target).here}.`);
       }
       return;
     }
@@ -76,7 +83,7 @@ function useVoiceGuidance(nav, active) {
       const first = lastVersion.current === 0;
       lastVersion.current = v;
       said.current.add(k('far'));
-      speak(`${first ? `C'est parti : ${minutesText(Math.max(1, Math.round(p.remainingS / 60)))} jusqu'à la place.` : 'Nouvel itinéraire.'} Dans ${spokenDistance(p.toNextM)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`);
+      speak(`${first ? `C'est parti : ${minutesText(Math.max(1, Math.round(p.remainingS / 60)))} ${goalOf(nav.target).to}.` : 'Nouvel itinéraire.'} Dans ${spokenDistance(p.toNextM)}, ${text.charAt(0).toLowerCase()}${text.slice(1)}.`);
       return;
     }
     if (p.toNextM <= 45 && !said.current.has(k('near'))) {
@@ -90,8 +97,8 @@ function useVoiceGuidance(nav, active) {
   }, [active, nav?.version, nav?.progress?.nextIndex, Math.round((nav?.progress?.toNextM || 0) / 10), nav?.arrived]);
 }
 
-function ExternalNav({ target }) {
-  return externalNavLinks(target).map((l) => html`<a class="btn btn-ghost btn-sm" href=${l.href} target="_blank" rel="noopener" data-nav=${l.id}>${l.label}</a>`);
+function ExternalNav({ target, mode }) {
+  return externalNavLinks(target, mode).map((l) => html`<a class="btn btn-ghost btn-sm" href=${l.href} target="_blank" rel="noopener" data-nav=${l.id}>${l.label}</a>`);
 }
 
 /**
@@ -106,7 +113,7 @@ export function NavPanel({ nav, voice = true, onStop = null }) {
   const p = nav.progress;
   let main;
   if (nav.arrived) {
-    main = html`<div class="nav-next"><span class="nav-arrow" aria-hidden="true">P</span><div class="nav-instruction">Vous êtes arrivé : la place est ici.</div></div>`;
+    main = html`<div class="nav-next"><span class="nav-arrow" aria-hidden="true">${nav.target.goal === 'car' ? '🚗' : 'P'}</span><div class="nav-instruction">Vous êtes arrivé : ${goalOf(nav.target).here}.</div></div>`;
   } else if (p?.next) {
     main = html`<div class="nav-next">
         <span class="nav-arrow" aria-hidden="true">${ARROWS[stepIcon(p.next)]}</span>
@@ -121,7 +128,8 @@ export function NavPanel({ nav, voice = true, onStop = null }) {
   } else {
     main = html`<p class="muted">${p === null && nav.status === 'ok' ? 'En attente de votre position…' : 'Calcul de l’itinéraire…'}</p>`;
   }
-  return html`<div class="nav-panel" role="region" aria-label="Guidage jusqu'à la place">
+  const foot = nav.mode === 'foot';
+  return html`<div class=${`nav-panel${foot ? ' nav-foot' : ''}`} role="region" aria-label=${goalOf(nav.target).aria}>
     ${main}
     <div class="nav-actions">
       ${voice && voiceSupported()
@@ -129,10 +137,10 @@ export function NavPanel({ nav, voice = true, onStop = null }) {
             ${voiceOn ? '🔊 Voix' : '🔇 Voix coupée'}
           </button>`
         : null}
-      <${ExternalNav} target=${nav.target} />
+      <${ExternalNav} target=${nav.target} mode=${nav.mode} />
       ${onStop ? html`<button type="button" class="btn btn-ghost btn-sm" onClick=${onStop}>Arrêter le guidage</button>` : null}
     </div>
-    <p class="muted small">Avec Waze ou Google Maps, revenez sur Parklib en arrivant pour confirmer.</p>
+    ${foot ? null : html`<p class="muted small">Avec Waze ou Google Maps, revenez sur Parklib en arrivant pour confirmer.</p>`}
     ${CONFIG.routing?.attribution ? html`<p class="muted tiny">${CONFIG.routing.attribution}</p>` : null}
   </div>`;
 }

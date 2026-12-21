@@ -147,6 +147,7 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
   const routeCalls = [];
   await ctx.route(/routing\.openstreetmap\.de/, (r) => {
     const q = parseOsrmUrl(r.request().url());
+    q.foot = /routed-foot/.test(r.request().url());
     routeCalls.push(q);
     r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fakeOsrm(q.from, q.to)) });
   });
@@ -622,6 +623,77 @@ async function scenarioReportGuidance(browser) {
   return [ana, bob];
 }
 
+/** Retrouver sa voiture à pied, adresse « Maison », alerte programmée, classement du quartier. */
+async function scenarioExtras(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const CAR = { lat: 48.853, lng: 2.369 };
+  const HOME = { lat: 48.8566, lng: 2.369 }; // ~400 m au nord de la voiture
+  const zoe = await phone(browser, base, 'zoe', { mode: 'online', pos: CAR });
+  const max = await phone(browser, base, 'max', { mode: 'online', pos: { lat: 48.8575, lng: 2.3705 } });
+  await onboard(zoe, 'Zoé', 'Renault Clio 2020 bleue');
+  await onboard(max, 'Max', 'Peugeot 208 2021 blanche');
+
+  // 1. Retrouver ma voiture : guidage à pied
+  await click(zoe, 'Ma voiture est garée à ma position', 600);
+  await click(zoe, /^NORMAL\b/i, 500);
+  await zoe.evaluate((p) => localStorage.setItem('pe-sim-pos', JSON.stringify(p)), HOME);
+  await zoe.reload();
+  await zoe.waitForSelector('#app');
+  await until(zoe, 'bouton « Retrouver ma voiture »', async () => /Retrouver ma voiture · \d+ m/.test(await text(zoe)), 15);
+  await click(zoe, /Retrouver ma voiture/, 600);
+  await until(zoe, 'guidage à pied', async () => /Tournez à (droite|gauche)/.test(await text(zoe)), 10);
+  assert.ok(zoe.routeCalls.some((q) => q.foot), 'itinéraire calculé à pied');
+  assert.match(await text(zoe), /À pied : \d+ m/);
+  const links = await zoe.locator('.walk-card [data-nav]').evaluateAll((a) => a.map((x) => x.href));
+  assert.ok(links.some((h) => /travelmode=walking/.test(h)), 'Google Maps à pied');
+  assert.ok(!links.some((h) => /waze/.test(h)), 'pas de Waze à pied');
+  assert.equal(await zoe.locator('.actions').count(), 0, "l'accueil laisse la place au guidage");
+  await click(zoe, 'Arrêter le guidage', 400);
+  assert.equal(await zoe.locator('.walk-card').count(), 0);
+
+  // 2. Adresse « Maison » enregistrée, proposée ensuite en un appui
+  await click(zoe, 'Je cherche une place', 500);
+  await click(zoe, /^Ma position$/, 400);
+  await click(zoe, 'Enregistrer cette adresse', 300);
+  await zoe.locator('.fav-form').getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await until(zoe, 'adresse enregistrée', async () => /Adresse enregistrée : « Maison »/.test(await text(zoe)), 10);
+  await zoe.locator('.place-clear').click();
+  await click(zoe, /Maison/, 300);
+  assert.equal(await zoe.locator('.place-input').inputValue(), 'Maison');
+  await click(zoe, 'Annuler', 400);
+
+  // 3. Alerte « Maison », toute la journée : prévenue quand Max annonce son départ tout près
+  await zoe.locator('.home-link', { hasText: 'Alertes' }).click();
+  await until(zoe, 'formulaire d’alerte', async () => /Me prévenir quand une place se libère/i.test(await text(zoe)), 5);
+  assert.equal(await zoe.locator('.place-input').inputValue(), 'Maison', 'Maison proposée par défaut');
+  await click(zoe, 'Tous les jours', 200);
+  await zoe.locator('.time-range input').nth(0).fill('00:00');
+  await zoe.locator('.time-range input').nth(1).fill('00:00');
+  await click(zoe, 'Créer l’alerte', 800);
+  await until(zoe, 'alerte créée', async () => /1 alerte active/.test(await text(zoe)), 10);
+  await announce(max, '10 min');
+  await until(zoe, 'alerte reçue', async () => /Une place va se libérer à \d+ m de « Maison » \(dans 10 min\)/.test(await text(zoe)), 40);
+  await click(zoe, 'Chercher une place là-bas', 600);
+  assert.equal(await zoe.locator('.place-input').inputValue(), 'Maison', 'recherche pré-remplie');
+  await click(zoe, 'Lancer la recherche', 800);
+  await until(zoe, 'place de Max proposée', async () => /proposée|Une place va se libérer pour vous/i.test(await text(zoe)), 20);
+
+  // 4. Classement du quartier (personne n'a encore transmis de place)
+  const ana = await phone(browser, base, 'ana-classement', { mode: 'online', pos: HOME });
+  await onboard(ana, 'Ana', 'Renault Captur 2023 rouge');
+  await ana.locator('.home-link', { hasText: 'Classement' }).click();
+  await until(ana, 'classement', async () => /Personne n'a encore donné de place ici/.test(await text(ana)), 10);
+  await ana.getByLabel(/Apparaître dans le classement/).uncheck();
+  await until(ana, 'retrait du classement', async () => /Vous n’apparaissez plus dans le classement/.test(await text(ana)), 5);
+
+  // Mon profil : adresses et alertes
+  await zoe.getByRole('button', { name: 'Mon profil' }).click();
+  await until(zoe, 'profil', async () => /Mes adresses/.test(await text(zoe)), 5);
+  const prof = await text(zoe);
+  assert.match(prof, /Mes alertes[\s\S]*Maison[\s\S]*tous les jours, toute la journée · à moins de 500 m/);
+  return [zoe, max, ana];
+}
+
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 
 async function scenarioReferralInstall(browser) {
@@ -733,6 +805,7 @@ try {
     ['Guidage vers une place signalée', scenarioReportGuidance],
     ['Parrainage et installation', scenarioReferralInstall],
     ['Localisation coupée puis retrouvée', scenarioLocationBack],
+    ['Voiture, adresses, alertes et classement', scenarioExtras],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {

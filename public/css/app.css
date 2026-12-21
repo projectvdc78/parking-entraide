@@ -1851,3 +1851,193 @@ textarea:focus {
   font-weight: 700;
   text-decoration: none;
 }
+/* adresses favorites */
+.place-favs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.place-fav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.place-save {
+  margin-top: 6px;
+}
+.fav-form {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 8px;
+}
+.fav-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.fav-choices .chip {
+  min-height: 44px;
+}
+/* accueil : alertes et classement */
+.home-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.home-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.home-link > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.home-link-icon {
+  font-size: 1.4rem;
+}
+/* alertes */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day {
+  aspect-ratio: 1;
+  max-height: 48px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.day.on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+.days-quick {
+  margin-top: 6px;
+  gap: 14px;
+}
+.time-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.time-range label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+}
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+.alert-item .place-text {
+  flex: 1;
+}
+.icon-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-2);
+  font: inherit;
+  cursor: pointer;
+}
+.switch input {
+  width: 22px;
+  height: 22px;
+}
+.list-item .icon-btn {
+  margin-left: auto;
+}
+.list > .list-item:has(.icon-btn) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: default;
+}
+.list > .list-item:has(.icon-btn) .place-text {
+  flex: 1;
+}
+/* classement du quartier */
+.board {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0;
+  display: grid;
+  gap: 6px;
+}
+.board-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.board-row.me {
+  border: 2px solid var(--blue);
+  background: #eff6ff;
+}
+.board-rank {
+  width: 32px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.board-name {
+  display: flex;
+  flex-direction: column;
+}
+.board-mine {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+.empty {
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px dashed var(--line);
+}
+.empty p {
+  margin: 0 0 6px;
+}
+/* retrouver ma voiture */
+.walk-card .nav-panel {
+  margin: 0;
+}

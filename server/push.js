@@ -55,6 +55,7 @@ const TITLES = {
   transmitted: 'Place transmise',
   thanks: 'Merci !',
   referral: 'Parrainage',
+  watch: 'Alerte : une place se libère',
 };
 
 export function notificationPayload(n) {

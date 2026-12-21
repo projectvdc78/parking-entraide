@@ -12,6 +12,7 @@ import { PushCard } from '../push-card.js';
 import { InviteCard } from '../referral.js';
 import { InstallCard, useInstallState, shouldShowInstallCard } from '../install.js';
 import { RateCard, SuspendedBanner } from '../trust.js';
+import { WatchBanner, FindCarButton, WalkToCar } from './extras.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
 
@@ -43,9 +44,19 @@ export function Home({ ctx }) {
   const showReminder =
     pk && pk.quality && view.me.settings.reminders && ctx.now() - pk.since > 15 * 60000 && Date.now() - dismissed > 2 * 3600000;
 
+  if (ctx.ui.walk && pk) {
+    // guidage à pied jusqu'à la voiture : rien d'autre à l'écran
+    return html`<div class="home">
+      <${LocationNotice} ctx=${ctx} />
+      <${WalkToCar} ctx=${ctx} />
+    </div>`;
+  }
+  const watchesOn = (view.me.watches || []).filter((w) => w.on).length;
+
   return html`<div class="home">
     <${LocationNotice} ctx=${ctx} />
     <${SuspendedBanner} ctx=${ctx} />
+    <${WatchBanner} ctx=${ctx} />
     ${toRate
       ? html`<${RateCard} key=${toRate.resId} ctx=${ctx} item=${toRate} onStart=${() => setRated(toRate)} onDone=${() => setRated(null)} />`
       : null}
@@ -71,6 +82,16 @@ export function Home({ ctx }) {
         <span class="act-icon" aria-hidden="true">!</span><span>Je signale une place libre</span>
       </${Btn}>
     </div>
+    <div class="home-links">
+      <button type="button" class="home-link" onClick=${() => go('alert-form')}>
+        <span class="home-link-icon" aria-hidden="true">🔔</span>
+        <span><b>Alertes</b><span class="li-sub">${watchesOn ? pluralize(watchesOn, 'alerte active', 'alertes actives') : 'Prévenez-moi près de chez moi'}</span></span>
+      </button>
+      <button type="button" class="home-link" onClick=${() => go('leaderboard')}>
+        <span class="home-link-icon" aria-hidden="true">🏆</span>
+        <span><b>Classement</b><span class="li-sub">Qui aide le plus ici</span></span>
+      </button>
+    </div>
 
     ${pk
       ? html`<${Card}>
@@ -82,6 +103,7 @@ export function Home({ ctx }) {
               <div class="muted">Garée depuis ${clockText(pk.since)}${pk.quality ? ` · espace ${COMFORT_LABELS[pk.quality].toLowerCase()}` : ''}</div>
             </div>
           </div>
+          <${FindCarButton} ctx=${ctx} />
           <div class="row">
             <${Btn} kind="ghost" onClick=${() => setRequal(true)}>${pk.quality ? 'Modifier l’espace' : 'Qualifier ma place'}</${Btn}>
             <${Btn} kind="ghost" onClick=${() => ctx.act('clearParking')}>Je ne suis plus garé</${Btn}>

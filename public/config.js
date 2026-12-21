@@ -63,6 +63,8 @@ export default {
   // Pour un vrai lancement : votre propre serveur OSRM, ou un service compatible.
   routing: {
     url: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
+    // à pied (« Retrouver ma voiture »)
+    footUrl: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
     attribution: 'Itinéraire : OSRM / FOSSGIS, données © OpenStreetMap',
   },
 };

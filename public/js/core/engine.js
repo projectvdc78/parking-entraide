@@ -313,6 +313,7 @@ function updateProfile(state, userId, { pseudo, settings } = {}) {
   u.pseudo = p;
   if (settings && typeof settings === 'object') {
     if (typeof settings.reminders === 'boolean') u.settings.reminders = settings.reminders;
+    if (typeof settings.leaderboard === 'boolean') u.settings.leaderboard = settings.leaderboard;
   }
 }
 
@@ -1134,6 +1135,7 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
     giver.points += points;
     giver.lastRewardAt = now;
     state.rewards.push({ at: now, giverId: giver.id, seekerId: seeker.id });
+    addHelp(giver, now, spot, 'give'); // classement du quartier (seulement les échanges qui rapportent des points)
   }
   r.pointsAwarded = points;
   r.noPointsReason = reason;
@@ -1232,9 +1234,12 @@ function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, qua
     convertToReport(state, spot, now, 'giver_left');
     addHistory(state.users[userId], now, 'Place signalée en partant (merci !)', 0, 0);
     notify(state, now, userId, 'thanks', 'Merci pour le signalement ! Votre place est visible quelques minutes par la communauté.', 'success');
+    notifyWatchers(state, spot, now);
     return id;
   }
   runMatching(state, now);
+  // personne ne l'a prise tout de suite : on prévient ceux qui ont une alerte sur ce quartier
+  if (spot.status === 'open') notifyWatchers(state, spot, now);
   return id;
 }
 
@@ -1298,6 +1303,7 @@ function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicl
   };
   u.reportTimes = [...recent, now];
   notify(state, now, userId, 'thanks', `Merci ! Place signalée – disponibilité non garantie. Le signalement expire dans ${RULES.reportTtlMin} min.`, 'success');
+  notifyWatchers(state, state.spots[id], now);
   return id;
 }
 
@@ -1313,6 +1319,7 @@ function thankReport(state, userId, { spotId } = {}, now) {
   if (s.userId === userId) fail('own_report', "C'est votre propre signalement.");
   if (s.thanks.includes(userId)) return;
   s.thanks.push(userId);
+  if (s.thanks.length === 1 && state.users[s.userId]) addHelp(state.users[s.userId], now, s, 'report');
   notify(state, now, s.userId, 'thanks', `${u.pseudo} vous remercie pour votre signalement 👍`, 'success');
 }
 
@@ -2078,6 +2085,8 @@ export function buildView(state, userId, now) {
       suspendedUntil: isSuspended(u, now) ? u.suspendedUntil : null,
       appLike: u.appLike ?? null,
       installed: !!u.installedAt,
+      favorites: (u.favorites || []).map((f) => ({ ...f })),
+      watches: (u.watches || []).map(({ lastAt, ...w }) => ({ ...w, place: { ...w.place }, days: [...w.days] })),
       blocked: (u.blocked || []).map((x) => ({ key: x.key, pseudo: x.pseudo, at: x.at })),
       defaultVehicleId: u.defaultVehicleId,
       rewardCooldownUntil:
@@ -2213,6 +2222,227 @@ export function buildView(state, userId, now) {
 }
 
 // ---------------------------------------------------------------------------
+// Adresses favorites (Maison, Travail…)
+// ---------------------------------------------------------------------------
+
+export const FAVORITE_ICONS = ['home', 'work', 'star'];
+const FAVORITE_DEFAULT_NAMES = { home: 'Maison', work: 'Travail', star: 'Favori' };
+const MAX_FAVORITES = 10;
+
+function cleanText(v, max) {
+  return String(v ?? '')
+    .replace(/[<>\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, max);
+}
+
+function cleanPlace(input, what = 'Indiquez un endroit.') {
+  const p = input && { lat: Number(input.lat), lng: Number(input.lng) };
+  if (!isValidPoint(p)) fail('place_required', what);
+  return { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 };
+}
+
+function saveFavorite(state, userId, { id, icon, name, lat, lng, title, sub } = {}) {
+  const u = getUser(state, userId);
+  const list = (u.favorites ||= []);
+  const ic = FAVORITE_ICONS.includes(icon) ? icon : 'star';
+  const fav = {
+    id: null,
+    icon: ic,
+    name: cleanText(name, 30) || FAVORITE_DEFAULT_NAMES[ic],
+    ...cleanPlace({ lat, lng }, "Choisissez l'endroit à enregistrer."),
+    title: cleanText(title, 120),
+    sub: cleanText(sub, 120),
+  };
+  let cur = id ? list.find((f) => f.id === id) : null;
+  if (!cur && ic !== 'star') cur = list.find((f) => f.icon === ic); // une seule « Maison », un seul « Travail »
+  if (cur) {
+    Object.assign(cur, { ...fav, id: cur.id });
+    return cur.id;
+  }
+  if (list.length >= MAX_FAVORITES) fail('favorites_full', `${MAX_FAVORITES} adresses au maximum : supprimez-en une dans Mon profil.`);
+  fav.id = newId(state, 'f');
+  list.push(fav);
+  return fav.id;
+}
+
+function deleteFavorite(state, userId, { id } = {}) {
+  const u = getUser(state, userId);
+  u.favorites = (u.favorites || []).filter((f) => f.id !== id);
+}
+
+// ---------------------------------------------------------------------------
+// Alertes : « prévenez-moi si une place se libère près de chez moi, en semaine de 17 h 30 à 19 h »
+// ---------------------------------------------------------------------------
+
+const MAX_WATCHES = 5;
+const WATCH_RADII = [300, 500, 1000];
+const WATCH_COOLDOWN_MIN = 10; // au plus une alerte toutes les 10 min par alerte
+const DEFAULT_TZ = 'Europe/Paris';
+const clockFormats = new Map();
+
+function validTz(tz) {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return DEFAULT_TZ;
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: tz });
+    return tz;
+  } catch {
+    return DEFAULT_TZ;
+  }
+}
+
+const WEEKDAYS = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+
+/** Jour (0 = lundi) et minute de la journée à l'heure locale de l'alerte. */
+export function localClock(now, tz) {
+  let f = clockFormats.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    clockFormats.set(tz, f);
+  }
+  const parts = Object.fromEntries(f.formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+  return { day: WEEKDAYS[parts.weekday] ?? 0, min: (Number(parts.hour) % 24) * 60 + Number(parts.minute) };
+}
+
+/** L'alerte est-elle active maintenant ? (une plage qui passe minuit compte pour le jour où elle commence) */
+export function watchActive(w, now) {
+  if (!w.on) return false;
+  const { day, min } = localClock(now, w.tz || DEFAULT_TZ);
+  if (w.fromMin < w.toMin) return w.days.includes(day) && min >= w.fromMin && min < w.toMin;
+  if (w.fromMin === w.toMin) return w.days.includes(day); // toute la journée
+  if (min >= w.fromMin) return w.days.includes(day);
+  return min < w.toMin && w.days.includes((day + 6) % 7);
+}
+
+function saveWatch(state, userId, { id, place, radiusM, days, fromMin, toMin, tz, on } = {}) {
+  const u = getUser(state, userId);
+  const list = (u.watches ||= []);
+  const cur = id ? list.find((w) => w.id === id) : null;
+  if (id && !cur) fail('watch_not_found', "Cette alerte n'existe plus.");
+  if (cur && place === undefined && days === undefined && fromMin === undefined && typeof on === 'boolean') {
+    cur.on = on; // simple marche / arrêt
+    return cur.id;
+  }
+  const pl = { ...cleanPlace(place, 'Choisissez l’endroit à surveiller.'), label: cleanText(place?.label || place?.title, 60) || 'Endroit choisi' };
+  const ds = [...new Set((Array.isArray(days) ? days : []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
+  if (!ds.length) fail('days_required', 'Choisissez au moins un jour.');
+  const minute = (m) => {
+    const x = Math.round(Number(m));
+    if (!Number.isFinite(x) || x < 0 || x > 1439) fail('time_invalid', 'Heure invalide.');
+    return x;
+  };
+  const w = {
+    id: cur?.id || null,
+    place: pl,
+    radiusM: WATCH_RADII.includes(Number(radiusM)) ? Number(radiusM) : 500,
+    days: ds,
+    fromMin: minute(fromMin),
+    toMin: minute(toMin),
+    tz: validTz(tz),
+    on: on !== false,
+    lastAt: cur?.lastAt || null,
+  };
+  if (cur) {
+    Object.assign(cur, w);
+    return cur.id;
+  }
+  if (list.length >= MAX_WATCHES) fail('watches_full', `${MAX_WATCHES} alertes au maximum.`);
+  w.id = newId(state, 'w');
+  list.push(w);
+  return w.id;
+}
+
+function deleteWatch(state, userId, { id } = {}) {
+  const u = getUser(state, userId);
+  u.watches = (u.watches || []).filter((w) => w.id !== id);
+}
+
+/** Nouvelle place (départ annoncé ou signalement) : on prévient ceux qui surveillent ce quartier. */
+function notifyWatchers(state, spot, now) {
+  if (!spot) return;
+  for (const u of Object.values(state.users)) {
+    if (u.bot || u.id === spot.userId || !u.watches?.length || isSuspended(u, now)) continue;
+    if (activeSearchOf(state, u.id) || activeReservationOf(state, u.id)) continue; // déjà en recherche : la proposition arrive d'elle-même
+    if (isBlocked(state, u.id, spot.userId)) continue;
+    for (const w of u.watches) {
+      if (w.lastAt && now - w.lastAt < WATCH_COOLDOWN_MIN * MIN) continue;
+      const d = distanceM(spot, w.place);
+      if (d > w.radiusM || !watchActive(w, now)) continue;
+      w.lastAt = now;
+      const where = `à ${distanceText(d)} de « ${w.place.label} »`;
+      const text =
+        spot.status !== 'report'
+          ? `Une place va se libérer ${where}${spot.mode === 'delay' ? ` (dans ${minutesText(spot.delayMin)})` : ''}. Lancez une recherche pour qu'elle vous soit proposée.`
+          : `Une place libre vient d'être signalée ${where} (disponibilité non garantie).`;
+      notify(state, now, u.id, 'watch', text, 'alert', { watchId: w.id, dest: { lat: w.place.lat, lng: w.place.lng, label: w.place.label }, radiusM: w.radiusM });
+      break; // un seul message par place
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Classement du quartier : places données et signalements utiles des 30 derniers jours
+// ---------------------------------------------------------------------------
+
+const HELP_KEEP_DAYS = 90;
+const HELP_MAX = 80;
+export const LEADERBOARD = { radiusM: 3000, days: 30, top: 10 };
+
+function addHelp(u, now, spot, kind) {
+  const list = (u.helps ||= []);
+  list.push({ at: now, lat: Math.round(spot.lat * 1000) / 1000, lng: Math.round(spot.lng * 1000) / 1000, kind });
+  const keep = list.filter((h) => now - h.at < HELP_KEEP_DAYS * 24 * 60 * MIN);
+  u.helps = keep.slice(-HELP_MAX);
+}
+
+function leaderboard(state, userId, { lat, lng } = {}, now) {
+  const me = getUser(state, userId);
+  let center = { lat: Number(lat), lng: Number(lng) };
+  if (!isValidPoint(center)) center = state.parkings[userId] || me.favorites?.find((f) => f.icon === 'home') || null;
+  if (!center) fail('position_required', 'Activez la localisation pour voir le classement près de chez vous.');
+  const since = now - LEADERBOARD.days * 24 * 60 * MIN;
+  const rows = [];
+  for (const u of Object.values(state.users)) {
+    if (u.bot || isSuspended(u, now)) continue;
+    let gives = 0;
+    let reports = 0;
+    for (const h of u.helps || []) {
+      if (h.at < since || distanceM(h, center) > LEADERBOARD.radiusM) continue;
+      if (h.kind === 'give') gives++;
+      else reports++;
+    }
+    if (!gives && !reports) continue;
+    const hidden = u.settings?.leaderboard === false;
+    if (hidden && u.id !== userId) continue;
+    rows.push({ u, gives, reports, hidden });
+  }
+  rows.sort((a, b) => b.gives - a.gives || b.reports - a.reports || a.u.pseudo.localeCompare(b.u.pseudo, 'fr'));
+  const listed = rows.filter((r) => !r.hidden);
+  let rank = 0;
+  let prev = null;
+  const ranked = listed.map((r, i) => {
+    const k = `${r.gives}:${r.reports}`;
+    if (k !== prev) rank = i + 1; // ex aequo : même rang
+    prev = k;
+    return { rank, pseudo: r.u.pseudo, gives: r.gives, reports: r.reports, me: r.u.id === userId };
+  });
+  const mine = rows.find((r) => r.u.id === userId);
+  const mineRanked = ranked.find((r) => r.me);
+  return {
+    ...LEADERBOARD,
+    top: ranked.slice(0, LEADERBOARD.top),
+    total: ranked.length,
+    me: {
+      rank: mineRanked?.rank || null,
+      gives: mine?.gives || 0,
+      reports: mine?.reports || 0,
+      hidden: me.settings?.leaderboard === false,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Point d'entrée unique des actions
 // ---------------------------------------------------------------------------
 
@@ -2252,6 +2482,11 @@ export const ACTIONS = {
   unblockUser,
   setAppLike,
   markInstalled,
+  saveFavorite,
+  deleteFavorite,
+  saveWatch,
+  deleteWatch,
+  leaderboard,
 };
 
 export function dispatch(state, userId, action, payload, now) {
