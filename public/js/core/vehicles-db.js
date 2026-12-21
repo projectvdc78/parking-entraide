@@ -1,4 +1,4 @@
-// Base automobile de démonstration.
+// Base automobile : les modèles les plus courants en France, avec leurs dimensions.
 //
 // Le cahier des charges impose : « L'IA aide à identifier. Elle ne doit jamais inventer
 // les dimensions. » Les dimensions affichées à l'utilisateur viennent donc UNIQUEMENT de
@@ -12,7 +12,8 @@
 // Format : [marque, modèle, génération, année début, année fin (null = en cours),
 //           longueur mm, largeur mm, alias supplémentaires]
 export const DB_VERSION = '2026-12-a';
-export const DB_SOURCE = 'Fiches techniques constructeurs (échantillon à vérifier avant production)';
+// (Dimensions issues des fiches techniques des constructeurs : à revérifier modèle par modèle.)
+export const DB_SOURCE = 'Dimensions indicatives, d’après les fiches techniques des constructeurs.';
 
 const RAW = [
   // Renault

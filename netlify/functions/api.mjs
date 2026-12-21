@@ -13,11 +13,8 @@ export default async (request, context) => {
     const blobs = getStore({ name: 'parking-entraide', consistency: 'strong' });
     api = createApi({
       store: netlifyBlobsStore(blobs),
-      // Si le site est servi depuis GitHub Pages, mettez son adresse ici (ou laissez « * »).
+      // Origine autorisée à appeler l'API (« * » : toutes, nécessaire pour l'application iPhone).
       allowOrigin: process.env.ALLOWED_ORIGIN || '*',
-      // Code d'accès au mode démo (Site configuration > Environment variables > DEMO_CODE).
-      // Sans cette variable, le mode démo n'est proposé à personne.
-      demoCode: process.env.DEMO_CODE || '',
       // Page de modération /admin.html (signalements) : variable ADMIN_CODE, 12 caractères au moins.
       adminCode: process.env.ADMIN_CODE || '',
       // Connexion Google : ID client de public/config.js (ou variable GOOGLE_CLIENT_ID)

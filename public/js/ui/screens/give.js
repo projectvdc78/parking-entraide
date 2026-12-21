@@ -30,7 +30,7 @@ export function GiveForm({ ctx }) {
     if (!pk) Object.assign(payload, { lat: car.lat, lng: car.lng, vehicleId: draft.vehicleId });
     const r = await ctx.act('announceDeparture', payload);
     if (r.ok && wait && ctx.pos?.sim && ctx.position.mode === 'sim') {
-      // Démo : vous êtes « au restaurant », à 250 m de votre voiture
+      // Position simulée (tests) : vous êtes « au restaurant », à 250 m de votre voiture
       ctx.position.setSimPosition(destinationPoint(car, 250, Math.random() * 360));
     }
     if (r.ok && !wait) go('home');
@@ -66,7 +66,7 @@ export function GiveForm({ ctx }) {
 
     ${car
       ? html`<${Section} title="Comment est l'espace autour de votre voiture ?" step="2">
-          <${Chips} options=${SPACE_OPTIONS} value=${draft.quality} onChange=${(q) => setDraft({ ...draft, quality: q })} columns=${3} label="Espace autour de la voiture" />
+          <${Chips} options=${SPACE_OPTIONS} value=${draft.quality} onChange=${(q) => setDraft({ ...draft, quality: q })} columns=${2} label="Espace autour de la voiture" />
           <p class="muted small">Pas besoin de mesurer : une estimation suffit.</p>
         </${Section}>`
       : null}

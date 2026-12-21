@@ -30,7 +30,7 @@ function yearsText(v) {
   return `${v.from}–${v.to ?? 'aujourd’hui'}`;
 }
 
-const EXAMPLES = ['Renault Captur', 'Peugeot 208', 'Renault Clio', 'Tesla Model 3'];
+const EXAMPLES = ['Renault Clio', 'Peugeot 208', 'Renault Captur', 'Peugeot 2008'];
 const STEPS = { model: 1, manual: 1, color: 2, plate: 3 };
 
 function Progress({ step }) {
@@ -195,6 +195,6 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
     </${Section}>
     <${Btn} big kind="primary" disabled=${!plateOk} busy=${ctx.busy === 'addVehicle'} onClick=${save}>Enregistrer ce véhicule</${Btn}>
     <button type="button" class="link center" onClick=${() => setStep('color')}>Changer la couleur</button>
-    <p class="muted small center">Base : ${DB_SOURCE}</p>
+    <p class="muted small center">${DB_SOURCE}</p>
   </div>`;
 }

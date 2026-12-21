@@ -22,13 +22,16 @@
       button.danger { border-color: #b91c1c; color: #b91c1c; }
       #login input { width: min(320px, 100%); }
       #msg { min-height: 1.4em; font-weight: 600; }
+      .members { list-style: none; padding: 0; }
+      .member { display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #e2e8f0; padding: 8px 0; }
+      .meta { color: #64748b; font-size: 0.9rem; }
     </style>
   </head>
   <body>
     <header class="page-head"><a href="./"><span class="logo">P</span> Parklib</a></header>
     <main>
       <h1>Modération</h1>
-      <p>Comptes signalés par d'autres conducteurs. Un compte est suspendu automatiquement quand plusieurs conducteurs différents le signalent ; ici, vous pouvez lever la suspension, la prolonger ou effacer les signalements.</p>
+      <p>Comptes signalés par d'autres conducteurs. Un compte est suspendu automatiquement quand plusieurs conducteurs différents le signalent ; ici, vous pouvez lever la suspension, la prolonger ou effacer les signalements. Plus bas : la liste de tous les membres, pour supprimer un compte.</p>
       <form id="login">
         <label>Code de modération (variable ADMIN_CODE sur Netlify)<br /><input id="code" type="password" autocomplete="current-password" required minlength="12" /></label>
         <button type="submit">Ouvrir</button>
@@ -36,6 +39,12 @@
       <p id="msg" role="status"></p>
       <div id="stats" class="stats"></div>
       <div id="list"></div>
+      <section id="members-block" hidden>
+        <h2>Tous les membres</h2>
+        <p>Pour retrouver un compte (par exemple un profil de test) et le supprimer. Un compte au milieu d'un échange ne peut pas être supprimé.</p>
+        <button type="button" id="show-members">Afficher tous les membres</button>
+        <div id="members" hidden></div>
+      </section>
     </main>
     <script type="module" src="js/admin.js"></script>
   </body>

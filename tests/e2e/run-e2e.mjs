@@ -7,19 +7,18 @@
 // Scénarios :
 //   1. En ligne, deux téléphones : Paul annonce son départ, Léa cherche, proposition,
 //      acceptation, guidage, « prêt », « Place transmise » / « Je suis garé », +10 points.
-//   2. Accès démo : invisible sans code configuré, mauvais code refusé, bon code accepté.
-//   3. Démo : je libère ma place pour un conducteur virtuel.
-//   4. Démo : je cherche une place et un conducteur virtuel me la transmet.
-//   5. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil,
+//   2. Plus aucun mode démo : ni lien, ni mention, ni route /api/demo.
+//   3. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil,
 //      suppression du compte.
-//   6. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
-//   7. Application iPhone simulée : API sur un autre domaine, sans Google web ni AdSense.
-//   8. Notifications, rafraîchissement, carte : la proposition part en notification chiffrée vers
+//   4. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
+//   5. Application iPhone simulée : API sur un autre domaine, sans Google web ni AdSense.
+//   6. Notifications, rafraîchissement, carte : la proposition part en notification chiffrée vers
 //      le téléphone (faux service de notification local) ; un rafraîchissement garde l'écran et le
 //      formulaire en cours ; la carte s'agrandit en plein écran.
-//   9. Guidage vers une place signalée : « Y aller », consigne, voix, arrêt du guidage.
-//  10. Parrainage et installation : lien d'invitation partagé, ouvert sur un iPhone (simulé) avec
+//   7. Guidage vers une place signalée : « Y aller », consigne, voix, arrêt du guidage.
+//   8. Parrainage et installation : lien d'invitation partagé, ouvert sur un iPhone (simulé) avec
 //      l'aide à l'installation, code enregistré à la création du profil, visible des deux côtés.
+//   9. Localisation refusée puis retrouvée (aide pas à pas, « Réessayer »).
 //   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
 // Les tuiles de carte sont remplacées par une image vide, Google par un faux Google de test
@@ -41,10 +40,8 @@ import { fakeOsrm, parseOsrmUrl } from '../route-fake.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
-const NODEMO_PORT = Number(process.env.E2E_NODEMO_PORT || 8892);
 const APP_PORT = Number(process.env.E2E_APP_PORT || 8893); // pages seules, comme dans l'application iPhone
 const PUSH_PORT = Number(process.env.E2E_PUSH_PORT || 8894); // faux service de notification
-const DEMO_CODE = 'code-e2e-2027';
 const HEADED = process.argv.includes('--headed');
 // --only=google : ne lance que les scénarios dont le nom contient ce texte.
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).toLowerCase();
@@ -64,7 +61,7 @@ async function loadPlaywright() {
 }
 
 function startServer(port, flags, env = {}) {
-  const child = spawn(process.execPath, ['server/dev-server.mjs', ...flags], { cwd: root, env: { ...process.env, DEMO_CODE: '', ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(process.execPath, ['server/dev-server.mjs', ...flags], { cwd: root, env: { ...process.env, ...env, PORT: String(port) }, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stderr.on('data', (d) => process.stderr.write(`[serveur ${port}] ${d}`));
   return child;
 }
@@ -267,28 +264,6 @@ async function searchHere(page) {
   await click(page, 'Lancer la recherche', 800);
 }
 
-async function unlockDemo(page, code = DEMO_CODE) {
-  await click(page, 'Accès démo (testeurs)');
-  await page.getByLabel("Code d'accès démo").fill(code);
-  await click(page, 'Ouvrir la démo', 300);
-}
-
-async function demoPhone(browser, name) {
-  // config.js tel quel : la démo doit garder la position simulée même si elle est désactivée en ligne
-  const page = await phone(browser, `http://localhost:${ONLINE_PORT}/`, name, { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 }, forceSim: false });
-  await unlockDemo(page);
-  await page.waitForLoadState('load');
-  await until(page, 'redémarrage en mode démo', async () => /DÉMO/.test(await text(page)), 15);
-  return page;
-}
-
-async function demoSpeed(page) {
-  await page.locator('button.me').click();
-  await page.waitForTimeout(300);
-  await radio(page, '×5');
-  await click(page, /^Fermer$/);
-}
-
 async function points(page) {
   return Number((await page.locator('.me-points').innerText()).replace(/\D/g, ''));
 }
@@ -300,7 +275,7 @@ async function scenarioOnline(browser) {
   const CAR = { lat: 48.8566, lng: 2.3522 };
   const paul = await phone(browser, base, 'paul', { mode: 'online', pos: CAR });
   const lea = await phone(browser, base, 'lea', { mode: 'online', pos: { lat: 48.859, lng: 2.354 } });
-  assert.match(await text(paul), /EN LIGNE/);
+  assert.doesNotMatch(await text(paul), /démo/i);
   await onboard(paul, 'Paul', 'Renault Captur 2023 rouge', { plate: 'gh 482 kl' });
   await onboard(lea, 'Léa', 'Peugeot 208 2021 blanche', { plate: 'FT-317-BX' });
 
@@ -410,20 +385,17 @@ async function scenarioOnline(browser) {
   return [paul, lea];
 }
 
-async function scenarioDemoAccess(browser) {
-  // Serveur sans DEMO_CODE : aucune trace du mode démo
-  const plain = await phone(browser, `http://localhost:${NODEMO_PORT}/`, 'sans-code', { mode: 'online' });
-  const t = await text(plain);
-  assert.match(t, /EN LIGNE/);
-  assert.doesNotMatch(t, /démo/i, 'aucune mention de la démo sans code configuré');
-  // Serveur avec code : lien discret, mauvais code refusé
-  const page = await phone(browser, `http://localhost:${ONLINE_PORT}/`, 'acces-demo', { mode: 'online' });
-  assert.doesNotMatch(await text(page), /Conducteurs virtuels|Des conducteurs virtuels/);
-  await unlockDemo(page, 'mauvais-code');
-  await until(page, 'refus du mauvais code', async () => /Code incorrect/.test(await text(page)), 10);
-  assert.match(await text(page), /EN LIGNE/);
-  page.errors.length = 0;
-  return [plain, page];
+async function scenarioNoDemo(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const page = await phone(browser, base, 'sans-demo', { mode: 'online' });
+  await page.getByPlaceholder('ex. Paul').or(page.getByRole('button', { name: 'Continuer sans compte Google' })).first().waitFor({ timeout: 10000 });
+  assert.doesNotMatch(await text(page), /démo|virtuel/i, 'aucune mention de la démo');
+  assert.equal(await page.getByRole('button', { name: /démo/i }).count(), 0);
+  const res = await page.evaluate(async () => (await fetch('/api/demo', { method: 'POST', body: '{}' })).status);
+  assert.equal(res, 404);
+  const health = await page.evaluate(async () => (await fetch('/api/health')).json());
+  assert.equal('demo' in health, false);
+  return [page];
 }
 
 async function scenarioGoogle(browser) {
@@ -473,9 +445,9 @@ async function scenarioGoogle(browser) {
 }
 
 async function scenarioAds(browser) {
-  const base = `http://localhost:${NODEMO_PORT}/`;
+  const base = `http://localhost:${ONLINE_PORT}/`;
   const p = await phone(browser, base, 'pub', { mode: 'online', pos: { lat: 48.8606, lng: 2.3376 }, ads: true });
-  await p.getByPlaceholder('ex. Paul').waitFor({ timeout: 10000 });
+  await p.getByPlaceholder('ex. Paul').or(p.getByRole('button', { name: 'Continuer sans compte Google' })).first().waitFor({ timeout: 10000 });
   assert.equal(await p.locator('.ad').count(), 0, 'pas de publicité pendant l’inscription');
   await onboard(p, 'Pub', 'Peugeot 208 2021 blanche');
   await until(p, 'annonce sur l’accueil', async () => (await p.locator('.ad').textContent())?.includes('ANNONCE TEST'), 5);
@@ -503,7 +475,7 @@ async function scenarioNativeApp(browser) {
   await p.getByPlaceholder('ex. Paul').waitFor({ timeout: 10000 });
   assert.equal(await p.getByRole('button', { name: 'Google (test)' }).count(), 0, 'pas de bouton Google web dans l’application');
   await onboard(p, 'Iphone', 'Toyota Yaris 2022 grise');
-  assert.match(await text(p), /EN LIGNE/);
+  assert.match(await text(p), /Je cherche une place/i);
   assert.equal(await p.locator('.ad').count(), 0, 'pas d’AdSense dans l’application');
   assert.equal(await p.evaluate(() => navigator.serviceWorker?.controller ?? null), null);
   return [p];
@@ -693,8 +665,7 @@ async function scenarioReferralInstall(browser) {
   await paul.waitForSelector('.panel');
   await until(paul, 'notification de parrainage', async () => /Nina a rejoint Parklib avec votre code/.test(await text(paul)), 15);
   await paul.locator('button.me').click();
-  await paul.waitForTimeout(300);
-  assert.match(await text(paul), /1 ami inscrit · 0 premier échange · \+0 points gagnés/);
+  await until(paul, 'filleul visible dans le profil', async () => /1 ami inscrit · 0 premier échange · \+0 points gagnés/.test(await text(paul)), 10);
   assert.match(await text(paul), /Nina en attente du premier échange/);
   return [paul, nina];
 }
@@ -731,42 +702,6 @@ async function scenarioLocationBack(browser) {
   return [eve];
 }
 
-async function scenarioDemoGive(browser) {
-  const me = await demoPhone(browser, 'demo-donneur');
-  await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
-  await demoSpeed(me);
-  await announce(me, '10 min');
-  await until(me, 'demande d’un conducteur virtuel', async () => /souhaite récupérer votre place/.test(await text(me)), 60);
-  await click(me, /^Accepter$/, 1000);
-  await click(me, /^Rapide$/);
-  const ready = button(me, /dans ma voiture/i);
-  await until(me, 'retour à la voiture', async () => ready.isEnabled(), 60);
-  await click(me, /dans ma voiture/i, 800);
-  const transmit = button(me, /^Place transmise$/);
-  await until(me, 'le conducteur virtuel arrive', async () => (await transmit.isVisible()) && (await transmit.isEnabled()), 180);
-  await click(me, /^Place transmise$/, 800);
-  await until(me, '+10 points', async () => (await points(me)) === 10, 60);
-  await shot(me, 'fin');
-  return [me];
-}
-
-async function scenarioDemoSearch(browser) {
-  const me = await demoPhone(browser, 'demo-chercheur');
-  await onboard(me, 'Léa', 'Peugeot 208 2021 blanche');
-  await demoSpeed(me);
-  await searchHere(me);
-  await until(me, 'proposition d’un conducteur virtuel', async () => /je veux cette place/i.test(await text(me)), 90);
-  await click(me, 'Je veux cette place', 1000);
-  await until(me, 'réservation', async () => /Place réservée/.test(await text(me)), 60);
-  await click(me, /^Rapide$/);
-  const parked = button(me, /je suis garé/i);
-  await until(me, 'arrivée sur place', async () => (await parked.isVisible()) && (await parked.isEnabled()), 180);
-  await click(me, /je suis garé/i, 1000);
-  await until(me, 'garé', async () => /Vous êtes garé/.test(await text(me)), 90);
-  await shot(me, 'fin');
-  return [me];
-}
-
 // ---------------------------------------------------------------------------
 
 const { chromium } = await loadPlaywright();
@@ -776,21 +711,17 @@ const jwksFile = join(tmp, 'jwks.json');
 writeFileSync(jwksFile, JSON.stringify(google.jwks));
 const googleEnv = { GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_TEST_JWKS_FILE: jwksFile };
 const servers = [
-  startServer(ONLINE_PORT, ['--memory'], { DEMO_CODE, ...googleEnv }),
-  startServer(NODEMO_PORT, ['--memory'], { GOOGLE_CLIENT_ID: '' }),
+  startServer(ONLINE_PORT, ['--memory'], googleEnv),
   startServer(APP_PORT, ['--static']),
 ];
 let failed = 0;
 try {
   await waitHttp(`http://localhost:${ONLINE_PORT}/api/health`);
-  await waitHttp(`http://localhost:${NODEMO_PORT}/api/health`);
   await waitHttp(`http://localhost:${APP_PORT}/index.html`);
   const browser = await chromium.launch({ headless: !HEADED });
   for (const [name, fn] of [
     ['En ligne : transmission entre deux téléphones', scenarioOnline],
-    ['Accès démo réservé (code)', scenarioDemoAccess],
-    ['Démo : je libère ma place', scenarioDemoGive],
-    ['Démo : je cherche une place', scenarioDemoSearch],
+    ['Plus de mode démo', scenarioNoDemo],
     ['Comptes Google', scenarioGoogle],
     ['Publicité', scenarioAds],
     ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],

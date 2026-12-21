@@ -185,10 +185,12 @@ export function TrustSection({ ctx }) {
             )}
           </ul>`
       : null}
-    <h4 class="sub-title">Votre avis sur Parklib</h4>
-    <div class="row">
-      <${Btn} kind=${me.appLike === true ? 'primary' : 'ghost'} class="btn-sm" onClick=${() => ctx.act('setAppLike', { like: me.appLike === true ? null : true })}>👍 J'aime</${Btn}>
-      <${Btn} kind=${me.appLike === false ? 'primary' : 'ghost'} class="btn-sm" onClick=${() => ctx.act('setAppLike', { like: me.appLike === false ? null : false })}>👎 Pas vraiment</${Btn}>
-    </div>
+    ${me.appLike != null || view.exchanges.length
+      ? html`<h4 class="sub-title">Votre avis sur Parklib</h4>
+          <div class="row">
+            <${Btn} kind=${me.appLike === true ? 'primary' : 'ghost'} class="btn-sm" onClick=${() => ctx.act('setAppLike', { like: me.appLike === true ? null : true })}>👍 J'aime</${Btn}>
+            <${Btn} kind=${me.appLike === false ? 'primary' : 'ghost'} class="btn-sm" onClick=${() => ctx.act('setAppLike', { like: me.appLike === false ? null : false })}>👎 Pas vraiment</${Btn}>
+          </div>`
+      : null}
   </${Section}>`;
 }

@@ -1,4 +1,4 @@
-// Position de l'utilisateur : GPS réel ou position simulée (tests et démo).
+// Position de l'utilisateur : GPS réel, ou position simulée (développement et tests seulement).
 //
 // En simulation, un « pilote automatique » peut déplacer la position vers une cible
 // (la place réservée en voiture, ou sa propre voiture à pied), à vitesse réglable.
@@ -109,6 +109,7 @@ export class PositionService {
           // refusé (ou coupé par le téléphone quand l'appli était en arrière-plan) : ce suivi est
           // mort, il sera relancé au retour dans l'appli, au changement de réglage ou par « Réessayer »
           this.gps.status = 'denied';
+          this.gps.deniedAt = Date.now();
           this.stopGps();
         } else if (!this.fresh()) this.gps.status = 'error'; // délai dépassé sans position récente
         this.gps.error = err.message;
@@ -169,7 +170,27 @@ export class PositionService {
   /** Nouvel essai (bouton « Réessayer », GPS faible, autorisation redonnée…). */
   retryGps() {
     this.lastWake = Date.now();
+    this.retriedAt = Date.now();
     this.startGps({ force: true });
+    // Réponse immédiate du navigateur sans demande : le refus est enregistré pour ce site
+    this.permissionState().then((s) => {
+      this.sitePermission = s;
+      this.emit();
+    });
+  }
+
+  /** 'granted' | 'denied' | 'prompt' | null (navigateur qui ne le dit pas) */
+  async permissionState() {
+    try {
+      return (await navigator.permissions?.query({ name: 'geolocation' }))?.state || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Le dernier « Réessayer » a de nouveau été refusé par le téléphone. */
+  stillDenied() {
+    return !!(this.retriedAt && this.gps.status === 'denied' && this.gps.deniedAt >= this.retriedAt);
   }
 
   stopGps() {

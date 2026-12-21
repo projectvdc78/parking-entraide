@@ -162,7 +162,7 @@ test('3 conducteurs différents signalent le même compte : suspendu 14 jours, p
   w.act(bad, 'announceDeparture', { delayMin: 'now' });
 });
 
-test("chiffres publics : totaux seulement, sans donnée personnelle ni conducteur fictif de la démo", () => {
+test("chiffres publics : totaux seulement, sans donnée personnelle", () => {
   const w = world();
   const { giver, seeker } = exchange(w, 'Paul', 'Léa', spot(0));
   w.act(seeker, 'rateExchange', { resId: w.view(seeker).toRate[0].resId, stars: 5 });
@@ -172,7 +172,6 @@ test("chiffres publics : totaux seulement, sans donnée personnelle ni conducteu
   w.act(seeker, 'setAppLike', { like: true });
   w.act(giver, 'markInstalled');
   w.act(giver, 'markInstalled');
-  w.user('Robot', CLIO, { bot: true });
   const st = publicStats(w.state, w.now);
   assert.deepEqual(
     { members: st.members, installs: st.installs, exchanges: st.exchanges, rating: st.rating, ratings: st.ratings, likes: st.likes, votes: st.votes },

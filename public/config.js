@@ -1,14 +1,6 @@
 // Configuration du site. Modifiez ce fichier pour adapter l'hébergement.
 export default {
-  // Mode démo (conducteurs virtuels, tout se passe dans le navigateur) :
-  //   'code' : caché ; accessible seulement avec le code défini sur Netlify (variable DEMO_CODE).
-  //            Sans variable DEMO_CODE, la démo n'est proposée à personne.
-  //   'open' : accessible à tous (utile pour une vitrine sur GitHub Pages, sans serveur)
-  //   'off'  : supprimé
-  demo: 'code',
-
   // Adresse de l'API. Sur Netlify : '/api'.
-  // Si le site est sur GitHub Pages et l'API sur Netlify : 'https://VOTRE-SITE.netlify.app/api'
   apiBase: '/api',
 
   // Application iPhone : elle contient les pages, mais pas le serveur. Elle a donc besoin de

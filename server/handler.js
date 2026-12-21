@@ -13,8 +13,7 @@
 //
 // Routes :
 //   GET  /ads.txt                            -> ligne AdSense (si un identifiant éditeur est configuré)
-//   GET  /api/health                         -> { ok: true, demo }  (demo : un code démo est configuré)
-//   POST /api/demo { code }                  -> { ok: true } si le code démo est bon, sinon 403
+//   GET  /api/health                         -> { ok: true, google }
 //   POST /api/register { pseudo }            -> { token, view }   (compte lié à ce téléphone)
 //   POST /api/login { credential, pseudo?, link? } -> connexion Google :
 //        { token, view } si le compte existe (ou vient d'être créé avec pseudo),
@@ -65,8 +64,7 @@ export class HttpError extends Error {
  * @param {object} o.store  { getState, setState, getPositions, setPosition, deletePosition }
  * @param {() => number} [o.clock]
  * @param {string} [o.allowOrigin]  origine autorisée (CORS), « * » par défaut
- * @param {string} [o.demoCode]  code d'accès au mode démo (variable DEMO_CODE) ; vide = démo désactivée
- * @param {number} [o.demoFailDelayMs]  pause après un mauvais code (freine les essais en série)
+ * @param {number} [o.failDelayMs]  pause après un mauvais code de modération (freine les essais en série)
  * @param {object} [o.google]  connexion Google : { clientId, getKey? } (getKey : clés publiques, pour les tests)
  * @param {object} [o.push]  notifications push : { subject, env?, fetchImpl? } (subject : adresse https du site)
  * @param {string} [o.adminCode]  code de la page de modération (variable ADMIN_CODE, 12 caractères au moins) ; vide = désactivée
@@ -77,7 +75,7 @@ export function adsTxt(client) {
   return m ? `google.com, ${m[1]}, DIRECT, f08c47fec0942fa0\n` : null;
 }
 
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null, adsense = null, push = null, adminCode = '' } = {}) {
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, failDelayMs = 800, google = null, adsense = null, push = null, adminCode = '' } = {}) {
   const adminCodeHash = String(adminCode || '').trim().length >= 12 ? sha256(String(adminCode).trim()) : null;
   // Notifications push : seulement si le stockage sait garder les clés (toujours vrai en production)
   const pushOn = !!(push && store.getMeta && store.setMetaIfNew);
@@ -108,7 +106,6 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
   const adsTxtBody = adsTxt(adsense?.client);
   const googleClientId = google?.clientId || null;
   const googleGetKey = googleClientId ? google.getKey || googleKeys() : null;
-  const demoCodeHash = demoCode ? sha256(String(demoCode).trim()) : null;
   const cors = {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -317,25 +314,13 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (route === 'health' && request.method === 'GET') {
         // google : l'ID client OAuth (public) pour afficher le bouton « Continuer avec Google »
-        return json(200, { ok: true, mode: 'online', demo: !!demoCodeHash, google: googleClientId, time: clock() });
+        return json(200, { ok: true, mode: 'online', google: googleClientId, time: clock() });
       }
       if (route === 'login' && request.method === 'POST') {
         const out = await login(request);
         if (out.needPseudo) return json(200, { needPseudo: true, suggestion: out.suggestion });
         await afterResponse(out.pushes, waitUntil);
         return json(200, { token: out.token, view: out.view, linked: !!out.linked });
-      }
-      if (route === 'demo' && request.method === 'POST') {
-        // Le mode démo tourne entièrement dans le navigateur (aucune donnée du serveur) :
-        // le code sert seulement à le réserver aux testeurs, pas à protéger des données.
-        if (!demoCodeHash) throw new HttpError(404, 'demo_off', 'Le mode démo est désactivé.');
-        const body = await readBody(request);
-        const code = typeof body.code === 'string' ? body.code.trim().slice(0, 200) : '';
-        if (!code || !safeEqual(await sha256(code), await demoCodeHash)) {
-          await sleep(demoFailDelayMs);
-          throw new HttpError(403, 'bad_code', 'Code incorrect.');
-        }
-        return json(200, { ok: true });
       }
       if (route === 'register' && request.method === 'POST') {
         const out = await register(request);
@@ -359,7 +344,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         const body = await readBody(request);
         const code = typeof body.code === 'string' ? body.code.trim().slice(0, 200) : '';
         if (!code || !safeEqual(await sha256(code), await adminCodeHash)) {
-          await sleep(demoFailDelayMs);
+          await sleep(failDelayMs);
           throw new HttpError(403, 'bad_code', 'Code incorrect.');
         }
         const op = typeof body.op === 'string' ? body.op : 'list';

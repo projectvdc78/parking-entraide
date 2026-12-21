@@ -3,8 +3,7 @@
 // Ce module est « pur » : il ne dépend ni du navigateur ni du serveur. Il reçoit un état
 // (objet JSON), un utilisateur, une action et l'heure courante, et modifie l'état.
 // Le même code tourne :
-//   - dans le navigateur en mode démo (backend/local.js),
-//   - sur le serveur Netlify en mode en ligne (server/handler.js),
+//   - sur le serveur Netlify (server/handler.js),
 //   - dans les tests automatisés (tests/*.test.js).
 //
 // Règle d'or : une action vérifie tout AVANT de modifier l'état (elle lève une
@@ -17,10 +16,22 @@ import { normalizePlate, maskPlate } from './plate.js';
 
 const MIN = 60000;
 const DAY = 24 * 60 * MIN;
-const QUALITIES = ['serre', 'normal', 'aise', 'perso'];
-/** Préférences proposées pour un véhicule ; « serré » (retiré) et « personnalisé » deviennent « normal ». */
+const QUALITIES = ['normal', 'aise', 'perso'];
+/** « Serré » n'existe plus : une ancienne valeur (ou une ancienne version de l'appli) vaut « normal ». */
+const normQ = (q) => (q === 'serre' ? 'normal' : q);
+/** Préférences proposées pour un véhicule ; « serré » et « personnalisé » deviennent « normal ». */
 const VEHICLE_COMFORTS = ['normal', 'aise'];
 const vehicleComfort = (c) => (VEHICLE_COMFORTS.includes(c) ? c : 'normal');
+
+/** Données enregistrées avant le retrait de « Serré » : passées en « normal », une seule fois. */
+function migrate(state) {
+  if ((state.schema || 0) >= 2) return;
+  for (const v of Object.values(state.vehicles || {})) if (v.comfort === 'serre') v.comfort = 'normal';
+  for (const p of Object.values(state.parkings || {})) if (p.quality === 'serre') p.quality = 'normal';
+  for (const s of Object.values(state.spots || {})) if (s.quality === 'serre') s.quality = 'normal';
+  for (const s of Object.values(state.searches || {})) if (s.comfort === 'serre') s.comfort = 'normal';
+  state.schema = 2;
+}
 
 export class EngineError extends Error {
   constructor(code, message) {
@@ -44,6 +55,7 @@ const pushUnique = (arr, v) => {
 export function createState(now) {
   return {
     v: 1,
+    schema: 2,
     seq: 0,
     noteSeq: 0,
     createdAt: now,
@@ -360,7 +372,7 @@ function sanitizeVehicle(input, partial = false) {
   if (!partial || input.source !== undefined) out.source = input.source === 'base' ? 'base' : 'manuel';
   if (!partial || input.dbId !== undefined) out.dbId = input.dbId ? str(input.dbId, 60) : null;
   if (!partial || input.comfort !== undefined) {
-    const c = input.comfort || 'normal';
+    const c = normQ(input.comfort || 'normal');
     if (!QUALITIES.includes(c)) fail('vehicle_invalid', 'Préférence de stationnement inconnue.');
     out.comfort = vehicleComfort(c);
   }
@@ -441,6 +453,7 @@ function setParking(state, userId, { lat, lng, vehicleId, quality = null, custom
   const p = { lat: Number(lat), lng: Number(lng) };
   if (!isValidPoint(p)) fail('position_required', 'Position de la voiture inconnue.');
   const v = ownVehicle(state, userId, vehicleId);
+  quality = normQ(quality);
   if (quality && !QUALITIES.includes(quality)) fail('quality_invalid', 'Réponse inconnue.');
   state.parkings[userId] = {
     userId,
@@ -462,6 +475,7 @@ function qualifyParking(state, userId, { quality, customCm } = {}, now) {
     p.deferredAt = now;
     return;
   }
+  quality = normQ(quality);
   if (!QUALITIES.includes(quality)) fail('quality_invalid', 'Réponse inconnue.');
   p.quality = quality;
   p.customCm = quality === 'perso' ? parkingSpaceCm('perso', customCm) : null;
@@ -488,7 +502,7 @@ function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfor
   if (!isValidPoint(p)) {
     fail('position_required', 'Activez la localisation (ou la position simulée) pour lancer la recherche.');
   }
-  const asked = comfort || v.comfort || 'normal';
+  const asked = normQ(comfort || v.comfort || 'normal');
   if (!QUALITIES.includes(asked)) fail('comfort_invalid', 'Préférence de stationnement inconnue.');
   const c = vehicleComfort(asked);
   const custom = null;
@@ -1175,7 +1189,7 @@ function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, qua
   }
   const vehicle = state.vehicles[parking.vehicleId];
   if (!vehicle) fail('vehicle_required', "Enregistrez d'abord votre véhicule.");
-  const q = quality || parking.quality;
+  const q = normQ(quality || parking.quality);
   if (!QUALITIES.includes(q)) fail('quality_required', "Comment est l'espace autour de votre voiture ?");
   const custom = q === 'perso' ? parkingSpaceCm('perso', customCm ?? parking.customCm) : null;
   const isNow = delayMin === 'now' || Number(delayMin) === 0;
@@ -1233,6 +1247,7 @@ function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicl
   assertNotSuspended(u, now);
   const p = { lat: Number(lat), lng: Number(lng) };
   if (!isValidPoint(p)) fail('position_required', 'Indiquez où se trouve la place.');
+  quality = normQ(quality);
   if (!QUALITIES.includes(quality)) fail('quality_required', 'Comment est la place ?');
   const recent = u.reportTimes.filter((t) => now - t < 60 * MIN);
   if (recent.length && now - Math.max(...recent) < RULES.reportMinIntervalS * 1000) {
@@ -1742,6 +1757,25 @@ export function moderate(state, op, { userId, days } = {}, now) {
       .sort((a, b) => (b.flags[0]?.at || 0) - (a.flags[0]?.at || 0));
     return { users, stats: publicStats(state, now) };
   }
+  if (op === 'members') {
+    // Tous les comptes (le plus récent d'abord) : pour retrouver et supprimer un profil de test.
+    // Ni plaque, ni position, ni compte Google : seulement ce qu'il faut pour reconnaître le profil.
+    const members = Object.values(state.users)
+      .filter((u) => !u.bot)
+      .map((u) => ({
+        id: u.id,
+        pseudo: u.pseudo,
+        createdAt: u.createdAt,
+        lastSeenAt: u.lastSeenAt || null,
+        points: u.points,
+        vehicles: Object.values(state.vehicles).filter((v) => v.userId === u.id).length,
+        exchanges: (u.history || []).filter((h) => /^Place (transmise|récupérée)/.test(h.label)).length,
+        google: !!u.googleSub,
+        busy: accountBusy(state, u.id),
+      }))
+      .sort((a, b) => b.createdAt - a.createdAt);
+    return { members };
+  }
   const u = state.users[userId];
   if (!u || u.bot) fail('user_unknown', 'Compte introuvable.');
   if (op === 'suspend') {
@@ -1756,6 +1790,10 @@ export function moderate(state, op, { userId, days } = {}, now) {
     u.suspendedAt = now; // les signalements d'avant ne la relancent pas
   } else if (op === 'clearFlags') {
     u.flags = [];
+  } else if (op === 'delete') {
+    // Même effacement que « Supprimer mon compte », jamais au milieu d'un échange
+    if (accountBusy(state, u.id)) fail('account_busy', `${u.pseudo} a une recherche, un départ ou une réservation en cours : réessayez plus tard.`);
+    removeUserData(state, u.id);
   } else fail('op_unknown', 'Opération inconnue.');
   return { ok: true };
 }
@@ -1842,8 +1880,9 @@ function prune(state, now) {
   }
 }
 
-/** À appeler régulièrement (toutes les secondes en démo, à chaque requête en ligne). */
+/** À appeler à chaque requête : fait avancer les délais (expirations, retards, nettoyage). */
 export function tick(state, now) {
+  migrate(state);
   for (const s of Object.values(state.spots)) {
     if (s.status === 'report' && now >= s.expiresAt) {
       s.status = 'expired';

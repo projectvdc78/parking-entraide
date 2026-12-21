@@ -176,7 +176,7 @@ function Loading({ ctx }) {
   </div>`;
 }
 
-export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo }) {
+export function App({ backend, position, modeInfo }) {
   const [view, setView] = useState(backend.lastView || null);
   const [ui, setUiState] = useState(() => ({ screen: 'home', draft: null, overlay: null, ...readSession(UI_KEY, {}), pick: null }));
   const [pos, setPos] = useState(position.get());
@@ -359,8 +359,6 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     backend,
     config: CONFIG,
     modeInfo,
-    onSwitchMode,
-    onUnlockDemo,
     now: () => backend.now(),
     toast,
     modal,
@@ -415,7 +413,6 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
         <span class="logo" aria-hidden="true">P</span>
         <span class="brand-name">Parklib</span>
-        <span class=${`mode mode-${backend.mode}`}>${backend.mode === 'demo' ? `DÉMO${view?.demo?.scale > 1 ? ` ×${view.demo.scale}` : ''}` : 'EN LIGNE'}</span>
       </div>
       ${me
         ? html`<button class="me" onClick=${ctx.openProfile} aria-label="Mon profil">

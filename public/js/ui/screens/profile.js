@@ -6,9 +6,7 @@ import { normalizePlate } from '../../core/plate.js';
 import { COMFORT_OPTIONS, comfortChoice } from '../options.js';
 import { meters, clockText } from '../../core/format.js';
 import { COMFORT_LABELS, RULES } from '../../core/rules.js';
-import { BEHAVIORS } from '../../core/demo.js';
 import { soundEnabled, setSoundEnabled, systemNotificationsState, askSystemNotifications } from '../../services/notify.js';
-import { DemoUnlock } from './onboarding.js';
 import { GoogleButton } from '../google-button.js';
 import { googleSignedOut } from '../../services/google.js';
 import { AdSlot } from '../ad-slot.js';
@@ -128,7 +126,6 @@ export function Profile({ ctx, onClose }) {
   const [, force] = useState(0);
   const refresh = () => force((x) => x + 1);
   const notif = systemNotificationsState();
-  const demo = view.demo;
   const installSt = useInstallState();
 
   return html`<div class="overlay">
@@ -209,27 +206,6 @@ export function Profile({ ctx, onClose }) {
         : null}
     </${Section}>
 
-    ${backend.mode === 'demo' && demo
-      ? html`<${Section} title="Mode démo">
-          <label class="check">
-            <input type="checkbox" checked=${demo.enabled} onChange=${(e) => backend.setDemoOptions({ enabled: e.target.checked })} />
-            <span>Conducteurs virtuels actifs (désactivez-les pour tester à deux fenêtres seulement)</span>
-          </label>
-          <p class="field-label">Comportement des conducteurs virtuels</p>
-          <${Chips} options=${Object.entries(BEHAVIORS).map(([value, label]) => ({ value, label }))} value=${demo.behavior} onChange=${(b) => backend.setDemoOptions({ behavior: b })} columns=${2} label="Comportement" />
-          <p class="field-label">Vitesse du temps</p>
-          <${Chips} options=${[1, 2, 5].map((s) => ({ value: s, label: `×${s}` }))} value=${demo.scale} onChange=${(s) => backend.setDemoOptions({ scale: s })} columns=${3} label="Vitesse du temps" />
-          <p class="field-label">Profils sur cet appareil</p>
-          <div class="row wrap">
-            ${demo.humans.map(
-              (h) => html`<button class=${`btn btn-sm ${h.id === me.id ? 'btn-primary' : 'btn-ghost'}`} onClick=${() => (backend.switchUser(h.id), onClose())}>${h.pseudo}</button>`,
-            )}
-            <button class="btn btn-sm btn-ghost" onClick=${() => (backend.logout(), location.reload())}>+ Nouveau profil</button>
-          </div>
-          <${Btn} kind="danger" onClick=${() => confirm('Effacer toutes les données de démo ?') && backend.resetDemo().then(() => location.reload())}>Réinitialiser la démo</${Btn}>
-        </${Section}>`
-      : null}
-
     <${Section} title="Historique">
       ${view.history.length
         ? html`<ul class="history">
@@ -248,11 +224,6 @@ export function Profile({ ctx, onClose }) {
     <${AdSlot} ctx=${ctx} />
 
     <${Section} title="Application">
-      <p class="muted small">Mode : <b>${backend.mode === 'demo' ? 'démo (tout reste sur cet appareil)' : 'en ligne'}</b></p>
-      ${(backend.mode === 'demo' && ctx.modeInfo.onlineAvailable) || (backend.mode === 'online' && ctx.modeInfo.demoAllowed)
-        ? html`<${Btn} kind="ghost" onClick=${() => ctx.onSwitchMode(backend.mode === 'demo' ? 'online' : 'demo')}>Passer en mode ${backend.mode === 'demo' ? 'en ligne' : 'démo'}</${Btn}>`
-        : null}
-      <${DemoUnlock} ctx=${ctx} />
       ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parklib sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
       ${backend.mode === 'online'
         ? html`<${Btn}

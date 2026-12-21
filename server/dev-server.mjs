@@ -1,10 +1,10 @@
 // Serveur de développement : sert public/ et l'API (/api/*) avec le même code que Netlify.
 //
-//   npm run dev                 -> http://localhost:8888 (mode en ligne + démo)
-//   npm run dev -- --static     -> sans API, comme sur GitHub Pages
+//   npm run dev                 -> http://localhost:8888
+//   npm run dev -- --static     -> pages seules, sans API (comme dans l'application iPhone)
 //   npm run dev -- --memory     -> état en mémoire (effacé à l'arrêt)
 //   PORT=3000 npm run dev
-//   DEMO_CODE=monCode npm run dev  -> mode démo accessible avec ce code (sinon désactivé)
+//   ADMIN_CODE=monCodeDe12+ npm run dev  -> page de modération /admin.html active
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -34,7 +34,6 @@ const api = staticOnly
   ? null
   : createApi({
       store,
-      demoCode: process.env.DEMO_CODE || '',
       adminCode: process.env.ADMIN_CODE || '',
       google: await googleOptions(),
       adsense: CONFIG.adsense,
@@ -104,7 +103,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`Parklib — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API en ligne active, démo ${process.env.DEMO_CODE ? 'avec code' : 'désactivée'}`})`);
+  console.log(`Parklib — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API active, modération ${process.env.ADMIN_CODE ? 'active' : 'désactivée'}`})`);
   for (const list of Object.values(networkInterfaces())) {
     for (const ni of list || []) {
       if (ni.family === 'IPv4' && !ni.internal) console.log(`  sur le réseau local : http://${ni.address}:${port}`);

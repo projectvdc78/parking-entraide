@@ -3,8 +3,9 @@
 // au même endroit, pour pouvoir les ajuster sans toucher au moteur.
 
 export const RULES = {
-  // §5 — marge demandée par celui qui cherche (ajoutée à la longueur de son véhicule)
-  comfortMarginCm: { serre: 30, normal: 50, aise: 100 },
+  // §5 — marge demandée par celui qui cherche (ajoutée à la longueur de son véhicule).
+  // Deux choix seulement (« Serré » retiré à la demande de l'équipe).
+  comfortMarginCm: { normal: 50, aise: 100 },
   comfortCustomRangeCm: [10, 300],
 
   // §17 — reconnaître l'autre véhicule
@@ -14,11 +15,11 @@ export const RULES = {
   // §6/§7 — espace libre total (devant + derrière) estimé autour du véhicule du donneur.
   // Longueur estimée de la place = longueur du véhicule du donneur + cette valeur.
   // ⚠ À calibrer pendant les tests (cf. §7).
-  giverSpaceCm: { serre: 40, normal: 80, aise: 150 },
+  giverSpaceCm: { normal: 80, aise: 150 },
   giverCustomRangeCm: [0, 400],
 
   // §32 — longueur estimée d'une place signalée sans véhicule repère
-  reportLengthCm: { serre: 420, normal: 500, aise: 600 },
+  reportLengthCm: { normal: 500, aise: 600 },
   reportCustomRangeM: [3, 8],
 
   // Largeur : un véhicule plus large que celui du donneur + tolérance n'est pas proposé
@@ -149,14 +150,12 @@ export const RULES = {
 };
 
 export const COMFORT_LABELS = {
-  serre: 'Serré',
   normal: 'Normal',
   aise: "À l'aise",
   perso: 'Personnalisé',
 };
 
 export const COMFORT_HINTS = {
-  serre: 'Je peux me garer presque pare-chocs contre pare-chocs',
   normal: 'Je veux un espace normal',
   aise: 'Je préfère beaucoup de marge',
   perso: 'Je choisis ma marge',

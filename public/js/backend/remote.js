@@ -39,37 +39,19 @@ export class RemoteBackend {
     document.addEventListener('visibilitychange', this.onVisible);
   }
 
-  /** Le serveur répond-il ? -> { online, demo, google } (demo : code démo configuré ; google : ID client). */
+  /** Le serveur répond-il ? -> { online, google } (google : ID client pour « Continuer avec Google »). */
   static async probe(apiBase, timeoutMs = 8000) {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       const res = await fetch(`${apiBase.replace(/\/$/, '')}/health`, { signal: ctrl.signal, cache: 'no-store' });
       clearTimeout(t);
-      if (!res.ok) return { online: false, demo: false, google: null };
+      if (!res.ok) return { online: false, google: null };
       const j = await res.json();
-      return { online: !!(j && j.ok === true), demo: !!(j && j.demo), google: (j && typeof j.google === 'string' && j.google) || null };
+      return { online: !!(j && j.ok === true), google: (j && typeof j.google === 'string' && j.google) || null };
     } catch {
-      return { online: false, demo: false, google: null };
+      return { online: false, google: null };
     }
-  }
-
-  /** Vérifie le code d'accès au mode démo auprès du serveur. Lève une erreur lisible sinon. */
-  static async unlockDemo(apiBase, code) {
-    let res;
-    try {
-      res = await fetch(`${apiBase.replace(/\/$/, '')}/demo`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-        cache: 'no-store',
-      });
-    } catch {
-      throw new Error('Serveur injoignable. Vérifiez votre connexion.');
-    }
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(j?.error?.message || 'Code refusé.');
-    return true;
   }
 
   async init() {

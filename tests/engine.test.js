@@ -18,7 +18,6 @@ const assertCode = (fn, code) =>
 describe('§5 / §7 — compatibilité de taille', () => {
   test('voiture de 4,20 m + Normal = besoin estimé de 4,70 m', () => {
     assert.equal(needCm({ lengthCm: 420 }, 'normal'), 470);
-    assert.equal(needCm({ lengthCm: 420 }, 'serre'), 450);
     assert.equal(needCm({ lengthCm: 420 }, 'aise'), 520);
     assert.equal(needCm({ lengthCm: 420 }, 'perso', 70), 490);
   });
@@ -34,12 +33,27 @@ describe('§5 / §7 — compatibilité de taille', () => {
     assert.equal(w.view(u).search.comfort, 'normal');
   });
 
-  test("une petite voiture qui quitte une place serrée n'alerte pas les grandes voitures", () => {
+  test("« Serré » n'existe plus nulle part : les anciennes données passent en « Normal »", () => {
+    const w = world();
+    const g = w.user('Ancien', CAPTUR);
+    w.act(g, 'setParking', { lat: SPOT.lat, lng: SPOT.lng, quality: 'serre' }); // ancienne version de l'appli
+    assert.equal(w.view(g).parking.quality, 'normal');
+    w.state.parkings[g].quality = 'serre'; // enregistré avant le changement
+    w.state.schema = 1;
+    w.tick();
+    assert.equal(w.state.parkings[g].quality, 'normal');
+    assert.equal(w.state.schema, 2);
+    const r = w.user('Repéreur', CLIO);
+    w.act(r, 'reportSpot', { lat: SPOT.lat + 0.002, lng: SPOT.lng, quality: 'serre' });
+    assert.equal(Object.values(w.state.spots).find((s) => s.userId === r).lengthCm, RULES.reportLengthCm.normal);
+  });
+
+  test("une petite voiture qui part n'alerte pas les voitures plus grandes", () => {
     const w = world();
     const espace = seekerNear(w, 'Grand', ESPACE, SPOT, { etaMin: 3, points: 999 });
     const twingo = seekerNear(w, 'Petit', TWINGO, SPOT, { etaMin: 6, points: 0 });
-    const g = giverAt(w, 'Donneur', P208, SPOT, { quality: 'serre', delayMin: 10 });
-    assert.equal(w.state.spots[g.spotId].lengthCm, spotLengthCm(P208, 'serre'));
+    const g = giverAt(w, 'Donneur', TWINGO, SPOT, { quality: 'normal', delayMin: 10 });
+    assert.equal(w.state.spots[g.spotId].lengthCm, spotLengthCm(TWINGO, 'normal'));
     assert.equal(offerOf(w, espace.id), null, "l'Espace ne doit pas être alerté");
     assert.ok(offerOf(w, twingo.id), 'la Twingo doit recevoir la proposition');
   });
@@ -563,8 +577,8 @@ describe('§6 — qualité de la place', () => {
     w.act(p, 'setParking', { lat: SPOT.lat, lng: SPOT.lng });
     w.act(p, 'qualifyParking', { quality: 'later' });
     assertCode(() => w.act(p, 'announceDeparture', { delayMin: 10 }), 'quality_required');
-    const id = w.act(p, 'announceDeparture', { delayMin: 10, quality: 'serre' });
-    assert.equal(w.state.spots[id].lengthCm, CAPTUR.lengthCm + RULES.giverSpaceCm.serre);
+    const id = w.act(p, 'announceDeparture', { delayMin: 10, quality: 'aise' });
+    assert.equal(w.state.spots[id].lengthCm, CAPTUR.lengthCm + RULES.giverSpaceCm.aise);
   });
 });
 

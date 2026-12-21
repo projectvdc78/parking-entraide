@@ -1,10 +1,11 @@
-// Page de modération : liste des comptes signalés, suspension, levée de suspension.
+// Page de modération : comptes signalés (suspension, levée), et liste de tous les membres (suppression).
 // Le code est vérifié par le serveur (variable ADMIN_CODE) ; il reste dans cet onglet seulement.
 import CONFIG from '../config.js';
 
 const api = (CONFIG.apiBase || '/api').replace(/\/$/, '');
 const $ = (id) => document.getElementById(id);
 const KEY = 'pe-admin-code';
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 const day = (ts) => new Date(ts).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' });
 
 function el(tag, props = {}, ...children) {
@@ -68,13 +69,60 @@ function userCard(u) {
   );
 }
 
+function memberRow(m) {
+  const info = [
+    `inscrit le ${day(m.createdAt)}`,
+    m.lastSeenAt ? `vu le ${day(m.lastSeenAt)}` : null,
+    `${m.points} points`,
+    `${m.vehicles} véhicule${m.vehicles > 1 ? 's' : ''}`,
+    `${m.exchanges} échange${m.exchanges > 1 ? 's' : ''}`,
+    m.google ? 'compte Google' : 'sans Google',
+  ].filter(Boolean);
+  return el(
+    'li',
+    { class: 'member' },
+    el('div', {}, el('b', {}, m.pseudo), el('span', { class: 'meta' }, ` · ${info.join(' · ')}`)),
+    m.busy
+      ? el('span', { class: 'meta' }, 'échange en cours')
+      : el(
+          'button',
+          {
+            class: 'danger',
+            onclick: () =>
+              confirm(`Supprimer définitivement le compte « ${m.pseudo} » ? Véhicules, points et historique seront effacés.`) &&
+              act('delete', m.id, `Compte « ${m.pseudo} » supprimé.`).then(loadMembers),
+          },
+          'Supprimer',
+        ),
+  );
+}
+
+async function loadMembers() {
+  if ($('members').hidden) return;
+  try {
+    const out = await call('members');
+    $('members').replaceChildren(
+      el('p', { class: 'meta' }, `${out.members.length} compte${out.members.length > 1 ? 's' : ''}, du plus récent au plus ancien.`),
+      el('ul', { class: 'members' }, out.members.map(memberRow)),
+    );
+  } catch (e) {
+    say(e.message);
+  }
+}
+
+$('show-members').addEventListener('click', () => {
+  $('members').hidden = !$('members').hidden;
+  $('show-members').textContent = $('members').hidden ? 'Afficher tous les membres' : 'Masquer la liste des membres';
+  loadMembers();
+});
+
 async function load() {
   const out = await call('list');
   const s = out.stats;
   $('stats').replaceChildren(
-    el('span', {}, `${s.members} membres`),
-    el('span', {}, `${s.installs} installations`),
-    el('span', {}, `${s.exchanges} places transmises`),
+    el('span', {}, plural(s.members, 'membre', 'membres')),
+    el('span', {}, plural(s.installs, 'installation', 'installations')),
+    el('span', {}, plural(s.exchanges, 'place transmise', 'places transmises')),
     el('span', {}, s.rating != null ? `note moyenne ${String(s.rating).replace('.', ',')}/5 (${s.ratings} avis)` : 'aucune note'),
     el('span', {}, `${s.likes} « j'aime » sur ${s.votes} avis`),
   );
@@ -89,6 +137,7 @@ $('login').addEventListener('submit', async (e) => {
     await load();
     say('');
     $('login').hidden = true;
+    $('members-block').hidden = false;
   } catch (err) {
     sessionStorage.removeItem(KEY);
     say(err.message);
@@ -97,6 +146,9 @@ $('login').addEventListener('submit', async (e) => {
 
 if (sessionStorage.getItem(KEY)) {
   load()
-    .then(() => ($('login').hidden = true))
+    .then(() => {
+      $('login').hidden = true;
+      $('members-block').hidden = false;
+    })
     .catch((err) => say(err.message));
 }

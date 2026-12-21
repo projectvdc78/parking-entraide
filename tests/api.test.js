@@ -85,20 +85,12 @@ describe('API — stockage mémoire', () => {
     assert.equal((await get(null)).status, 404);
   });
 
-  test('accès démo : désactivé sans code, sinon réservé à qui a le bon code', async () => {
-    const off = client(createApi({ store: memoryStore() }));
-    assert.equal((await off.call('/api/health')).body.demo, false);
-    assert.equal((await off.call('/api/demo', { code: 'x' })).status, 404);
-
-    const on = client(createApi({ store: memoryStore(), demoCode: ' Parking-2027 ', demoFailDelayMs: 0 }));
-    assert.equal((await on.call('/api/health')).body.demo, true);
-    const bad = await on.call('/api/demo', { code: 'parking-2027' });
-    assert.equal(bad.status, 403);
-    assert.equal(bad.body.error.message, 'Code incorrect.');
-    assert.equal((await on.call('/api/demo', {})).status, 403);
-    const good = await on.call('/api/demo', { code: 'Parking-2027' });
-    assert.equal(good.status, 200);
-    assert.equal(good.body.ok, true);
+  test('plus de mode démo : la route n’existe plus', async () => {
+    const api = client(createApi({ store: memoryStore() }));
+    const health = (await api.call('/api/health')).body;
+    assert.equal(health.ok, true);
+    assert.equal('demo' in health, false);
+    assert.equal((await api.call('/api/demo', { code: 'x' })).status, 404);
   });
 
   test('santé, inscription, authentification', async () => {
@@ -151,7 +143,7 @@ describe('API — stockage mémoire', () => {
     assert.equal((await off.call('/api/admin', { code: 'court', op: 'list' })).status, 404);
 
     const store = memoryStore();
-    const api = createApi({ store, clock: () => clock.t, adminCode: ' Moderation-2027-xyz ', demoFailDelayMs: 0 });
+    const api = createApi({ store, clock: () => clock.t, adminCode: ' Moderation-2027-xyz ', failDelayMs: 0 });
     const c = client(api);
     const { lea } = await fullFlow(api, clock);
     assert.equal((await c.call('/api/admin', { code: 'mauvais-code-12345', op: 'list' })).status, 403);
@@ -174,6 +166,23 @@ describe('API — stockage mémoire', () => {
     await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'clearFlags', userId: u.id });
     r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'list' });
     assert.equal(r.body.users.length, 0);
+
+    // Tous les membres, puis suppression d'un profil de test (rien de personnel dans la liste)
+    clock.t += 60000;
+    const test = await c.register('TestVide');
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'members' });
+    assert.equal(r.body.members[0].pseudo, 'TestVide', 'le plus récent d’abord');
+    assert.deepEqual(r.body.members.map((m) => m.pseudo).sort(), ['Léa', 'Paul', 'TestVide']);
+    assert.equal(r.body.members.find((m) => m.pseudo === 'Paul').exchanges, 1);
+    assert.doesNotMatch(JSON.stringify(r.body), /plate|AB-|lat|googleSub|secret|token/i);
+    const victim = r.body.members.find((m) => m.pseudo === 'TestVide');
+    assert.equal((await c.call('/api/admin', { code: 'mauvais-code-12345', op: 'delete', userId: victim.id })).status, 403);
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'delete', userId: victim.id });
+    assert.equal(r.status, 200);
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'members' });
+    assert.deepEqual(r.body.members.map((m) => m.pseudo).sort(), ['Léa', 'Paul']);
+    assert.equal((await c.call('/api/rpc', { action: 'sync' }, test.token)).status, 401, 'le téléphone du compte supprimé est déconnecté');
+    assert.equal((await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'delete', userId: victim.id })).status, 400);
   });
 
   test('requêtes concurrentes : aucune écriture perdue', async () => {

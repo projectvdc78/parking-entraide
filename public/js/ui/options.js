@@ -5,7 +5,7 @@ import { meters } from '../core/format.js';
 export const DRIVE_M_PER_MIN = (RULES.citySpeedKmh * 1000) / 60 / RULES.detourFactor;
 export const WALK_M_PER_MIN = RULES.walkMPerMin / 1.2;
 
-/** §5 — marge de celui qui cherche (deux choix simples : ni « Serré » ni valeur personnalisée) */
+/** §5 — marge de celui qui cherche (deux choix simples, sans « Serré » ni valeur personnalisée) */
 export const COMFORT_OPTIONS = ['normal', 'aise'].map((v) => ({
   value: v,
   label: COMFORT_LABELS[v],
@@ -19,14 +19,12 @@ export function comfortChoice(c) {
 
 /** §6 — « Comment est l'espace autour de votre voiture ? » */
 export const SPACE_OPTIONS = [
-  { value: 'serre', label: 'SERRÉ', hint: 'Pare-chocs presque collés' },
   { value: 'normal', label: 'NORMAL', hint: 'Espace habituel' },
   { value: 'aise', label: "À L'AISE", hint: 'Beaucoup de marge' },
 ];
 
 /** §32 — qualification d'une place signalée */
 export const REPORT_OPTIONS = [
-  { value: 'serre', label: 'Serrée', hint: `≈ ${meters(RULES.reportLengthCm.serre)}` },
   { value: 'normal', label: 'Normale', hint: `≈ ${meters(RULES.reportLengthCm.normal)}` },
   { value: 'aise', label: "À l'aise", hint: `≈ ${meters(RULES.reportLengthCm.aise)}` },
 ];

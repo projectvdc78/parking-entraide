@@ -27,13 +27,13 @@
     document.getElementById('invite').hidden = false;
   }
 
-  // Chiffres réels de l'application (membres, installations, échanges, notes, avis).
-  // Un chiffre n'apparaît qu'à partir d'un minimum, pour ne pas afficher « 3 membres » au lancement.
-  // Pour tout voir quand même (équipe) : ajoutez ?chiffres=tous à l'adresse du site.
-  var MIN = { members: 20, installs: 10, exchanges: 10, ratings: 5, votes: 5 };
-  var all = params.get('chiffres') === 'tous';
+  // Chiffres réels de l'application (membres, téléphones équipés, échanges, notes, avis),
+  // lus en direct : rien n'est écrit en dur dans la page.
   var nb = function (n) {
     return Number(n).toLocaleString('fr-FR');
+  };
+  var plural = function (n, one, many) {
+    return nb(n) + ' ' + (n > 1 ? many : one);
   };
   function fill(sel, value, label) {
     document.querySelectorAll(sel).forEach(function (el) {
@@ -44,37 +44,23 @@
     });
   }
   function showStats(s) {
-    var line = [];
-    var shown = 0;
-    if (s.rating != null && (all || s.ratings >= MIN.ratings)) {
+    var line = [plural(s.members, 'membre', 'membres'), plural(s.exchanges, 'place transmise', 'places transmises')];
+    fill('[data-stat="members"]', nb(s.members), s.members > 1 ? 'membres inscrits' : 'membre inscrit');
+    fill('[data-stat="installs"]', nb(s.installs), s.installs > 1 ? 'téléphones équipés' : 'téléphone équipé');
+    fill('[data-stat="exchanges"]', nb(s.exchanges), s.exchanges > 1 ? 'places transmises' : 'place transmise');
+    if (s.ratings > 0 && s.rating != null) {
       var r = String(s.rating).replace('.', ',');
-      fill('[data-stat="rating"]', '★ ' + r + '/5', 'note moyenne des conducteurs (' + nb(s.ratings) + ' avis)');
-      line.push('★ ' + r + '/5 sur ' + nb(s.ratings) + ' avis');
-      shown++;
-    }
-    if (all || s.members >= MIN.members) {
-      fill('[data-stat="members"]', nb(s.members));
-      fill('[data-stat-join]', nb(s.members));
-      line.push(nb(s.members) + ' membres');
-      shown++;
-    }
-    if (all || s.exchanges >= MIN.exchanges) {
-      fill('[data-stat="exchanges"]', nb(s.exchanges));
-      line.push(nb(s.exchanges) + ' places transmises');
-      shown++;
-    }
-    if (all || s.installs >= MIN.installs) {
-      fill('[data-stat="installs"]', nb(s.installs));
-      fill('[data-stat-installs]', nb(s.installs));
-      shown++;
-    }
-    if (s.votes && (all || s.votes >= MIN.votes)) {
-      fill('[data-stat="likes"]', Math.round((s.likes / s.votes) * 100) + ' %', "des membres aiment Parklib (" + nb(s.likes) + ' sur ' + nb(s.votes) + ' avis)');
-      shown++;
-    }
-    if (shown) document.getElementById('chiffres').hidden = false;
+      fill('[data-stat="rating"]', '★ ' + r + '/5', 'note moyenne des conducteurs (' + plural(s.ratings, 'avis', 'avis') + ')');
+      line.unshift('★ ' + r + '/5 sur ' + plural(s.ratings, 'avis', 'avis'));
+    } else fill('[data-stat="rating"]', '★ –', 'note des conducteurs : pas encore d’avis');
+    if (s.votes > 0) {
+      fill('[data-stat="likes"]', Math.round((s.likes / s.votes) * 100) + ' %', 'des membres aiment Parklib (' + nb(s.likes) + ' sur ' + plural(s.votes, 'avis', 'avis') + ')');
+    } else fill('[data-stat="likes"]', '👍 –', 'membres qui aiment Parklib : pas encore d’avis');
+    if (s.installs > 0) fill('[data-stat-installs]', plural(s.installs, 'téléphone équipé', 'téléphones équipés'));
+    if (s.members > 1) fill('[data-stat-join]', nb(s.members));
+    document.getElementById('chiffres').hidden = false;
     var hero = document.querySelector('[data-stats-line]');
-    if (hero && line.length) {
+    if (hero) {
       hero.textContent = line.join(' · ');
       hero.hidden = false;
     }

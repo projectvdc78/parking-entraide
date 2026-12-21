@@ -12,22 +12,11 @@ double confirmation et points.
 
 ---
 
-## Essayer tout de suite
+## Pour qui
 
-| Mode | Pour qui | Pour quoi faire |
-|---|---|---|
-| **En ligne** | tout le monde, sur le site Netlify | Vrais utilisateurs : la transmission entre téléphones |
-| **Démo** | **testeurs uniquement, avec un code** | Seul sur un téléphone : 10 conducteurs virtuels jouent l'autre rôle |
-
-Le public ne voit que le mode en ligne. Le mode démo est **réservé aux testeurs** : il n'apparaît
-que si un code est défini sur Netlify (variable `DEMO_CODE`), et seulement après l'avoir saisi via le
-lien discret « Accès démo (testeurs) » en bas de l'écran d'accueil ou du profil. Sans `DEMO_CODE`,
-la démo n'existe pour personne. Ce code réserve la démo aux testeurs ; il ne protège aucune donnée
-(la démo tourne entièrement dans le navigateur, sans toucher aux comptes réels).
-
-En mode démo, réglez dans *Mon profil* la **vitesse du temps** (×1, ×2, ×5) et le **comportement des
-conducteurs virtuels** (ponctuels, en retard, voiture trop grande, annulent) pour voir chaque règle
-du cahier des charges en action.
+Une seule version, pour les vrais utilisateurs : le site Netlify <https://parklib.netlify.app>
+(comptes, annonces, réservations et points sur le serveur). Il n'y a plus de mode démo : pour essayer,
+il faut deux téléphones (ou deux fenêtres en local, voir plus bas).
 
 ---
 
@@ -47,17 +36,16 @@ Ouvrez <http://localhost:8888>. Le serveur de développement sert le site **et**
 le même code que la fonction Netlify (état enregistré dans `.data/dev-state.json`).
 
 - `npm run dev -- --memory` : état en mémoire, effacé à l'arrêt.
-- `DEMO_CODE=monCode npm run dev` : active l'accès démo avec ce code.
-- `npm run dev -- --static` : sans API (l'application affiche alors « service indisponible »).
+- `ADMIN_CODE=uneLonguePhrase npm run dev` : active la page de modération `/admin.html` en local.
+- `npm run dev -- --static` : pages seules, sans API (comme dans l'application iPhone).
 - Le bouton Google ne fonctionne en local que si `http://localhost:8888` est dans les origines
   autorisées du client Google (voir plus bas) ; sinon, « Continuer sans compte Google ».
 
 **Tester à deux sur un seul ordinateur** : ouvrez une fenêtre normale et une fenêtre de navigation
 privée (chacune a son propre compte), puis utilisez la **position simulée** : « Me placer sur la
 carte », et pendant une réservation le trajet se fait tout seul (boutons *Arrêt / Normal / Rapide*).
-En ligne, elle n'est proposée que si `allowSimulatedPosition: true` dans `public/config.js` : laissez
-`false` pour les vrais utilisateurs (sinon on pourrait tricher sur sa position). En mode démo, elle
-est toujours disponible.
+Elle n'est proposée qu'en local (`localhost`) ou si `allowSimulatedPosition: true` dans
+`public/config.js` : laissez `false` pour les vrais utilisateurs (sinon on pourrait tricher sur sa position).
 
 > Sur téléphone, le GPS du navigateur exige **HTTPS** : pour tester avec deux vrais téléphones,
 > déployez sur Netlify (gratuit) plutôt que d'utiliser l'adresse locale.
@@ -75,11 +63,10 @@ Netlify héberge le site (`public/`) **et** l'API (`netlify/functions/api.mjs`),
 2. Sur <https://app.netlify.com> : *Add new site → Import an existing project →* choisissez le dépôt.
 3. Laissez les réglages proposés : ils viennent de `netlify.toml` (dossier publié `public`, fonctions
    dans `netlify/functions`, Node 22). Cliquez sur *Deploy*.
-4. Ouvrez l'adresse `https://<votre-site>.netlify.app` sur deux téléphones : le badge **EN LIGNE**
-   s'affiche.
-5. Pour donner accès à la démo aux testeurs : *Site configuration → Environment variables → Add a
-   variable*, nom `DEMO_CODE`, valeur : votre code (8 caractères ou plus). Puis *Deploys → Trigger
-   deploy → Deploy site*. Pour couper la démo, supprimez la variable et redéployez.
+4. Ouvrez l'adresse `https://<votre-site>.netlify.app` sur deux téléphones.
+5. Page de modération (signalements) : *Site configuration → Environment variables → Add a variable*,
+   nom `ADMIN_CODE`, valeur : une longue phrase (12 caractères ou plus). Puis *Deploys → Trigger deploy →
+   Deploy site*, et ouvrez `/admin.html`.
 
 En ligne de commande, c'est aussi possible :
 
@@ -116,7 +103,7 @@ adresse : le bouton Google n'y fonctionne que si elle est ajoutée aux origines 
 
 Pour changer d'ID client sans toucher au code : variable Netlify `GOOGLE_CLIENT_ID` (elle remplace
 celle de `config.js`, pour le serveur comme pour le bouton). Pour retirer la connexion Google :
-`googleClientId: ''` dans `public/config.js`. La démo n'utilise jamais Google.
+`googleClientId: ''` dans `public/config.js`.
 
 ### Notifications push
 
@@ -163,9 +150,9 @@ utilisée par le site est dans `site/site.js` (`APP_URL`) ; le QR code (`site/im
 **Chiffres réels** : le site lit `https://parklib.netlify.app/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
 bande « Ils utilisent déjà Parklib », la partie installation et l'appel final. Rien n'est écrit en dur.
-Un chiffre n'apparaît qu'à partir d'un minimum (`MIN` dans `site/site.js` : 20 membres, 10 installations,
-10 échanges, 5 avis), pour ne pas afficher « 3 membres » au lancement ; ajoutez `?chiffres=tous` à
-l'adresse pour tout voir. Le serveur garde ces totaux 5 minutes en cache.
+Les chiffres sont toujours affichés, même petits ; tant qu'il n'y a pas d'avis, la note et les « j'aime »
+affichent « pas encore d'avis ». Les téléphones équipés sont comptés quand l'appli est ouverte depuis son
+icône sur l'écran d'accueil. Le serveur garde ces totaux 5 minutes en cache.
 
 ### Installer l'appli sans App Store
 
@@ -196,9 +183,12 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
 - **Suspension automatique** : 3 conducteurs différents en 90 jours → 14 jours sans pouvoir chercher,
   annoncer ni signaler de place. Valeurs dans `RULES.rating` et `RULES.moderation`.
 - **Modération** : page **`/admin.html`** (non référencée) : comptes signalés, motifs, précisions,
-  suspendre 14 jours ou 1 an, lever une suspension, effacer les signalements. Elle s'ouvre avec le code de
+  suspendre 14 jours ou 1 an, lever une suspension, effacer les signalements ; et la liste de **tous les
+  membres** (pseudo, dates, points, nombre de véhicules et d'échanges, sans plaque ni position) avec un
+  bouton **Supprimer** (même effacement que « Supprimer mon compte », refusé pendant un échange en cours),
+  utile pour retirer les profils de test. Elle s'ouvre avec le code de
   la variable Netlify **`ADMIN_CODE`** (12 caractères au moins ; sans elle, la page est désactivée).
-- « Vous aimez Parklib ? » (après la première note, et dans « Mon profil ») et les installations sur
+- « Vous aimez Parklib ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
   l'écran d'accueil alimentent les chiffres du site de présentation.
 
 ### Publicité (Google AdSense)
@@ -223,8 +213,8 @@ Tant que `adsense` est vide dans `public/config.js`, aucun script publicitaire n
    boutons, y compris pendant la conduite.
 
 Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent à la validation AdSense
-et à l'écran de consentement Google : **complétez les passages surlignés** (éditeur, adresse, e-mail de
-contact, durée de conservation des comptes inactifs).
+et à l'écran de consentement Google. Elles sont complètes (éditeur Fabien Vandecandelaere, e-mail de
+contact, hébergeur, durées de conservation) ; à relire si l'éditeur change (association, société).
 
 ### GitHub
 
@@ -233,8 +223,8 @@ onglet *Actions*). L'application elle-même est hébergée sur Netlify : elle a 
 (comptes, annonces, réservations), ce que GitHub Pages ne sait pas faire.
 
 Le dépôt peut être public ou privé. S'il est public, tout le monde peut lire le code : c'est sans
-risque, aucun secret n'y est écrit (le code démo est dans les variables Netlify ; l'ID client Google
-n'est pas un secret).
+risque, aucun secret n'y est écrit (le code de modération est dans les variables Netlify ; l'ID client
+Google n'est pas un secret).
 
 ---
 
@@ -263,7 +253,7 @@ en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
 | 4 | Fonctions natives : **Se connecter avec Apple** (obligatoire si Google est proposé, règle 4.8), Google natif, GPS en arrière-plan pendant un échange, **notifications push**, écran maintenu allumé, vibrations | Claude (+ clés Apple dans Netlify) |
 | 5 | Publicité dans l'app avec **AdMob** (et la demande d'autorisation de suivi d'Apple si annonces personnalisées) | vous + Claude |
 | 6 | Base de données temps réel (Supabase) quand les utilisateurs se comptent en centaines | vous + Claude |
-| 7 | Fiche App Store : captures d'écran 6,9 pouces, description, mots-clés, « confidentialité de l'app », âge, URL de support et de confidentialité, notes pour les vérificateurs (code démo) | Claude prépare, vous validez |
+| 7 | Fiche App Store : captures d'écran 6,9 pouces, description, mots-clés, « confidentialité de l'app », âge, URL de support et de confidentialité, notes pour les vérificateurs (comment tester à deux) | Claude prépare, vous validez |
 | 8 | Soumission, vérification par Apple (1 à 3 jours en général), corrections éventuelles, publication | vous |
 
 Règles d'Apple déjà respectées : suppression du compte dans l'application (5.1.1), politique de
@@ -321,17 +311,15 @@ Toutes ces valeurs sont dans **`public/js/core/rules.js`**, commentées, pour ê
 site/                        site de présentation (page unique, captures d'écran, QR code d'installation)
 public/                      application (aucune étape de build)
   index.html, sw.js, manifest.webmanifest, icons/
-  config.js                  accès démo, adresse de l'API, fond de carte… (à adapter)
-  js/core/                   ⚙ moteur métier pur, partagé navigateur / serveur / tests
+  config.js                  adresse de l'API, fond de carte, Google, publicité… (à adapter)
+  js/core/                   ⚙ moteur métier pur, partagé serveur / tests
     rules.js                 toutes les règles calibrables
     engine.js                état, actions, priorités, réservations, points, fiabilité
-    demo.js                  conducteurs virtuels du mode démo
     vehicle-parser.js        identification du véhicule et suggestions pendant la frappe
     plate.js                 plaques : mise au format, masquage
     vehicles-db.js           base de dimensions (échantillon à vérifier)
     geo.js, format.js
-  js/backend/local.js        mode démo : moteur dans le navigateur (localStorage)
-  js/backend/remote.js       mode en ligne : appels à l'API + actualisation
+  js/backend/remote.js       appels à l'API + actualisation
   js/services/               GPS / position simulée, adresses, sons et notifications, Google
   js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap) ;
                              trust.js : notes, signalements, blocages ; referral.js, install.js
@@ -350,10 +338,11 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 ```
 
 - **Un seul moteur** (`engine.js`) applique toutes les règles. En ligne, il tourne **sur le serveur**
-  (qui fait autorité : un téléphone ne peut pas s'attribuer des points) ; en démo, dans le navigateur.
+  (qui fait autorité : un téléphone ne peut pas s'attribuer des points).
 - **API** : `POST /api/register` (pseudonyme → jeton), `POST /api/login` (jeton Google → jeton de
   l'appli, nouveau compte, ou rattachement avec `link`), `POST /api/rpc` (`{ action, payload, position }`
-  → vue de l'utilisateur), `POST /api/demo` (code démo), `GET /api/health`. Chaque téléphone a son
+  → vue de l'utilisateur), `GET /api/stats` (chiffres publics), `POST /api/admin` (modération),
+  `GET /api/health`. Chaque téléphone a son
   propre jeton ; le serveur n'en garde qu'une empreinte SHA-256 (10 téléphones par compte au plus).
 - **Actualisation** (`public/js/backend/poll.js`) : toutes les 3 s pendant une réservation ou quand une
   réponse est attendue, 5 s pendant une recherche ou un départ, 30 s sur l'accueil, et plus du tout en
@@ -377,7 +366,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-101 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+99 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -389,11 +378,10 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Onze scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
+Neuf scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
 puis les notes en étoiles, « Vous aimez Parklib ? », un signalement avec blocage, et les chiffres publics),
-accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
-comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
+l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
 avec un faux Google de test, et la publicité (présente sur l'accueil et les pages d'information,
 absente pendant une recherche) avec un faux AdSense, et l'application iPhone simulée (pages embarquées,

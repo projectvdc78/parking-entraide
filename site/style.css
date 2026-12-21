@@ -570,4 +570,23 @@ details p {
 .final .stat-inline {
   margin: 0 0 18px;
 }
+@media (max-width: 560px) {
+  /* téléphone : deux chiffres par ligne, le dernier sur toute la largeur */
+  .stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat {
+    padding: 14px 10px;
+  }
+  .stat b {
+    font-size: 1.6rem;
+  }
+  .stat span {
+    font-size: 0.92rem;
+  }
+  .stat:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+}
 

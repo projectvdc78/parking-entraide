@@ -43,7 +43,7 @@ export function ReportForm({ ctx }) {
         options=${draft.useRef ? REPORT_OPTIONS.map((o) => ({ ...o, hint: `≈ ${meters(spotLengthCm(def, o.value))}` })) : REPORT_OPTIONS}
         value=${draft.quality}
         onChange=${(q) => setDraft({ ...draft, quality: q })}
-        columns=${3}
+        columns=${2}
         label="Taille de la place"
       />
       <label class="check">

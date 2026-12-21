@@ -1,4 +1,4 @@
-// Premier lancement : principe, choix du mode, pseudonyme, puis premier véhicule.
+// Premier lancement : principe, pseudonyme (ou compte Google), puis premier véhicule.
 import { html, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Field, Section, Banner, Card } from '../components.js';
 import { VehicleWizard } from './vehicle.js';
@@ -6,45 +6,6 @@ import { InfoLinks } from '../info-links.js';
 import { GoogleButton } from '../google-button.js';
 import { LocationNotice } from '../location-notice.js';
 import { pendingReferral } from '../../services/invite.js';
-
-/** Accès au mode démo réservé aux testeurs : lien discret, puis saisie du code. */
-export function DemoUnlock({ ctx }) {
-  const [open, setOpen] = useState(false);
-  const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  if (!ctx.modeInfo?.demoUnlockable) return null;
-  if (!open) return html`<button type="button" class="link center small" onClick=${() => setOpen(true)}>Accès démo (testeurs)</button>`;
-  const submit = async () => {
-    if (!code.trim() || busy) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await ctx.onUnlockDemo(code.trim());
-    } catch (e) {
-      setError(e.message);
-      setBusy(false);
-    }
-  };
-  return html`<div class="demo-unlock">
-    <${Field} label="Code d'accès démo" hint="Le mode démo (conducteurs virtuels) est réservé aux testeurs.">
-      <input
-        class="input"
-        type="password"
-        autocomplete="off"
-        maxlength="100"
-        value=${code}
-        onInput=${(e) => setCode(e.target.value)}
-        onKeyDown=${(e) => e.key === 'Enter' && submit()}
-      />
-    </${Field}>
-    ${error ? html`<p class="form-error" role="alert">${error}</p>` : null}
-    <div class="row">
-      <${Btn} kind="ghost" onClick=${() => (setOpen(false), setError(null))}>Annuler</${Btn}>
-      <${Btn} kind="primary" disabled=${!code.trim()} busy=${busy} onClick=${submit}>Ouvrir la démo</${Btn}>
-    </div>
-  </div>`;
-}
 
 export function Onboarding({ ctx }) {
   const { view, backend, modeInfo } = ctx;
@@ -109,8 +70,6 @@ export function Onboarding({ ctx }) {
         : null}`;
   }
 
-  const humans = backend.mode === 'demo' ? view?.demo?.humans || backend.demoInfo?.(backend.load())?.humans || [] : [];
-
   return html`<div class="onboarding">
     <div class="hero">
       <div class="hero-logo" aria-hidden="true">P</div>
@@ -129,37 +88,8 @@ export function Onboarding({ ctx }) {
       <li><span class="how-dot amber" aria-hidden="true">!</span><span><b>Je signale une place libre</b> vue en passant.</span></li>
     </ul>
 
-    ${modeInfo.demoAllowed
-      ? html`<${Section} title="Mode">
-      <div class="mode-cards">
-        <button type="button" class=${`mode-card${modeInfo.current === 'online' ? ' on' : ''}`} disabled=${!modeInfo.onlineAvailable} onClick=${() => ctx.onSwitchMode('online')}>
-          <b>En ligne</b>
-          <span>Avec de vrais conducteurs : testez la transmission entre deux téléphones.</span>
-          ${!modeInfo.onlineAvailable ? html`<em>Indisponible sur cet hébergement (voir README : déploiement Netlify).</em>` : null}
-        </button>
-        <button type="button" class=${`mode-card${modeInfo.current === 'demo' ? ' on' : ''}`} onClick=${() => ctx.onSwitchMode('demo')}>
-          <b>Démo</b>
-          <span>Des conducteurs virtuels jouent l'autre rôle. Tout fonctionne sur ce téléphone, sans serveur.</span>
-        </button>
-      </div>
-    </${Section}>`
-      : null}
-
-    ${humans.length
-      ? html`<${Card}>
-          <p class="muted">Profils de démo déjà créés sur cet appareil :</p>
-          <div class="row wrap">
-            ${humans.map((h) => html`<${Btn} kind="ghost" onClick=${() => backend.switchUser(h.id)}>Reprendre « ${h.pseudo} »</${Btn}>`)}
-          </div>
-        </${Card}>`
-      : null}
-
     <${LocationNotice} ctx=${ctx} waiting />
     ${account}
-    <${DemoUnlock} ctx=${ctx} />
-    ${backend.mode === 'demo'
-      ? html`<${Banner} tone="info" icon="i">Astuce : ouvrez l'appli dans deux fenêtres de ce navigateur avec deux profils différents pour simuler deux téléphones.</${Banner}>`
-      : null}
     <${InfoLinks} />
   </div>`;
 }
