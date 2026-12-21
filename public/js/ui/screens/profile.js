@@ -18,6 +18,7 @@ import { TrustSection } from '../trust.js';
 import { FavoritesSection, AlertsSection } from './extras.js';
 import { DonateBlock, donationUrl } from '../donate.js';
 import { InstallSteps, useInstallState } from '../install.js';
+import { LangPicker } from '../lang-picker.js';
 
 /** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
 function AccountSection({ ctx }) {
@@ -171,6 +172,13 @@ export function Profile({ ctx, onClose }) {
         <span>Apparaître dans le classement du quartier (pseudonyme et nombre de places données)</span>
       </label>
       <${Btn} kind="ghost" onClick=${() => (ctx.setUi({ overlay: null }), ctx.go('leaderboard'))}>🏆 Voir le classement</${Btn}>
+    </${Section}>
+    <${Section} title="Langue">
+      <${LangPicker} ctx=${ctx} />
+    </${Section}>
+    <${Section} title="Votre avis">
+      <p class="muted small">Une idée pour améliorer Parklib, un problème ? Chaque message est lu.</p>
+      <${Btn} kind="ghost" onClick=${() => (ctx.setUi({ overlay: null }), ctx.go('feedback'))}>💬 Donner mon avis</${Btn}>
     </${Section}>
 
     <${Section} title="Notifications">

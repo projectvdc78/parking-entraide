@@ -2041,3 +2041,43 @@ textarea:focus {
 .walk-card .nav-panel {
   margin: 0;
 }
+/* donner son avis */
+.feedback-text {
+  width: 100%;
+  min-height: 140px;
+  margin-top: 10px;
+  resize: vertical;
+  font: inherit;
+}
+.right {
+  text-align: right;
+}
+/* choix de la langue */
+.lang-picker {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lang-picker.compact {
+  justify-content: flex-end;
+  margin-bottom: -8px;
+}
+.lang {
+  border: 1px solid var(--line, #e2e8f0);
+  background: var(--card, #fff);
+  color: inherit;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.lang-picker.compact .lang {
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+.lang.on {
+  border-color: var(--blue, #2563eb);
+  background: color-mix(in srgb, var(--blue, #2563eb) 10%, transparent);
+  font-weight: 600;
+}

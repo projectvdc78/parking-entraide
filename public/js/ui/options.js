@@ -39,6 +39,6 @@ export const DELAY_OPTIONS = [
 export const DISTANCE_OPTIONS = [
   { value: 200, label: '200 m' },
   { value: 400, label: '400 m' },
+  { value: 600, label: '600 m' },
   { value: 800, label: '800 m' },
-  { value: 1500, label: '1,5 km' },
-];
+]; // 800 m au maximum (au-delà, la place est trop loin de la destination)

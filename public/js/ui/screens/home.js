@@ -130,6 +130,7 @@ export function Home({ ctx }) {
       : null}
     <p class="safety">Au volant : réglages à l'arrêt, jamais en double file. Les propositions arrivent avec un son.</p>
     <${AdSlot} ctx=${ctx} />
+    <p class="center small"><button type="button" class="link-btn" onClick=${() => go('feedback')}>💬 Une idée ? Un problème ? Donnez-nous votre avis</button></p>
     <${DonateLink} ctx=${ctx} />
   </div>`;
 }

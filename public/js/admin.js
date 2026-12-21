@@ -97,6 +97,35 @@ function memberRow(m) {
   );
 }
 
+function feedbackItem(f) {
+  return el(
+    'li',
+    { class: `fb${f.done ? ' done' : ''}` },
+    el('div', { class: 'meta' }, `${f.kind} · ${f.pseudo} · ${day(f.at)}${f.context ? ` · ${f.context}` : ''}${f.done ? ' · traité' : ''}`),
+    el('p', { class: 'fb-text' }, f.message),
+    f.contact ? el('div', { class: 'meta' }, 'Répondre : ', el('a', { href: `mailto:${f.contact}?subject=${encodeURIComponent('Votre message à Parklib')}` }, f.contact)) : null,
+    el(
+      'div',
+      { class: 'actions' },
+      el('button', { onclick: () => act('feedbackDone', null, f.done ? 'Message remis en « à lire ».' : 'Message marqué comme traité.', { id: f.id }).then(loadFeedback) }, f.done ? 'Remettre à lire' : 'Traité'),
+      el('button', { class: 'danger', onclick: () => confirm('Supprimer ce message ?') && act('feedbackDelete', null, 'Message supprimé.', { id: f.id }).then(loadFeedback) }, 'Supprimer'),
+    ),
+  );
+}
+
+async function loadFeedback() {
+  try {
+    const out = await call('feedback');
+    const fresh = out.feedback.filter((f) => !f.done).length;
+    $('feedback').replaceChildren(
+      el('p', { class: 'meta' }, out.feedback.length ? `${plural(out.feedback.length, 'message', 'messages')}, dont ${plural(fresh, 'à lire', 'à lire')}.` : 'Aucun message pour le moment.'),
+      el('ul', { class: 'members' }, out.feedback.map(feedbackItem)),
+    );
+  } catch (e) {
+    say(e.message);
+  }
+}
+
 async function loadMembers() {
   if ($('members').hidden) return;
   try {
@@ -125,7 +154,9 @@ async function load() {
     el('span', {}, plural(s.exchanges, 'place transmise', 'places transmises')),
     el('span', {}, s.rating != null ? `note moyenne ${String(s.rating).replace('.', ',')}/5 (${s.ratings} avis)` : 'aucune note'),
     el('span', {}, `${s.likes} « j'aime » sur ${s.votes} avis`),
+    el('span', {}, plural(out.feedbackNew || 0, 'commentaire à lire', 'commentaires à lire')),
   );
+  if (!$('feedback-block').hidden) loadFeedback();
   $('list').replaceChildren(...(out.users.length ? out.users.map(userCard) : [el('p', {}, 'Aucun compte signalé pour le moment.')]));
 }
 
@@ -138,6 +169,8 @@ $('login').addEventListener('submit', async (e) => {
     say('');
     $('login').hidden = true;
     $('members-block').hidden = false;
+    $('feedback-block').hidden = false;
+    loadFeedback();
   } catch (err) {
     sessionStorage.removeItem(KEY);
     say(err.message);
@@ -149,6 +182,8 @@ if (sessionStorage.getItem(KEY)) {
     .then(() => {
       $('login').hidden = true;
       $('members-block').hidden = false;
+      $('feedback-block').hidden = false;
+      loadFeedback();
     })
     .catch((err) => say(err.message));
 }

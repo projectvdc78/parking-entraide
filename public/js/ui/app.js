@@ -13,7 +13,7 @@ import { SearchForm, Searching, Proposal } from './screens/search.js';
 import { GiveForm, Giving } from './screens/give.js';
 import { Reservation } from './screens/reservation.js';
 import { ReportForm } from './screens/report.js';
-import { AlertForm, Leaderboard } from './screens/extras.js';
+import { AlertForm, Leaderboard, Feedback } from './screens/extras.js';
 import { Profile } from './screens/profile.js';
 import { VehicleWizard } from './screens/vehicle.js';
 import { readSession, writeSession } from './session-state.js';
@@ -28,6 +28,7 @@ import { isStandalone } from '../services/install.js';
 import { RateCard, FlagModal } from './trust.js';
 import { reverseAddress } from '../services/geocode.js';
 import { DonateLink } from './donate.js';
+import { getLang } from '../services/i18n-dom.js';
 
 const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
 const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
@@ -243,6 +244,12 @@ export function App({ backend, position, modeInfo }) {
     },
     [backend, toast],
   );
+
+  // Langue des notifications envoyées par le serveur : celle de l'appli sur ce téléphone
+  const serverLang = view?.me?.settings?.lang || 'fr';
+  useEffect(() => {
+    if (view?.me && serverLang !== getLang()) backend.call('updateProfile', { settings: { lang: getLang() } }).catch(() => {});
+  }, [!!view?.me, serverLang]);
 
   useEffect(() => {
     const off = backend.onView((v) => {
@@ -474,6 +481,7 @@ export function App({ backend, position, modeInfo }) {
   else if (screen === 'report-form') body = html`<${ReportForm} ctx=${ctx} />`;
   else if (screen === 'alert-form') body = html`<${AlertForm} ctx=${ctx} />`;
   else if (screen === 'leaderboard') body = html`<${Leaderboard} ctx=${ctx} />`;
+  else if (screen === 'feedback') body = html`<${Feedback} ctx=${ctx} />`;
   else body = html`<${Home} ctx=${ctx} />`;
 
   const me = view?.me;

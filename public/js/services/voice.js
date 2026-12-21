@@ -1,4 +1,5 @@
 // Guidage vocal : consignes lues à voix haute (le conducteur n'a pas à regarder l'écran).
+import { getLang, t } from './i18n-dom.js';
 const KEY = 'pe-voice';
 let unlocked = false;
 
@@ -23,18 +24,20 @@ export function unlockSpeech() {
   }
 }
 
-function frenchVoice() {
+const VOICE_LANG = { fr: 'fr-FR', en: 'en-GB' };
+
+function voiceFor(code) {
   const voices = speechSynthesis.getVoices?.() || [];
-  return voices.find((v) => v.lang === 'fr-FR') || voices.find((v) => v.lang?.startsWith('fr')) || null;
+  return voices.find((v) => v.lang === code) || voices.find((v) => v.lang?.startsWith(code.slice(0, 2))) || null;
 }
 
 export function speak(text) {
   if (!voiceSupported() || !voiceEnabled() || !text) return;
   try {
     speechSynthesis.cancel(); // la consigne la plus récente remplace la précédente
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'fr-FR';
-    const v = frenchVoice();
+    const u = new SpeechSynthesisUtterance(t(text));
+    u.lang = VOICE_LANG[getLang()] || 'fr-FR';
+    const v = voiceFor(u.lang);
     if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch {

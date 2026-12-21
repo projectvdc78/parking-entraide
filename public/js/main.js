@@ -1,4 +1,5 @@
 // Démarrage : connexion au serveur, position, interface.
+import { startTranslation, t } from './services/i18n-dom.js'; // en premier : la langue est connue de tous les modules
 import CONFIG from '../config.js';
 import { RemoteBackend } from './backend/remote.js';
 import { PositionService } from './services/position.js';
@@ -7,9 +8,11 @@ import { isNativeApp } from './services/native.js';
 import { captureUrlParams } from './services/invite.js';
 import './services/install.js'; // écoute tôt l'invitation d'installation du navigateur
 
+startTranslation(); // langue choisie (ou celle du téléphone) : tout l'écran est traduit
+
 function fatal(msg) {
   const el = document.getElementById('app');
-  el.innerHTML = `<div class="fatal"><h1>Parklib</h1><p>${msg}</p><button onclick="location.reload()">Recharger</button></div>`;
+  el.innerHTML = `<div class="fatal"><h1>Parklib</h1><p>${t(msg)}</p><button onclick="location.reload()">${t('Recharger')}</button></div>`;
 }
 
 // Position simulée : jamais pour les vrais utilisateurs (on pourrait tricher sur sa position).

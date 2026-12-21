@@ -6,6 +6,7 @@
 // dans le stockage du serveur : rien à configurer. On peut aussi les fixer avec les variables
 // VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY.
 import { generateVapidKeys, buildPushRequest } from './webpush.js';
+import { translate } from '../public/js/core/i18n.js';
 
 const VAPID_KEY = 'vapid';
 const SEND_TIMEOUT_MS = 6000;
@@ -34,8 +35,9 @@ export function collectPushes(state, seqBefore, actorId, actorHidden = false) {
     const subs = state.users[uid]?.pushSubs;
     if (!subs?.length) continue;
     const fresh = box.filter((n) => n.id > seqBefore).slice(-MAX_PER_USER);
+    const lang = state.users[uid]?.settings?.lang || 'fr';
     for (const n of fresh) {
-      const payload = notificationPayload(n);
+      const payload = notificationPayload(n, lang);
       for (const sub of subs) out.push({ uid, sub, payload });
     }
   }
@@ -58,10 +60,10 @@ const TITLES = {
   watch: 'Alerte : une place se libère',
 };
 
-export function notificationPayload(n) {
+export function notificationPayload(n, lang = 'fr') {
   return {
-    title: TITLES[n.kind] || 'Parklib',
-    body: n.text,
+    title: translate(TITLES[n.kind] || 'Parklib', lang),
+    body: translate(n.text, lang),
     tag: `pe-${n.id}`,
     kind: n.kind,
     level: n.level,

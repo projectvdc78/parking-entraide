@@ -49,7 +49,7 @@ export async function renderGoogleButton(el, { clientId, onCredential, text = 'c
     shape: 'pill',
     text,
     logo_alignment: 'left',
-    locale: 'fr',
+    locale: globalThis.__peLang === 'en' ? 'en' : 'fr',
     width: Math.max(200, Math.min(400, Math.floor(el.clientWidth || 320))),
   });
 }

@@ -1,4 +1,5 @@
 // Alertes courtes (§34) : son, vibration et notification système si l'appli est en arrière-plan.
+import { t } from './i18n-dom.js';
 let audioCtx = null;
 const SOUND_KEY = 'pe-sound';
 
@@ -59,6 +60,7 @@ export function setPushActive(v) {
 }
 
 export async function systemNotify(text, id = '') {
+  text = t(text);
   if (pushActive || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();

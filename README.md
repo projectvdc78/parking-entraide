@@ -195,12 +195,27 @@ cartes :
 L'adresse d'un point (`reverseAddress` dans `public/js/services/geocode.js`) est aussi affichée pour la
 voiture garée sur l'accueil et dans le formulaire de départ.
 
+### Langues (français, anglais)
+
+- Boutons **Français / English** sur le premier écran et dans « Mon profil ». Sans choix, l'appli suit la langue du téléphone (français si le téléphone est en français, anglais sinon).
+- Le texte de référence reste le français dans le code. `public/js/core/i18n.js` traduit tout ce qui s'affiche à partir d'un dictionnaire « texte français → traduction » (`i18n-en.js`, `i18n-en-ui.js`, `i18n-en-guide.js`). Une entrée peut contenir des trous : `'Reste {a} · environ {b}'`.
+- Sont traduits : les écrans, les messages du serveur, les consignes vocales du guidage (voix anglaise), les heures (18:25), les nombres (1.5 km) et **les notifications push** (la langue est enregistrée sur le profil).
+- Restent en français pour l'instant : les pages Mentions légales / Confidentialité / À propos, la page de modération et le site de présentation.
+- **Ajouter une langue** : copier les fichiers `i18n-en*.js` (par exemple en `i18n-es*.js`), traduire les valeurs, puis l'ajouter à `LANGS` et `DICTS` dans `i18n.js`.
+- Vérifier que tout est traduit : `E2E_I18N_COLLECT=textes.json npm run test:e2e` relève tous les textes affichés pendant les tests.
+
+### Commentaires des utilisateurs (« Donner mon avis »)
+
+- Lien en bas de l'accueil et section « Votre avis » dans « Mon profil » : idée, problème ou autre, 1 000 caractères, e-mail facultatif pour une réponse.
+- Limites : 5 messages par jour et par personne, 30 secondes entre deux messages ; 300 messages gardés au plus, pendant 1 an.
+- Lecture sur la page de modération (`/admin.html`) : « Traité », « Supprimer », lien pour répondre par e-mail. Si le compte est supprimé, le message reste sans pseudonyme ni e-mail.
+
 ### Adresses favorites, alertes, « Retrouver ma voiture », classement du quartier
 
 - **Adresses** (Maison, Travail, ou un autre nom) : « ☆ Enregistrer cette adresse » sous l'endroit choisi ;
   elles s'affichent ensuite en un appui sous la barre de recherche. Gardées sur le serveur avec le compte
   (10 au plus), supprimables dans *Mon profil*.
-- **Alertes** (bouton « Alertes » de l'accueil) : un endroit, une distance (300 m, 500 m, 1 km), des jours
+- **Alertes** (bouton « Alertes » de l'accueil) : un endroit, une distance (300, 500 ou 800 m), des jours
   et une plage horaire, à l'heure du téléphone (fuseau envoyé avec l'alerte ; une plage peut passer minuit,
   « de 0 h à 0 h » = toute la journée). Quand un départ est annoncé (et pas pris tout de suite par un
   conducteur qui cherche) ou qu'une place est signalée dans la zone, la personne reçoit une notification
@@ -360,7 +375,7 @@ confidentialité, aucune publicité pendant la conduite, chiffrement standard un
 | §4 Véhicule | En trois étapes : **le modèle** (suggestions pendant la frappe : « Capt » → Captur I, II…, tolérant aux fautes ; dimensions issues d'une base constructeurs, l'outil **n'invente jamais** de dimensions : sinon saisie manuelle, marquée « saisie par vous »), puis **la couleur**, puis **la plaque d'immatriculation** (mise au format AB-123-CD, ancien format et plaques étrangères acceptés) |
 | §5 Préférence | Serré / Normal / À l'aise (+30 / +50 / +100 cm), modifiable à chaque recherche. Le choix « Personnalisé » du cahier des charges a été retiré à la demande de l'équipe (§5, §6 et §32) : trois choix suffisent |
 | §6–§7 Qualité de la place | « Ma voiture est garée ici », qualification maintenant ou plus tard (redemandée avant d'annoncer) ; longueur estimée = véhicule du donneur + espace autour |
-| §8–§9 Recherche | Destination (adresse, carte ou position), rayon 200 m → 1,5 km ; **rayon intelligent** : une place un peu hors rayon est proposée s'il y a peu de candidats, avec le message « place à 520 m, vous aviez demandé 400 m » |
+| §8–§9 Recherche | Destination (adresse, carte ou position), rayon 200, 400, 600 ou 800 m (**800 m au maximum**, élargissement compris) ; **rayon intelligent** : une place un peu hors rayon (jamais au-delà de 800 m) est proposée s'il y a peu de candidats, avec le message « place à 520 m, vous aviez demandé 400 m » |
 | §10–§11 Départ | Maintenant / 5 / 10 / 15 / 20 / 30 min / personnalisé ; rappel d'annonce |
 | §12–§14, §35 Priorités | Taille d'abord (les points ne rendent jamais compatible un véhicule incompatible), puis temps ; **départ différé : priorité aux points** ; **« Maintenant » : le plus rapide d'abord** (les points départagent les temps proches) ; avertissement « pas de points si personne ne récupère la place » |
 | §15–§17 Proposition | Proposition à un seul conducteur à la fois, délai de réponse, puis le suivant ; le donneur voit « Peugeot 208 blanche souhaite récupérer votre place – arrivée estimée : 7 min » (modèle + couleur ; pas encore la plaque) ; une fois la place réservée, chacun voit aussi **la fin de la plaque** de l'autre (« ••-•82-KL », §17 : la plaque complète n'est jamais transmise) |
@@ -464,7 +479,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-122 tests (moteur, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+129 tests (moteur, traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -476,7 +491,7 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Dix scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
+Onze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
 puis les notes en étoiles, « Vous aimez Parklib ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,

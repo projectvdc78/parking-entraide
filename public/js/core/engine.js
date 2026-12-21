@@ -314,6 +314,7 @@ function updateProfile(state, userId, { pseudo, settings } = {}) {
   if (settings && typeof settings === 'object') {
     if (typeof settings.reminders === 'boolean') u.settings.reminders = settings.reminders;
     if (typeof settings.leaderboard === 'boolean') u.settings.leaderboard = settings.leaderboard;
+    if (['fr', 'en'].includes(settings.lang)) u.settings.lang = settings.lang; // langue des notifications push
   }
 }
 
@@ -513,7 +514,7 @@ function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfor
     userId,
     vehicleId: v.id,
     dest: { lat: d.lat, lng: d.lng, label: String(dest.label || '').slice(0, 120) },
-    maxDistM: clamp(Math.round(Number(maxDistM) || 400), 100, 3000),
+    maxDistM: clamp(Math.round(Number(maxDistM) || 400), 100, RULES.maxSearchRadiusM),
     comfort: c,
     comfortCustomCm: custom,
     needCm: needCm(v, c, custom),
@@ -549,7 +550,7 @@ export function extendedLimitM(search, now) {
   const x = RULES.extendedRadius;
   let f = x.factor;
   if (now - search.createdAt >= x.longSearchMin * MIN) f += x.longSearchExtraFactor;
-  return search.maxDistM + Math.min(search.maxDistM * f, x.maxExtraM);
+  return Math.min(search.maxDistM + Math.min(search.maxDistM * f, x.maxExtraM), Math.max(search.maxDistM, RULES.maxSearchRadiusM));
 }
 
 export function sizeCompatible(spot, need, widthCm) {
@@ -1507,6 +1508,9 @@ function removeUserData(state, userId) {
       }
     }
   }
+  for (const f of state.feedback || []) {
+    if (f.userId === userId) Object.assign(f, { userId: null, pseudo: 'compte supprimé', contact: null });
+  }
   delete state.parkings[userId];
   delete state.inbox[userId];
   delete state.sharing[userId];
@@ -1742,7 +1746,21 @@ function trustView(state, u, now) {
  *   list      -> comptes signalés ou suspendus, avec les signalements
  *   suspend   { userId, days } ; unsuspend { userId } ; clearFlags { userId }
  */
-export function moderate(state, op, { userId, days } = {}, now) {
+export function moderate(state, op, { userId, days, id } = {}, now) {
+  if (op === 'feedback') {
+    const feedback = (state.feedback || [])
+      .slice()
+      .reverse()
+      .map((f) => ({ id: f.id, at: f.at, pseudo: f.pseudo, kind: FEEDBACK_KINDS[f.kind] || f.kind, message: f.message, contact: f.contact, context: f.context, done: !!f.done }));
+    return { feedback };
+  }
+  if (op === 'feedbackDone' || op === 'feedbackDelete') {
+    const f = (state.feedback || []).find((x) => x.id === Number(id));
+    if (!f) fail('feedback_unknown', 'Message introuvable.');
+    if (op === 'feedbackDone') f.done = !f.done;
+    else state.feedback = state.feedback.filter((x) => x !== f);
+    return { ok: true };
+  }
   if (op === 'list') {
     const users = Object.values(state.users)
       .filter((u) => !u.bot && (u.flags?.length || u.suspendedUntil))
@@ -1762,7 +1780,7 @@ export function moderate(state, op, { userId, days } = {}, now) {
           .map((f) => ({ reason: FLAG_REASONS[f.reason] || f.reason, details: f.details, at: f.at, by: f.byPseudo })),
       }))
       .sort((a, b) => (b.flags[0]?.at || 0) - (a.flags[0]?.at || 0));
-    return { users, stats: publicStats(state, now) };
+    return { users, stats: publicStats(state, now), feedbackNew: (state.feedback || []).filter((f) => !f.done).length };
   }
   if (op === 'members') {
     // Tous les comptes (le plus récent d'abord) : pour retrouver et supprimer un profil de test.
@@ -2277,7 +2295,7 @@ function deleteFavorite(state, userId, { id } = {}) {
 // ---------------------------------------------------------------------------
 
 const MAX_WATCHES = 5;
-const WATCH_RADII = [300, 500, 1000];
+const WATCH_RADII = [300, 500, 800];
 const WATCH_COOLDOWN_MIN = 10; // au plus une alerte toutes les 10 min par alerte
 const DEFAULT_TZ = 'Europe/Paris';
 const clockFormats = new Map();
@@ -2443,6 +2461,46 @@ function leaderboard(state, userId, { lat, lng } = {}, now) {
 }
 
 // ---------------------------------------------------------------------------
+// Commentaires : idées et problèmes envoyés depuis l'appli, lus sur la page de modération
+// ---------------------------------------------------------------------------
+
+export const FEEDBACK_KINDS = { idea: 'Idée', bug: 'Problème', other: 'Autre' };
+const FEEDBACK_MAX = 300;
+const FEEDBACK_KEEP_DAYS = 365;
+const FEEDBACK_PER_DAY = 5;
+const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,120}\.[a-z]{2,24}$/i;
+
+function sendFeedback(state, userId, { kind, message, contact, context } = {}, now) {
+  const u = getUser(state, userId);
+  const text = String(message ?? '')
+    .replace(/[<>\u0000-\u0008\u000b-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 1000);
+  if (text.length < 5) fail('feedback_short', 'Écrivez quelques mots (5 caractères au moins).');
+  const mail = cleanText(contact, 160);
+  if (mail && !EMAIL_RE.test(mail)) fail('feedback_email', "Cette adresse e-mail n'est pas valide (laissez la case vide si vous ne voulez pas de réponse).");
+  const list = (state.feedback ||= []);
+  const mine = list.filter((f) => f.userId === userId && now - f.at < 24 * 60 * MIN);
+  if (mine.length >= FEEDBACK_PER_DAY) fail('feedback_limit', 'Merci ! Vous avez déjà envoyé plusieurs messages aujourd’hui : réessayez demain.');
+  if (mine.some((f) => now - f.at < 30000)) fail('feedback_too_soon', 'Patientez quelques secondes avant d’envoyer un autre message.');
+  state.feedbackSeq = (state.feedbackSeq || 0) + 1;
+  list.push({
+    id: state.feedbackSeq,
+    at: now,
+    userId,
+    pseudo: u.pseudo,
+    kind: FEEDBACK_KINDS[kind] ? kind : 'other',
+    message: text,
+    contact: mail || null,
+    context: cleanText(context, 80) || null,
+    done: false,
+  });
+  const keep = list.filter((f) => now - f.at < FEEDBACK_KEEP_DAYS * 24 * 60 * MIN);
+  state.feedback = keep.slice(-FEEDBACK_MAX);
+  return { id: state.feedbackSeq };
+}
+
+// ---------------------------------------------------------------------------
 // Point d'entrée unique des actions
 // ---------------------------------------------------------------------------
 
@@ -2487,6 +2545,7 @@ export const ACTIONS = {
   saveWatch,
   deleteWatch,
   leaderboard,
+  sendFeedback,
 };
 
 export function dispatch(state, userId, action, payload, now) {

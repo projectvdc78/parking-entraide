@@ -350,7 +350,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         const op = typeof body.op === 'string' ? body.op : 'list';
         const out = await transact(async (state) => {
           try {
-            return { result: moderate(state, op, { userId: body.userId, days: body.days }, clock()) };
+            return { result: moderate(state, op, { userId: body.userId, days: body.days, id: body.id }, clock()) };
           } catch (e) {
             if (e instanceof EngineError) throw new HttpError(400, e.code, e.message);
             throw e;

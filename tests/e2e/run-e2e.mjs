@@ -49,6 +49,7 @@ const HEADED = process.argv.includes('--headed');
 // --only=google : ne lance que les scénarios dont le nom contient ce texte.
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).toLowerCase();
 const SHOTS = process.env.E2E_SHOTS || null; // dossier où enregistrer des captures (facultatif)
+const I18N_SEEN = process.env.E2E_I18N_COLLECT ? new Set() : null;
 
 async function loadPlaywright() {
   try {
@@ -141,6 +142,11 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
   // service worker seulement quand le scénario en a besoin (notifications)
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR', serviceWorkers: pushEndpoint ? 'allow' : 'block', ...(userAgent ? { userAgent } : {}) });
   if (pushEndpoint) await ctx.addInitScript({ content: FAKE_PUSH(pushEndpoint) });
+  if (I18N_SEEN) {
+    // relevé des textes affichés, pour vérifier que tout a une traduction (E2E_I18N_COLLECT=fichier)
+    await ctx.addInitScript(() => localStorage.setItem('pe-i18n-collect', '1'));
+    await ctx.exposeBinding('__i18nReport', (_src, s) => I18N_SEEN.add(s));
+  }
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Faux calculateur d'itinéraire : trajet en « L » entre les deux points demandés
@@ -678,11 +684,12 @@ async function scenarioExtras(browser) {
   await click(zoe, 'Lancer la recherche', 800);
   await until(zoe, 'place de Max proposée', async () => /proposée|Une place va se libérer pour vous/i.test(await text(zoe)), 20);
 
-  // 4. Classement du quartier (personne n'a encore transmis de place)
+  // 4. Classement du quartier (vide, ou avec les échanges des autres scénarios ; jamais Ana, qui n'a rien donné)
   const ana = await phone(browser, base, 'ana-classement', { mode: 'online', pos: HOME });
   await onboard(ana, 'Ana', 'Renault Captur 2023 rouge');
   await ana.locator('.home-link', { hasText: 'Classement' }).click();
-  await until(ana, 'classement', async () => /Personne n'a encore donné de place ici/.test(await text(ana)), 10);
+  await until(ana, 'classement', async () => /Personne n'a encore donné de place ici|\d+ places? données?/.test(await text(ana)), 10);
+  assert.equal(await ana.locator('.board-row', { hasText: 'Ana' }).count(), 0);
   await ana.getByLabel(/Apparaître dans le classement/).uncheck();
   await until(ana, 'retrait du classement', async () => /Vous n’apparaissez plus dans le classement/.test(await text(ana)), 5);
 
@@ -692,6 +699,24 @@ async function scenarioExtras(browser) {
   const prof = await text(zoe);
   assert.match(prof, /Mes alertes[\s\S]*Maison[\s\S]*tous les jours, toute la journée · à moins de 500 m/);
   return [zoe, max, ana];
+}
+
+async function scenarioEnglish(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const eva = await phone(browser, base, 'eva-english', { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 } });
+  await until(eva, 'premier écran', async () => /Transmettez votre place/.test(await text(eva)), 10);
+  await eva.getByRole('radio', { name: /English/ }).click();
+  await until(eva, 'premier écran en anglais', async () => /Hand over your parking spot/.test(await text(eva)), 10);
+  const t = await text(eva);
+  assert.doesNotMatch(t, /Transmettez votre place|Je cherche une place/);
+  assert.match(t, /I'm looking for a spot/);
+  assert.equal(await eva.evaluate(() => document.documentElement.lang), 'en');
+  // le choix reste après un rafraîchissement, et on peut revenir au français
+  await eva.reload();
+  await until(eva, 'anglais gardé', async () => /Hand over your parking spot/.test(await text(eva)), 10);
+  await eva.getByRole('radio', { name: /Français/ }).click();
+  await until(eva, 'retour au français', async () => /Transmettez votre place/.test(await text(eva)), 10);
+  return [eva];
 }
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -806,6 +831,7 @@ try {
     ['Parrainage et installation', scenarioReferralInstall],
     ['Localisation coupée puis retrouvée', scenarioLocationBack],
     ['Voiture, adresses, alertes et classement', scenarioExtras],
+    ['Langue anglaise', scenarioEnglish],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {
@@ -821,6 +847,7 @@ try {
   }
   await browser.close();
 } finally {
+  if (I18N_SEEN) writeFileSync(process.env.E2E_I18N_COLLECT, JSON.stringify([...I18N_SEEN], null, 1));
   for (const s of servers) s.kill();
   rmSync(tmp, { recursive: true, force: true });
 }

@@ -14,19 +14,26 @@ import { distanceText, minutesText, pluralize } from '../../core/format.js';
 // Alertes
 // ---------------------------------------------------------------------------
 
-const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-const DAY_NAMES = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const EN = () => globalThis.__peLang === 'en';
+const DAY_LETTERS_FR = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const DAY_LETTERS_EN = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const DAY_NAMES_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const DAY_NAMES_EN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const dayNames = () => (EN() ? DAY_NAMES_EN : DAY_NAMES_FR);
+/** 1er, 2e… / 1st, 2nd… */
+const ordinal = (n) => (EN() ? `${n}${[11, 12, 13].includes(n % 100) ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}` : n === 1 ? '1er' : `${n}e`);
 const RADII = [
   { value: 300, label: '300 m' },
   { value: 500, label: '500 m' },
-  { value: 1000, label: '1 km' },
+  { value: 800, label: '800 m' },
 ];
 const toTime = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 const fromTime = (t) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
-const hourText = (min) => `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`;
+const hourText = (min) =>
+  globalThis.__peLang === 'en' ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}` : `${Math.floor(min / 60)} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}`;
 
 /** « en semaine », « le week-end », « tous les jours », ou « lun., mer. » */
 export function daysText(days) {
@@ -34,8 +41,8 @@ export function daysText(days) {
   if (k === '0123456') return 'tous les jours';
   if (k === '01234') return 'en semaine';
   if (k === '56') return 'le week-end';
-  if (days.length === 1) return `le ${DAY_NAMES[days[0]]}`;
-  return days.map((d) => `${DAY_NAMES[d].slice(0, 3)}.`).join(', ');
+  if (days.length === 1) return `le ${dayNames()[days[0]]}`;
+  return days.map((d) => `${dayNames()[d].slice(0, 3)}${EN() ? '' : '.'}`).join(', ');
 }
 
 export function watchSummary(w) {
@@ -108,8 +115,8 @@ export function AlertForm({ ctx }) {
     </${Section}>
     <${Section} title="Quels jours ?">
       <div class="days" role="group" aria-label="Jours">
-        ${DAY_LETTERS.map(
-          (l, d) => html`<button type="button" class=${`day${draft.days.includes(d) ? ' on' : ''}`} aria-pressed=${draft.days.includes(d) ? 'true' : 'false'} aria-label=${DAY_NAMES[d]} onClick=${() => toggleDay(d)}>${l}</button>`,
+        ${(EN() ? DAY_LETTERS_EN : DAY_LETTERS_FR).map(
+          (l, d) => html`<button type="button" class=${`day${draft.days.includes(d) ? ' on' : ''}`} aria-pressed=${draft.days.includes(d) ? 'true' : 'false'} aria-label=${dayNames()[d]} onClick=${() => toggleDay(d)}>${l}</button>`,
         )}
       </div>
       <div class="row days-quick">
@@ -291,12 +298,12 @@ export function Leaderboard({ ctx }) {
     body = html`<ol class="board">
       ${data.top.map(
         (r) => html`<li class=${`board-row${r.me ? ' me' : ''}`} key=${`${r.rank}-${r.pseudo}`}>
-          <span class="board-rank" aria-label=${`${r.rank}e`}>${MEDALS[r.rank - 1] || r.rank}</span>
+          <span class="board-rank" aria-label=${ordinal(r.rank)}>${MEDALS[r.rank - 1] || r.rank}</span>
           <span class="board-name"><b>${r.pseudo}${r.me ? ' (vous)' : ''}</b><span class="li-sub">${helpText(r)}</span></span>
         </li>`,
       )}
     </ol>
-    ${data.me.rank && data.me.rank > data.top[data.top.length - 1].rank ? html`<p class="board-mine">Vous êtes <b>${data.me.rank}e</b> sur ${data.total} · ${helpText(data.me)}</p>` : null}`;
+    ${data.me.rank && data.me.rank > data.top[data.top.length - 1].rank ? html`<p class="board-mine">Vous êtes <b>${ordinal(data.me.rank)}</b> sur ${data.total} · ${helpText(data.me)}</p>` : null}`;
 
   return html`<div class="form">
     <${Section} title="🏆 Classement du quartier">
@@ -339,4 +346,65 @@ export function FavoritesSection({ ctx }) {
       : null}
     <p class="muted small">${favs.length ? 'Elles apparaissent en un appui quand vous cherchez une place. ' : ''}Pour en ajouter une, choisissez un endroit dans une recherche puis touchez « ☆ Enregistrer cette adresse ».</p>
   </${Section}>`;
+}
+
+// ---------------------------------------------------------------------------
+// Donner son avis (idées, problèmes)
+// ---------------------------------------------------------------------------
+
+const FEEDBACK_OPTIONS = [
+  { value: 'idea', label: '💡 Idée' },
+  { value: 'bug', label: '🐞 Problème' },
+  { value: 'other', label: '💬 Autre' },
+];
+
+export function Feedback({ ctx }) {
+  const { go } = ctx;
+  const [kind, setKind] = useState('idea');
+  const [message, setMessage] = useState('');
+  const [contact, setContact] = useState('');
+  const [sent, setSent] = useState(false);
+  if (sent) {
+    return html`<div class="form">
+      <${Section} title="Merci !">
+        <p>Votre message est bien arrivé. Nous lisons tous les messages : c'est grâce à eux que Parklib s'améliore.</p>
+        ${contact.trim() ? html`<p class="muted small">Nous vous répondrons si besoin à ${contact.trim()}.</p>` : null}
+      </${Section}>
+      <div class="sticky-actions"><${Btn} big kind="primary" onClick=${() => go('home')}>Retour à l'accueil</${Btn}></div>
+    </div>`;
+  }
+  const send = async () => {
+    const standalone = navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+    const r = await ctx.act('sendFeedback', { kind, message, contact: contact.trim(), context: standalone ? 'appli installée' : 'navigateur' });
+    if (r.ok) setSent(true);
+  };
+  return html`<div class="form">
+    <${Section} title="Donner mon avis">
+      <p class="muted small">Une idée, un problème, quelque chose de pas clair ? Dites-le-nous : chaque message est lu par l'équipe Parklib.</p>
+      <div class="chips" role="radiogroup" aria-label="Type de message" style="grid-template-columns:repeat(3,1fr)">
+        ${FEEDBACK_OPTIONS.map(
+          (o) => html`<button type="button" role="radio" aria-checked=${kind === o.value ? 'true' : 'false'} class=${`chip${kind === o.value ? ' on' : ''}`} onClick=${() => setKind(o.value)}>
+            <span class="chip-label">${o.label}</span>
+          </button>`,
+        )}
+      </div>
+      <textarea
+        class="input feedback-text"
+        rows="6"
+        maxlength="1000"
+        aria-label="Votre message"
+        placeholder=${kind === 'bug' ? 'Que s’est-il passé ? Sur quel écran ?' : kind === 'idea' ? 'Votre idée pour améliorer Parklib…' : 'Votre message…'}
+        value=${message}
+        onInput=${(e) => setMessage(e.target.value)}
+      ></textarea>
+      <p class="muted tiny right">${message.length} / 1000</p>
+      <label class="field-label" for="fb-mail">E-mail pour vous répondre (facultatif)</label>
+      <input id="fb-mail" class="input" type="email" inputmode="email" autocomplete="email" maxlength="160" placeholder="vous@exemple.fr" value=${contact} onInput=${(e) => setContact(e.target.value)} />
+      <p class="muted tiny">Votre pseudonyme est joint au message. N'y mettez pas d'informations sensibles.</p>
+    </${Section}>
+    <div class="sticky-actions">
+      <${Btn} big kind="primary" disabled=${message.trim().length < 5} busy=${ctx.busy === 'sendFeedback'} onClick=${send}>Envoyer</${Btn}>
+      <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
+    </div>
+  </div>`;
 }

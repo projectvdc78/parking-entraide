@@ -77,6 +77,9 @@ export const RULES = {
   detourFactor: 1.35,
   walkMPerMin: 75,
 
+  // Rayon de recherche : 800 m au maximum, élargissement automatique compris
+  maxSearchRadiusM: 800,
+
   // §9 — rayon intelligent
   extendedRadius: {
     factor: 0.5, // jusqu'à +50 % du rayon demandé…

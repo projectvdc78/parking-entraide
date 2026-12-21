@@ -198,3 +198,55 @@ describe('Classement du quartier', () => {
     assert.equal(w.act(a.seeker, 'leaderboard', CENTER).top.length, 0);
   });
 });
+
+describe('Rayon de recherche : 800 m au maximum', () => {
+  test('un rayon plus grand est ramené à 800 m, et l’élargissement automatique ne dépasse jamais 800 m', async () => {
+    const { extendedLimitM } = await import('../public/js/core/engine.js');
+    const w = world();
+    const u = w.user('Alice', CLIO);
+    w.pos(u, CENTER);
+    w.act(u, 'startSearch', { dest: { ...CENTER, label: 'D' }, maxDistM: 3000, pos: CENTER });
+    const s = w.view(u).search;
+    assert.equal(s.maxDistM, 800);
+    assert.equal(s.extendedLimitM, 800);
+    w.advance(10 * MIN);
+    assert.equal(w.view(u).search.extendedLimitM, 800);
+    assert.equal(extendedLimitM({ maxDistM: 400, createdAt: w.now }, w.now), 600, '400 m : élargi jusqu’à 600 m');
+    assert.equal(extendedLimitM({ maxDistM: 600, createdAt: 0 }, w.now), 800, '600 m : élargi, mais pas au-delà de 800 m');
+  });
+});
+
+
+describe('Commentaires pour améliorer l’appli', () => {
+  test('envoyer une idée, la lire et la traiter en modération ; limites et e-mail facultatif', async () => {
+    const { moderate } = await import('../public/js/core/engine.js');
+    const w = world();
+    const u = w.user('Alice', CLIO);
+    assertCode(() => w.act(u, 'sendFeedback', { kind: 'idea', message: 'ok' }), 'feedback_short');
+    assertCode(() => w.act(u, 'sendFeedback', { kind: 'idea', message: 'Une super idée', contact: 'pas-un-mail' }), 'feedback_email');
+    const { id } = w.act(u, 'sendFeedback', { kind: 'idea', message: '  Un mode sombre <svp>  ', contact: 'alice@example.com', context: 'accueil' });
+    assertCode(() => w.act(u, 'sendFeedback', { kind: 'bug', message: 'Encore un message' }), 'feedback_too_soon');
+    let list = moderate(w.state, 'feedback', {}, w.now).feedback;
+    assert.equal(list.length, 1);
+    assert.deepEqual(
+      { kind: list[0].kind, message: list[0].message, contact: list[0].contact, pseudo: list[0].pseudo, done: list[0].done },
+      { kind: 'Idée', message: 'Un mode sombre svp', contact: 'alice@example.com', pseudo: 'Alice', done: false },
+    );
+    assert.equal(moderate(w.state, 'list', {}, w.now).feedbackNew, 1);
+    moderate(w.state, 'feedbackDone', { id }, w.now);
+    assert.equal(moderate(w.state, 'feedback', {}, w.now).feedback[0].done, true);
+    assert.equal(moderate(w.state, 'list', {}, w.now).feedbackNew, 0);
+    for (let i = 0; i < 4; i++) {
+      w.advance(MIN);
+      w.act(u, 'sendFeedback', { kind: 'bug', message: `Problème numéro ${i}` });
+    }
+    w.advance(MIN);
+    assertCode(() => w.act(u, 'sendFeedback', { kind: 'bug', message: 'Un de trop' }), 'feedback_limit');
+    // compte supprimé : le message reste, sans pseudonyme ni e-mail
+    w.act(u, 'deleteAccount', { confirm: 'SUPPRIMER' });
+    list = moderate(w.state, 'feedback', {}, w.now).feedback;
+    assert.ok(list.every((f) => f.pseudo === 'compte supprimé' && f.contact === null));
+    moderate(w.state, 'feedbackDelete', { id }, w.now);
+    assert.equal(moderate(w.state, 'feedback', {}, w.now).feedback.length, 4);
+  });
+});

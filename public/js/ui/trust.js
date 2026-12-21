@@ -4,7 +4,7 @@ import { Btn, Banner, Card, Chips, Modal, Section } from './components.js';
 import { FLAG_REASONS, RULES } from '../core/rules.js';
 import { pluralize } from '../core/format.js';
 
-const dayText = (ts) => new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+const dayText = (ts) => new Date(ts).toLocaleDateString(globalThis.__peLang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' });
 const avgText = (avg) => avg.toFixed(1).replace('.', ',');
 
 /** Choix de 1 à 5 étoiles (gros boutons). */

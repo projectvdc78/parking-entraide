@@ -6,6 +6,7 @@ import { InfoLinks } from '../info-links.js';
 import { GoogleButton } from '../google-button.js';
 import { LocationNotice } from '../location-notice.js';
 import { pendingReferral } from '../../services/invite.js';
+import { LangPicker } from '../lang-picker.js';
 
 export function Onboarding({ ctx }) {
   const { view, backend, modeInfo } = ctx;
@@ -71,6 +72,7 @@ export function Onboarding({ ctx }) {
   }
 
   return html`<div class="onboarding">
+    <${LangPicker} ctx=${ctx} compact />
     <div class="hero">
       <div class="hero-logo" aria-hidden="true">P</div>
       <h1>Parklib</h1>
