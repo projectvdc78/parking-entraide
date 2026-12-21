@@ -253,7 +253,7 @@ async function finishVehicle(page, vehicle, plate = `EE-${plateNo++}-TS`) {
 }
 
 async function announce(page, delayLabel) {
-  await click(page, 'Ma voiture est garée ici', 500);
+  await click(page, 'Ma voiture est garée à ma position', 500);
   await click(page, /^NORMAL\b/i, 500);
   await click(page, 'Je vais libérer ma place', 500);
   await radio(page, delayLabel);
@@ -263,7 +263,7 @@ async function announce(page, delayLabel) {
 
 async function searchHere(page) {
   await click(page, 'Je cherche une place', 500);
-  await click(page, /^Ici$/);
+  await click(page, /^Ma position$/);
   await click(page, 'Lancer la recherche', 800);
 }
 
@@ -462,8 +462,8 @@ async function scenarioAds(browser) {
   await p.goto(`${base}a-propos.html`);
   await until(p, 'annonce sur la page d’information', async () => (await p.locator('.ad').textContent())?.includes('ANNONCE TEST'), 5);
   assert.ok(await p.locator('.ad').isVisible());
-  const adsTxt = await (await fetch(`${base}ads.txt`)).status;
-  assert.equal(adsTxt, 404, 'pas de ads.txt sans identifiant éditeur');
+  const adsTxt = await (await fetch(`${base}ads.txt`)).text();
+  assert.match(adsTxt, /^google\.com, pub-\d+, DIRECT, f08c47fec0942fa0/, 'ads.txt produit à partir de l’identifiant éditeur');
   return [p];
 }
 
@@ -522,11 +522,11 @@ async function scenarioPushRefreshMap(browser) {
 
     // 3. Rafraîchissement sur un formulaire : on reste dessus, avec ce qui était choisi
     await click(zoe, 'Je cherche une place', 500);
-    await click(zoe, /^Ici$/);
+    await click(zoe, /^Ma position$/);
     await radio(zoe, '800 m');
     await zoe.reload();
     await until(zoe, 'formulaire retrouvé après rafraîchissement', async () => /Lancer la recherche/i.test(await text(zoe)), 10);
-    assert.equal(await zoe.locator('input.input').first().inputValue(), 'Ma position actuelle');
+    assert.equal(await zoe.locator('input.place-input').first().inputValue(), 'Ma position');
     assert.equal(await zoe.getByRole('radio', { name: '800 m', exact: true }).getAttribute('aria-checked'), 'true');
     // (abonnement gardé par le navigateur ; renvoyé au serveur à l'ouverture)
     await until(zoe, 'abonnement renvoyé au serveur', async () => !!(await zoe.evaluate(() => window.__push)), 10);
@@ -640,7 +640,7 @@ async function scenarioReferralInstall(browser) {
   await click(paul, "Partager mon lien d'invitation", 300);
   const shared = await paul.evaluate(() => window.__shared);
   // le lien mène au site de présentation, qui transmet le code à l'application
-  assert.equal(shared.url, `https://parklib-app.netlify.app/?parrain=${code}`);
+  assert.equal(shared.url, `https://site.parklib.workers.dev/?parrain=${code}`);
   assert.match(shared.text, new RegExp(`Mon code de parrainage : ${code}`));
 
   // Nina ouvre le lien sur son iPhone, depuis le bouton « Installer » du site de présentation
@@ -682,13 +682,13 @@ async function scenarioLocationBack(browser) {
   await onboard(eve, 'Ève', 'Renault Clio 2020 bleue');
   // 1. Localisation refusée : message, sans bloquer l'appli
   await until(eve, 'localisation bloquée', async () => /Localisation bloquée/.test(await text(eve)), 10);
-  assert.equal(await button(eve, 'Ma voiture est garée ici').isEnabled(), false);
+  assert.equal(await button(eve, 'Ma voiture est garée à ma position').isEnabled(), false);
   // 2. Autorisée dans les réglages, puis retour dans l'appli : la position revient toute seule
   await ctx.grantPermissions(['geolocation']);
   await ctx.setGeolocation(HERE);
   await eve.waitForTimeout(3100);
   await retour();
-  await until(eve, 'position retrouvée au retour', async () => !/Localisation bloquée/.test(await text(eve)) && (await button(eve, 'Ma voiture est garée ici').isEnabled()), 10);
+  await until(eve, 'position retrouvée au retour', async () => !/Localisation bloquée/.test(await text(eve)) && (await button(eve, 'Ma voiture est garée à ma position').isEnabled()), 10);
   // 3. Coupée par le téléphone pendant que l'appli était en arrière-plan : détecté au retour ;
   //    rendue ensuite : relance automatique (changement de réglage) ou bouton « Réessayer »
   await ctx.clearPermissions();

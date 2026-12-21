@@ -7,6 +7,7 @@ import { clockText, minutesText, meters, pluralize } from '../../core/format.js'
 import { destinationPoint } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { RatingBadge } from '../trust.js';
+import { PlacePicker, AddressLine } from '../place-picker.js';
 
 export function GiveForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
@@ -39,29 +40,26 @@ export function GiveForm({ ctx }) {
   return html`<div class="form">
     <${LocationNotice} ctx=${ctx} />
     <${Section} title="Où est votre voiture ?" step="1">
-      ${car
-        ? html`<p class="chosen">Voiture : <b>${pk?.vehicle?.label || view.vehicles.find((v) => v.id === draft.vehicleId)?.label}</b> ${pk ? `· garée depuis ${clockText(pk.since)}` : '· position choisie'}</p>`
-        : html`<p class="muted">Indiquez l'emplacement de votre voiture.</p>`}
-      ${!pk
-        ? html`<div>
+      ${pk
+        ? html`<div class="place-chosen">
+            <span class="place-ico" aria-hidden="true">🚗</span>
+            <span class="place-text">
+              <b>${pk.vehicle?.label || 'Ma voiture'} · garée depuis ${clockText(pk.since)}</b>
+              <${AddressLine} p=${pk} />
+            </span>
+          </div>`
+        : html`<div>
             ${view.vehicles.length > 1
               ? html`<${Chips} options=${view.vehicles.map((v) => ({ value: v.id, label: v.label }))} value=${draft.vehicleId} onChange=${(id) => setDraft({ ...draft, vehicleId: id })} label="Véhicule" />`
               : null}
-            <div class="row">
-              <${Btn} kind="ghost" disabled=${!ctx.pos} onClick=${() => setDraft({ ...draft, car: { lat: ctx.pos.lat, lng: ctx.pos.lng } })}>Elle est ici</${Btn}>
-              <${Btn}
-                kind="ghost"
-                onClick=${() =>
-                  setUi({
-                    pick: {
-                      label: 'Touchez l’emplacement de votre voiture',
-                      onPick: (p) => setUi((u) => ({ draft: { ...u.draft, car: p }, pick: null })),
-                    },
-                  })}
-              >Toucher la carte</${Btn}>
-            </div>
-          </div>`
-        : null}
+            <${PlacePicker}
+              ctx=${ctx}
+              placeholder="Adresse où elle est garée"
+              pickTitle="Où est votre voiture ?"
+              value=${draft.car}
+              onChange=${(p) => setUi((u) => ({ draft: { ...(u.draft || draft), car: p } }))}
+            />
+          </div>`}
     </${Section}>
 
     ${car

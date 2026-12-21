@@ -1,6 +1,8 @@
 // Accueil : les trois actions principales (§2), la place actuelle (§6) et le rappel (§11).
 import { html, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Card, Banner } from '../components.js';
+import { AddressLine } from '../place-picker.js';
+import { DonateLink } from '../donate.js';
 import { SPACE_OPTIONS } from '../options.js';
 import { clockText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
@@ -65,7 +67,7 @@ export function Home({ ctx }) {
       <${Btn} big kind="give" onClick=${() => go('give-form')}>
         <span class="act-icon" aria-hidden="true">⇥</span><span>Je vais libérer ma place</span>
       </${Btn}>
-      <${Btn} big kind="report" onClick=${() => go('report-form', { place: ctx.pos ? { lat: ctx.pos.lat, lng: ctx.pos.lng } : null, quality: null })}>
+      <${Btn} big kind="report" onClick=${() => go('report-form', { place: ctx.pos ? { kind: 'me', lat: ctx.pos.lat, lng: ctx.pos.lng, title: 'Ma position', sub: '', label: 'Ma position' } : null, quality: null })}>
         <span class="act-icon" aria-hidden="true">!</span><span>Je signale une place libre</span>
       </${Btn}>
     </div>
@@ -76,6 +78,7 @@ export function Home({ ctx }) {
             <span class="parking-icon" aria-hidden="true">🚗</span>
             <div>
               <b>${pk.vehicle?.label || 'Ma voiture'}</b>
+              <div><${AddressLine} p=${pk} /></div>
               <div class="muted">Garée depuis ${clockText(pk.since)}${pk.quality ? ` · espace ${COMFORT_LABELS[pk.quality].toLowerCase()}` : ''}</div>
             </div>
           </div>
@@ -90,7 +93,7 @@ export function Home({ ctx }) {
             kind="ghost"
             disabled=${!ctx.pos}
             onClick=${() => ctx.pos && ctx.act('setParking', { lat: ctx.pos.lat, lng: ctx.pos.lng })}
-          >Ma voiture est garée ici</${Btn}>
+          >Ma voiture est garée à ma position</${Btn}>
           ${!ctx.pos && !['denied', 'unavailable', 'error'].includes(ctx.posStatus) ? html`<p class="muted small">En attente de votre position…</p>` : null}
         </${Card}>`}
 
@@ -105,5 +108,6 @@ export function Home({ ctx }) {
       : null}
     <p class="safety">Au volant : réglages à l'arrêt, jamais en double file. Les propositions arrivent avec un son.</p>
     <${AdSlot} ctx=${ctx} />
+    <${DonateLink} ctx=${ctx} />
   </div>`;
 }

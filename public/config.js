@@ -30,9 +30,14 @@ export default {
   // Le fichier /ads.txt est produit automatiquement à partir de « client ».
   // Les annonces ne s'affichent jamais pendant une recherche, un départ ou une réservation (conduite).
   adsense: {
-    client: '',
+    client: 'ca-pub-5640171592773109',
     slot: '',
   },
+
+  // Dons pour soutenir Parklib (facultatif) : adresse de votre page de dons (Ko-fi, PayPal, Tipeee…),
+  // ex. 'https://ko-fi.com/parklib'. Laissez '' pour masquer les boutons « Soutenir Parklib ».
+  // Un don ne donne ni points ni priorité (une place sur la voie publique ne se vend pas).
+  donationUrl: '',
 
   // Autoriser la « position simulée » (indispensable pour tester sans rouler).
   // À mettre à false pour une utilisation réelle : la triche serait sinon possible.

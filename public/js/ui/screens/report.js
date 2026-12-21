@@ -6,6 +6,7 @@ import { REPORT_OPTIONS } from '../options.js';
 import { RULES } from '../../core/rules.js';
 import { spotLengthCm } from '../../core/engine.js';
 import { meters } from '../../core/format.js';
+import { PlacePicker } from '../place-picker.js';
 
 export function ReportForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
@@ -13,7 +14,7 @@ export function ReportForm({ ctx }) {
   const draft = { place: null, quality: null, useRef: false, ...(ui.draft || {}) };
   const setDraft = (d) => setUi({ draft: d });
   useEffect(() => {
-    if (!draft.place && ctx.pos) setDraft({ ...draft, place: { lat: ctx.pos.lat, lng: ctx.pos.lng } });
+    if (!draft.place && ctx.pos) setDraft({ ...draft, place: { kind: 'me', lat: ctx.pos.lat, lng: ctx.pos.lng, title: 'Ma position', sub: '', label: 'Ma position' } });
   }, [!!ctx.pos]);
 
   const send = async () => {
@@ -29,14 +30,14 @@ export function ReportForm({ ctx }) {
   return html`<div class="form">
     <${LocationNotice} ctx=${ctx} />
     <${Section} title="Où est la place ?" step="1">
-      <p class="chosen">${draft.place ? 'Emplacement choisi (épingle ＋ sur la carte).' : 'En attente de votre position…'}</p>
-      <div class="row">
-        <${Btn} kind="ghost" disabled=${!ctx.pos} onClick=${() => setDraft({ ...draft, place: { lat: ctx.pos.lat, lng: ctx.pos.lng } })}>Ici</${Btn}>
-        <${Btn}
-          kind="ghost"
-          onClick=${() => setUi({ pick: { label: 'Touchez la place libre sur la carte', onPick: (p) => setUi((u) => ({ draft: { ...u.draft, place: p }, pick: null })) } })}
-        >Toucher la carte</${Btn}>
-      </div>
+      <${PlacePicker}
+        ctx=${ctx}
+        placeholder="Adresse de la place"
+        pickTitle="Où est la place libre ?"
+        value=${draft.place}
+        onChange=${(p) => setUi((u) => ({ draft: { ...draft, ...(u.draft || {}), place: p } }))}
+      />
+      ${!draft.place && !ctx.pos ? html`<p class="muted small">En attente de votre position…</p>` : null}
     </${Section}>
     <${Section} title="Comment est la place ?" step="2">
       <${Chips}

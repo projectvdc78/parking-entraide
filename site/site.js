@@ -3,6 +3,9 @@
 (function () {
   // Adresse de l'application : à changer ici si elle déménage (nom de domaine…).
   var APP_URL = 'https://app.parklib.workers.dev/';
+  // Page de dons (Ko-fi, PayPal, Tipeee…) : la même que donationUrl dans public/config.js.
+  // Vide : la partie « Soutenir Parklib » reste cachée.
+  var DONATION_URL = '';
 
   var params = new URLSearchParams(location.search);
   var code = (params.get('parrain') || params.get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -21,6 +24,15 @@
   document.querySelectorAll('a[data-app-page]').forEach(function (a) {
     a.href = APP_URL + a.getAttribute('data-app-page');
   });
+
+  if (/^https:\/\/\S+$/.test(DONATION_URL)) {
+    document.querySelectorAll('a[data-donate]').forEach(function (a) {
+      a.href = DONATION_URL;
+    });
+    document.querySelectorAll('[data-donate-box]').forEach(function (el) {
+      el.hidden = false;
+    });
+  }
 
   if (code) {
     document.getElementById('invite-code').textContent = code;

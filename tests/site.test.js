@@ -48,3 +48,16 @@ test('aperçu des liens partagés : adresse complète du site', () => {
   assert.match(html, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/partage\.jpg" \/>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/site\.parklib\.workers\.dev\/" \/>/);
 });
+
+test('dons : partie « Soutenir Parklib » cachée tant que le lien est vide', () => {
+  assert.match(html, /<section id="soutenir" class="section alt" data-donate-box hidden>/);
+  assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var DONATION_URL = '(https:\/\/\S+)?';/);
+});
+
+test('Google AdSense sur le site de présentation : code de vérification et ads.txt', () => {
+  assert.match(html, /<meta name="google-adsense-account" content="ca-pub-\d{16}" \/>/);
+  assert.match(html, /adsbygoogle\.js\?client=ca-pub-\d{16}" crossorigin="anonymous"><\/script>/);
+  const ads = readFileSync(`${dir}ads.txt`, 'utf8');
+  assert.match(ads, /^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0\n$/);
+  assert.ok(html.includes(ads.split(', ')[1].replace('pub-', 'ca-pub-')), 'même identifiant éditeur');
+});

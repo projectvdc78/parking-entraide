@@ -22,18 +22,20 @@ function icon(type, o) {
  * @param {object} p
  * @param {Array} p.layers   éléments à dessiner
  * @param {{key:string, points:Array}} [p.fit]  recadrage quand `key` change
- * @param {boolean} [p.picking]  mode « toucher la carte »
- * @param {Function} [p.onPick]
- * @param {string} [p.size]  'large' | 'medium' | 'small' | 'hidden'
+ * @param {boolean} [p.picking]  choix d'un endroit : repère fixe au centre, on déplace la carte
+ * @param {Function} [p.onCenter]  centre de la carte pendant le choix (à chaque arrêt du déplacement)
+ * @param {{key:any, lat:number, lng:number, zoom?:number}} [p.centerOn]  recentrage quand `key` change
+ * @param {string} [p.size]  'full' | 'large' | 'medium' | 'small' | 'hidden'
  */
-export function MapView({ layers = [], fit, picking = false, onPick, size = 'medium', center, follow = null }) {
+export function MapView({ layers = [], fit, picking = false, onCenter, centerOn, size = 'medium', center, follow = null }) {
   const el = useRef(null);
   const map = useRef(null);
   const group = useRef(null);
   const lastFit = useRef(null);
   const fitTimer = useRef(null);
-  const pickRef = useRef(onPick);
-  pickRef.current = onPick;
+  const centerRef = useRef(onCenter);
+  centerRef.current = onCenter;
+  const moveTimer = useRef(null);
   const touched = useRef(0); // dernier déplacement de la carte par l'utilisateur
   const pickingRef = useRef(picking);
   pickingRef.current = picking;
@@ -43,8 +45,19 @@ export function MapView({ layers = [], fit, picking = false, onPick, size = 'med
     const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([c.lat, c.lng], 15);
     L.tileLayer(CONFIG.tiles.url, { maxZoom: CONFIG.tiles.maxZoom || 19, attribution: CONFIG.tiles.attribution }).addTo(m);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
+    // pendant le choix d'un endroit : toucher la carte y amène le repère
     m.on('click', (e) => {
-      if (pickingRef.current && pickRef.current) pickRef.current({ lat: e.latlng.lat, lng: e.latlng.lng });
+      if (pickingRef.current) m.panTo(e.latlng, { animate: true });
+    });
+    const emitCenter = () => {
+      if (!pickingRef.current || !centerRef.current) return;
+      const c = m.getCenter();
+      centerRef.current({ lat: c.lat, lng: c.lng });
+    };
+    m.on('movestart', () => el.current?.parentElement?.classList.add('moving'));
+    m.on('moveend', () => {
+      el.current?.parentElement?.classList.remove('moving');
+      emitCenter();
     });
     group.current = L.layerGroup().addTo(m);
     const touch = () => (touched.current = Date.now());
@@ -123,11 +136,36 @@ export function MapView({ layers = [], fit, picking = false, onPick, size = 'med
     m.panTo(ll, { animate: true });
   }, [follow && follow.lat, follow && follow.lng]);
 
-  useEffect(() => () => clearTimeout(fitTimer.current), []);
+  // Recentrage demandé (début du choix d'un endroit, bouton « Ma position »…)
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !centerOn || centerOn.key == null || !Number.isFinite(centerOn.lat)) return;
+    const go = () => {
+      m.invalidateSize({ pan: false });
+      m.setView([centerOn.lat, centerOn.lng], centerOn.zoom || Math.max(m.getZoom(), 17), { animate: false });
+      const c = m.getCenter();
+      if (pickingRef.current && centerRef.current) centerRef.current({ lat: c.lat, lng: c.lng });
+    };
+    go();
+    // la carte s'agrandit en même temps (transition CSS) : on recentre une fois stabilisée
+    clearTimeout(moveTimer.current);
+    moveTimer.current = setTimeout(() => map.current === m && go(), 320);
+  }, [centerOn && centerOn.key]);
+
+  useEffect(
+    () => () => {
+      clearTimeout(fitTimer.current);
+      clearTimeout(moveTimer.current);
+    },
+    [],
+  );
 
   // Le conteneur Leaflet (div interne) n'a aucune prop variable : Preact n'y touche
   // jamais, sinon il effacerait les classes ajoutées par Leaflet (leaflet-container…).
   return html`<div class=${`map map-${size}${picking ? ' picking' : ''}`}>
     <div class="map-canvas" ref=${el} aria-label="Carte"></div>
+    ${picking
+      ? html`<div class="pick-center" aria-hidden="true"><div class="pick-pin"></div><div class="pick-shadow"></div></div>`
+      : null}
   </div>`;
 }

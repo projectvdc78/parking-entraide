@@ -118,3 +118,9 @@ footer a {
   margin-right: 14px;
   color: var(--ink-2);
 }
+.donate-box .cta {
+  background: #db2777;
+}
+[data-donate-box][hidden] {
+  display: none !important;
+}

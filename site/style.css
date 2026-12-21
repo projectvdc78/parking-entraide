@@ -590,3 +590,16 @@ details p {
   }
 }
 
+/* dons */
+.btn-donate {
+  background: #db2777;
+  font-size: 1.1rem;
+  padding: 14px 24px;
+  margin: 8px 0;
+}
+.btn-donate:hover {
+  background: #be185d;
+}
+[data-donate-box][hidden] {
+  display: none !important;
+}

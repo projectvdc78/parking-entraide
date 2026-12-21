@@ -25,6 +25,8 @@ import { pendingReferral, clearPendingReferral, installHelpRequested, clearInsta
 import { InstallHelp } from './install.js';
 import { isStandalone } from '../services/install.js';
 import { RateCard, FlagModal } from './trust.js';
+import { reverseAddress } from '../services/geocode.js';
+import { DonateLink } from './donate.js';
 
 const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
 const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
@@ -391,9 +393,52 @@ export function App({ backend, position, modeInfo }) {
     () => (screen === 'onboarding' || screen === 'loading' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos, nav)),
     [screen, view, ui, pos, nav?.route, nav?.progress?.alongM, nav?.target?.kind],
   );
-  const full = mapFull && spec.size !== 'hidden';
-  // en plein écran, on recadre sur les mêmes éléments (clé différente = nouveau cadrage)
-  const fit = spec.fit && full ? { ...spec.fit, key: `${spec.fit.key}:full` } : spec.fit;
+  const picking = !!ui.pick && spec.size !== 'hidden';
+  const full = (mapFull || picking) && spec.size !== 'hidden';
+  // en plein écran, on recadre sur les mêmes éléments (clé différente = nouveau cadrage) ;
+  // pendant le choix d'un endroit, c'est la personne qui déplace la carte
+  const fit = picking ? null : spec.fit && full ? { ...spec.fit, key: `${spec.fit.key}:full` } : spec.fit;
+
+  // Choix d'un endroit sur la carte : repère au centre, adresse du centre affichée en bas
+  const [pickCenter, setPickCenter] = useState(null);
+  const [pickAddr, setPickAddr] = useState(null);
+  const [centerReq, setCenterReq] = useState(null);
+  useEffect(() => {
+    if (!ui.pick) return setPickCenter(null);
+    const start = ui.pick.start || pos || position.lastKnown() || CONFIG.defaultCenter;
+    setCenterReq({ key: Date.now(), lat: start.lat, lng: start.lng, zoom: 18 });
+  }, [!!ui.pick]);
+  useEffect(() => {
+    setPickAddr(null);
+    if (!pickCenter) return;
+    let on = true;
+    const t = setTimeout(() => reverseAddress(pickCenter).then((a) => on && setPickAddr(a || false)), 350);
+    return () => {
+      on = false;
+      clearTimeout(t);
+    };
+  }, [pickCenter && pickCenter.lat, pickCenter && pickCenter.lng]);
+  useEffect(() => {
+    if (!ui.pick) return;
+    const k = (e) => e.key === 'Escape' && setUi({ pick: null });
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [!!ui.pick]);
+  const confirmPick = () => {
+    const c = pickCenter;
+    if (!c || !ui.pick) return;
+    const a = pickAddr || null;
+    const onPick = ui.pick.onPick;
+    setUi({ pick: null });
+    onPick({
+      kind: 'map',
+      lat: c.lat,
+      lng: c.lng,
+      title: a ? a.title : 'Point choisi sur la carte',
+      sub: a ? a.sub : '',
+      label: a ? a.label : 'Point choisi sur la carte',
+    });
+  };
 
   let body;
   if (screen === 'onboarding') body = html`<${Onboarding} ctx=${ctx} />`;
@@ -430,20 +475,34 @@ export function App({ backend, position, modeInfo }) {
             fit=${fit}
             size=${full ? 'full' : spec.size}
             center=${pos || view?.parking || position.lastKnown() || CONFIG.defaultCenter}
-            picking=${!!ui.pick}
+            picking=${picking}
+            onCenter=${setPickCenter}
+            centerOn=${centerReq}
             follow=${nav?.route && nav.target.kind !== 'preview' ? pos : null}
-            onPick=${(p) => ui.pick && ui.pick.onPick(p)}
           />
-          ${ui.pick
-            ? html`<div class="pick-hint">
-                <span>${ui.pick.label || 'Touchez la carte'}</span>
-                <button class="btn btn-ghost btn-sm" onClick=${() => setUi({ pick: null })}>Annuler</button>
-              </div>`
+          ${picking
+            ? html`<div class="pick-hint">Déplacez la carte pour placer le repère</div>
+                ${pos
+                  ? html`<button type="button" class="pick-locate" aria-label="Revenir à ma position" onClick=${() => setCenterReq({ key: Date.now(), lat: pos.lat, lng: pos.lng, zoom: 18 })}>◎</button>`
+                  : null}
+                <div class="pick-sheet" role="dialog" aria-label=${ui.pick.title || 'Choisir sur la carte'}>
+                  <div class="pick-title">${ui.pick.title || 'Choisir sur la carte'}</div>
+                  <div class="pick-addr">
+                    <span aria-hidden="true">📌</span>
+                    <span>${pickAddr ? (pickAddr.sub ? `${pickAddr.title}, ${pickAddr.sub}` : pickAddr.title) : pickAddr === false ? 'Point choisi sur la carte' : 'Recherche de l’adresse…'}</span>
+                  </div>
+                  <div class="pick-buttons">
+                    <button type="button" class="btn btn-ghost" onClick=${() => setUi({ pick: null })}>Annuler</button>
+                    <button type="button" class="btn btn-primary" disabled=${!pickCenter} onClick=${confirmPick}>Valider cet endroit</button>
+                  </div>
+                </div>`
             : null}
           ${pos?.sim ? html`<div class="sim-badge" title="Position simulée">Position simulée</div>` : null}
-          ${full
-            ? html`<button type="button" class="map-shrink" onClick=${() => setMapFull(false)}>Réduire la carte</button>`
-            : html`<button type="button" class="map-grow" aria-label="Agrandir la carte" onClick=${() => setMapFull(true)}>⤢ Agrandir</button>`}
+          ${picking
+            ? null
+            : full
+              ? html`<button type="button" class="map-shrink" onClick=${() => setMapFull(false)}>Réduire la carte</button>`
+              : html`<button type="button" class="map-grow" aria-label="Agrandir la carte" onClick=${() => setMapFull(true)}>⤢ Agrandir</button>`}
         </div>`
       : null}
     <main class="panel" ref=${panelRef}>${body}</main>
@@ -458,6 +517,7 @@ export function App({ backend, position, modeInfo }) {
               ? html`<${RateCard} ctx=${ctx} item=${{ resId: modal.data.resId, pseudo: modal.data.pseudo }} inModal />`
               : null}
             <${Btn} big kind="primary" onClick=${() => setModal(null)}>OK</${Btn}>
+            <${DonateLink} ctx=${ctx}>Parklib vous a aidé ? Soutenez-nous</${DonateLink}>
           </div>
         </${Modal}>`
       : null}

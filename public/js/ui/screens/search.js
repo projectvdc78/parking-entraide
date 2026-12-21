@@ -1,67 +1,14 @@
 // §8 / §9 / §15 — rechercher une place, attendre, recevoir une proposition.
-import { html, useEffect, useRef, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Field, Section, Banner, Countdown, Card } from '../components.js';
+import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
+import { Btn, Chips, Section, Banner, Countdown, Card } from '../components.js';
 import { LocationNotice } from '../location-notice.js';
 import { COMFORT_OPTIONS, DISTANCE_OPTIONS, comfortChoice } from '../options.js';
-import { searchAddress } from '../../services/geocode.js';
+import { PlacePicker } from '../place-picker.js';
 import { distanceText, minutesText, clockText, meters, pluralize } from '../../core/format.js';
 import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
 import { NavPanel } from '../navigation.js';
 import { RatingBadge } from '../trust.js';
-
-function DestinationPicker({ ctx, draft, setDraft }) {
-  const [q, setQ] = useState(draft.dest?.label || '');
-  const [results, setResults] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const timer = useRef(null);
-
-  const onInput = (e) => {
-    const v = e.target.value;
-    setQ(v);
-    clearTimeout(timer.current);
-    if (v.trim().length < 3) return setResults([]);
-    timer.current = setTimeout(async () => {
-      setLoading(true);
-      const r = await searchAddress(v, { near: ctx.pos, providers: ctx.config.geocoders });
-      setLoading(false);
-      setResults(r);
-    }, 350);
-  };
-  const choose = (d) => {
-    setDraft({ ...draft, dest: d });
-    setQ(d.label);
-    setResults([]);
-  };
-  return html`<div>
-    <${Field} label="Où allez-vous ?">
-      <input class="input" value=${q} placeholder="Adresse, lieu…" autocomplete="off" onInput=${onInput} />
-    </${Field}>
-    ${loading ? html`<p class="muted small">Recherche…</p>` : null}
-    ${results.length
-      ? html`<div class="list suggestions">
-          ${results.map((r) => html`<button type="button" class="list-item" onClick=${() => choose(r)}><b>${r.label}</b><span class="li-sub">${r.sub}</span></button>`)}
-        </div>`
-      : null}
-    <div class="row">
-      <${Btn}
-        kind="ghost"
-        onClick=${() =>
-          ctx.setUi({
-            pick: {
-              label: 'Touchez votre destination sur la carte',
-              onPick: (p) => {
-                choose({ ...p, label: 'Point choisi sur la carte' });
-                ctx.setUi({ pick: null });
-              },
-            },
-          })}
-      >Toucher la carte</${Btn}>
-      <${Btn} kind="ghost" disabled=${!ctx.pos} onClick=${() => ctx.pos && choose({ lat: ctx.pos.lat, lng: ctx.pos.lng, label: 'Ma position actuelle' })}>Ici</${Btn}>
-    </div>
-    ${draft.dest && q !== draft.dest.label ? html`<p class="chosen">Destination retenue : <b>${draft.dest.label}</b></p>` : null}
-  </div>`;
-}
 
 export function SearchForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
@@ -96,7 +43,14 @@ export function SearchForm({ ctx }) {
   return html`<div class="form">
     <${LocationNotice} ctx=${ctx} />
     <${Section} title="Je cherche une place">
-      <${DestinationPicker} ctx=${ctx} draft=${draft} setDraft=${setDraft} />
+      <${PlacePicker}
+        ctx=${ctx}
+        label="Où allez-vous ?"
+        placeholder="Adresse, gare, magasin…"
+        pickTitle="Où allez-vous ?"
+        value=${draft.dest}
+        onChange=${(d) => setUi((u) => ({ draft: { ...(u.draft || draft), dest: d } }))}
+      />
     </${Section}>
     ${view.vehicles.length > 1
       ? html`<${Section} title="Avec quel véhicule ?">

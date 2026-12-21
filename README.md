@@ -181,6 +181,29 @@ service dédié (Géoplateforme IGN, GraphHopper, Mapbox… ou votre propre serv
 `routing` de `public/config.js` (un autre format de réponse demande une adaptation de
 `public/js/services/routing.js`). Si le service ne répond pas, l'appli le dit et propose Waze / Google Maps.
 
+### Choisir un endroit (recherche, départ, signalement)
+
+Les trois formulaires utilisent le même sélecteur (`public/js/ui/place-picker.js`), comme une appli de
+cartes :
+
+- **Barre de recherche** : adresses **et lieux** (gare, magasin, monument, parking…) de la Géoplateforme de
+  l'IGN (France, gratuite, sans clé), les plus proches en premier ; Nominatim (OpenStreetMap) en secours.
+- **Ma position** : la position GPS, avec l'adresse affichée en dessous.
+- **Choisir sur la carte** : la carte passe en plein écran avec un repère fixe au centre ; on déplace la
+  carte (ou on la touche) et l'adresse sous le repère s'affiche en bas avant de **Valider cet endroit**.
+
+L'adresse d'un point (`reverseAddress` dans `public/js/services/geocode.js`) est aussi affichée pour la
+voiture garée sur l'accueil et dans le formulaire de départ.
+
+### Dons
+
+Mettez l'adresse de votre page de dons (Ko-fi, PayPal, Tipeee…) dans `donationUrl` de `public/config.js`
+**et** dans `DONATION_URL` de `site/site.js`. Tant qu'elle est vide, rien n'est affiché. Sinon : partie
+« Soutenir Parklib » dans *Mon profil*, petit lien en bas de l'accueil et après un échange réussi, réponse
+dans *Règles de l'appli*, et partie « Soutenir Parklib » sur le site de présentation. Un don ne donne ni
+points ni priorité. Pas de lien de don dans l'application iPhone (Apple impose ses achats intégrés pour les
+dons à un particulier).
+
 ### Site de présentation (dossier `site/`)
 
 Un site à part explique l'appli (fonctionnement en 4 étapes avec de vraies captures, fonctions,
@@ -242,7 +265,10 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
 
 Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **« Comment ça marche »**,
 jamais pendant une recherche, un départ ou une réservation (la personne conduit), ni à l'inscription.
-Tant que `adsense` est vide dans `public/config.js`, aucun script publicitaire n'est chargé.
+Identifiant éditeur : **`ca-pub-5640171592773109`** (`adsense.client` de `public/config.js` ; l'appli produit
+`/ads.txt` à partir de lui). Les blocs d'annonces de l'appli n'apparaissent qu'une fois `adsense.slot`
+rempli (ID d'un bloc « Display »). Le site de présentation a le code AdSense dans `<head>` de
+`site/index.html` (vérification du site et annonces automatiques) et son propre `site/ads.txt`.
 
 1. **Un nom de domaine** (ex. `parklib.fr`, environ 10 € par an), branché sur Cloudflare (onglet
    *Domains* du Worker → *Add custom domain*). AdSense demande un site que vous contrôlez : une adresse en

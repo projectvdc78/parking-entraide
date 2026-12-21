@@ -209,30 +209,118 @@ p {
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 .map.picking {
-  cursor: crosshair;
-  outline: 4px solid var(--amber);
-  outline-offset: -4px;
+  cursor: grab;
+}
+/* choix d'un endroit : repère fixe au centre de la carte (comme une appli de cartes) */
+.pick-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 440;
+  pointer-events: none;
+}
+.pick-pin {
+  position: absolute;
+  left: -18px;
+  top: -46px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: #dc2626;
+  border: 3px solid #fff;
+  box-shadow: 0 4px 10px rgb(15 23 42 / 35%);
+  transition: top 0.15s ease;
+}
+.pick-pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: #fff;
+}
+.pick-shadow {
+  position: absolute;
+  left: -6px;
+  top: -3px;
+  width: 12px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(15 23 42 / 35%);
+}
+.map.moving .pick-pin {
+  top: -58px;
 }
 .pick-hint {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 10px;
   z-index: 450;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: var(--amber);
+  max-width: calc(100% - 24px);
+  background: var(--ink);
   color: #fff;
-  border-radius: 12px;
-  padding: 8px 10px;
+  border-radius: 999px;
+  padding: 8px 14px;
   font-weight: 700;
+  font-size: 0.9rem;
+  text-align: center;
   box-shadow: var(--shadow);
+  pointer-events: none;
 }
-.pick-hint .btn {
+.pick-locate {
+  position: absolute;
+  right: 10px;
+  bottom: calc(270px + env(safe-area-inset-bottom, 0px));
+  z-index: 450;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
   background: #fff;
-  color: var(--amber);
+  color: var(--blue);
+  font-size: 1.5rem;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.pick-sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 450;
+  background: #fff;
+  border-radius: 18px 18px 0 0;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -6px 20px rgb(15 23 42 / 18%);
+}
+.pick-title {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.pick-addr {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 12px;
+  color: var(--ink);
+  min-height: 1.4em;
+}
+.pick-buttons {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+.map-is-full .leaflet-bottom.leaflet-right {
+  margin-bottom: 0;
+}
+/* pendant le choix d'un endroit, les commandes de la carte passent au-dessus du panneau du bas */
+.map.picking .leaflet-bottom {
+  bottom: calc(175px + env(safe-area-inset-bottom, 0px));
 }
 .sim-badge {
   position: absolute;
@@ -1633,4 +1721,133 @@ textarea:focus {
   margin: 8px 0 0;
   font-weight: 700;
   color: #9a3412;
+}
+
+/* choix d'un endroit dans les formulaires (recherche, « Ma position », sur la carte) */
+.place-label {
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+.place-search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  padding: 0 6px 0 14px;
+  box-shadow: 0 1px 4px rgb(15 23 42 / 8%);
+}
+.place-search:focus-within {
+  border-color: var(--blue);
+}
+.place-search-icon {
+  font-size: 1.3rem;
+  color: var(--muted);
+}
+.place-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1.05rem;
+  padding: 13px 6px;
+  color: var(--ink);
+}
+.place-clear {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.1rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.place-status {
+  margin: 6px 4px 0;
+}
+.place-results {
+  margin-top: 6px;
+}
+.place-result {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+}
+.place-ico {
+  flex: 0 0 auto;
+  width: 28px;
+  text-align: center;
+  font-size: 1.2rem;
+}
+.place-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.place-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.place-action {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.place-action.on {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.place-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.place-chosen {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+.addr {
+  font-size: 0.9rem;
+}
+/* dons */
+.donate p {
+  margin: 0 0 10px;
+}
+.btn-donate {
+  display: inline-flex;
+  text-decoration: none;
+  background: #db2777;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.donate-link {
+  text-align: center;
+  font-size: 0.9rem;
+  margin: 12px 0 4px;
+}
+.donate-link a {
+  color: #be185d;
+  font-weight: 700;
+  text-decoration: none;
 }

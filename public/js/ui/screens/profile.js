@@ -15,6 +15,7 @@ import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
 import { ReferralSection } from '../referral.js';
 import { TrustSection } from '../trust.js';
+import { DonateBlock, donationUrl } from '../donate.js';
 import { InstallSteps, useInstallState } from '../install.js';
 
 /** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
@@ -222,6 +223,12 @@ export function Profile({ ctx, onClose }) {
     </${Section}>
 
     <${AdSlot} ctx=${ctx} />
+
+    ${donationUrl(ctx.config)
+      ? html`<${Section} title="Soutenir Parklib">
+          <${DonateBlock} ctx=${ctx} />
+        </${Section}>`
+      : null}
 
     <${Section} title="Application">
       ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parklib sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
