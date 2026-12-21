@@ -21,6 +21,9 @@
 //   9. Localisation refusée puis retrouvée (aide pas à pas, « Réessayer »).
 //   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
+// E2E_EXTERNAL=1 E2E_ONLINE_PORT=8788 : utilise un serveur déjà lancé au lieu du serveur de
+// développement, par exemple la version Cloudflare (npx wrangler pages dev public --d1 DB --port 8788).
+//
 // Les tuiles de carte sont remplacées par une image vide, Google par un faux Google de test
 // (jetons au même format, signés par une clé de test), le calculateur d'itinéraire par un faux
 // trajet en « L », et la voix par un enregistreur : aucun accès réseau externe nécessaire.
@@ -710,8 +713,9 @@ const tmp = mkdtempSync(join(tmpdir(), 'pe-e2e-'));
 const jwksFile = join(tmp, 'jwks.json');
 writeFileSync(jwksFile, JSON.stringify(google.jwks));
 const googleEnv = { GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_TEST_JWKS_FILE: jwksFile };
+const EXTERNAL = !!process.env.E2E_EXTERNAL;
 const servers = [
-  startServer(ONLINE_PORT, ['--memory'], googleEnv),
+  ...(EXTERNAL ? [] : [startServer(ONLINE_PORT, ['--memory'], googleEnv)]),
   startServer(APP_PORT, ['--static']),
 ];
 let failed = 0;

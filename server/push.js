@@ -5,7 +5,7 @@
 // Les clés VAPID (qui signent nos envois) sont créées automatiquement au premier besoin et gardées
 // dans le stockage du serveur : rien à configurer. On peut aussi les fixer avec les variables
 // VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY.
-import { generateVAPIDKeys, generateRequestDetails } from 'web-push';
+import { generateVapidKeys, buildPushRequest } from './webpush.js';
 
 const VAPID_KEY = 'vapid';
 const SEND_TIMEOUT_MS = 6000;
@@ -16,7 +16,7 @@ export async function loadVapidKeys(store, env = {}) {
   if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) return { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
   const saved = await store.getMeta(VAPID_KEY);
   if (saved?.publicKey && saved?.privateKey) return saved;
-  const fresh = generateVAPIDKeys();
+  const fresh = await generateVapidKeys();
   // deux démarrages simultanés : un seul jeu de clés est gardé, l'autre relit celui-ci
   if (await store.setMetaIfNew(VAPID_KEY, fresh)) return fresh;
   return store.getMeta(VAPID_KEY);
@@ -78,21 +78,19 @@ export async function deliverPushes(pushes, { vapid, subject, fetchImpl = fetch 
   let sent = 0;
   await Promise.allSettled(
     pushes.map(async ({ uid, sub, payload }) => {
-      const details = generateRequestDetails({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(payload), {
-        vapidDetails: { subject, publicKey: vapid.publicKey, privateKey: vapid.privateKey },
-        TTL: payload.urgent ? 120 : 900,
-        urgency: payload.urgent ? 'high' : 'normal',
-      });
-      const headers = { ...details.headers };
-      delete headers['Content-Length'];
-      for (const k of Object.keys(headers)) headers[k] = String(headers[k]);
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS);
       try {
-        const res = await fetchImpl(details.endpoint, { method: 'POST', headers, body: details.body, signal: ctrl.signal });
+        const details = await buildPushRequest(sub, JSON.stringify(payload), {
+          vapid,
+          subject,
+          ttl: payload.urgent ? 120 : 900,
+          urgency: payload.urgent ? 'high' : 'normal',
+        });
+        const res = await fetchImpl(details.endpoint, { method: 'POST', headers: details.headers, body: details.body, signal: ctrl.signal });
         if (res.status === 404 || res.status === 410) gone.push({ uid, endpoint: sub.endpoint });
         else if (res.ok) sent++;
-        else console.warn('[push]', res.status, new URL(details.endpoint).host);
+        else console.warn('[push]', res.status, new URL(sub.endpoint).host);
       } catch (e) {
         console.warn('[push] envoi impossible :', e.message);
       } finally {

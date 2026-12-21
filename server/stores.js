@@ -5,6 +5,8 @@
 //   getPositions(userIds)    -> { [userId]: position }
 //   setPosition(userId, pos) / deletePosition(userId)
 //   getMeta(key) / setMetaIfNew(key, data) -> réglages du serveur (clés des notifications push)
+// Hébergements : Netlify Blobs (ici), mémoire, fichier ; Cloudflare D1 dans d1-store.js
+// (fichier à part : Cloudflare n'a pas besoin des modules Node utilisés plus bas).
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'node:fs';
 import { dirname } from 'node:path';

@@ -54,10 +54,40 @@ Elle n'est proposée qu'en local (`localhost`) ou si `allowSimulatedPosition: tr
 
 ## Déployer
 
-### Netlify — mode en ligne (recommandé)
+### Cloudflare Pages — gratuit, recommandé
+
+Cloudflare héberge les pages (`public/`), l'API (`functions/` → `server/cloudflare.js`) et les données
+(base **D1**). Offre gratuite : les mises en ligne ne coûtent rien (500 par mois), les pages sont servies
+sans limite, et l'API a environ 100 000 appels par jour (au-delà, elle répond en erreur jusqu'à minuit UTC,
+sans rien facturer ni couper le site pour le mois).
+
+1. <https://dash.cloudflare.com> → créer un compte (gratuit).
+2. *Storage & Databases → D1 → Create database* : nom `parklib`. Les tables se créent toutes seules.
+3. *Workers & Pages → Create → Pages → Connect to Git* → choisir le dépôt GitHub.
+   - Project name : `parklib` · Production branch : `main`
+   - Framework preset : *None* · Build command : vide · Build output directory : `public`
+   - *Save and Deploy*.
+4. Dans le projet : *Settings → Bindings → Add → D1 database* : nom de la variable **`DB`**, base `parklib`.
+5. *Settings → Variables and Secrets* : `ADMIN_CODE` (type *Secret*, 12 caractères au moins).
+6. *Deployments → … → Retry deployment* pour prendre en compte la base et la variable.
+7. Google : ajouter l'adresse `https://<projet>.pages.dev` aux origines JavaScript autorisées.
+
+Site de présentation : un 2ᵉ projet Pages sur le même dépôt, *Root directory* `site`, *Build output
+directory* `.` (rien d'autre). Puis mettre la nouvelle adresse de l'application dans `site/site.js`
+(`APP_URL`) et celle du site dans `public/config.js` (`siteUrl`, `publicUrl`, `appApiBase`).
+
+En local, la version Cloudflare se lance avec `npx wrangler pages dev public --d1 DB` (même code, base D1
+locale) ; `E2E_EXTERNAL=1 E2E_ONLINE_PORT=8788 npm run test:e2e` y passe les scénarios navigateur.
+
+### Netlify
+
+Attention : sur l'offre gratuite de Netlify (300 crédits par mois), **chaque mise en ligne coûte
+15 crédits** (et le dépôt en déclenche deux : l'application et le site de présentation). Crédits épuisés,
+les sites sont mis en pause jusqu'au mois suivant.
 
 Netlify héberge le site (`public/`) **et** l'API (`netlify/functions/api.mjs`), avec le stockage
-**Netlify Blobs** fourni automatiquement : aucune base de données ni clé à configurer.
+**Netlify Blobs** fourni automatiquement : aucune base de données ni clé à configurer. Le même code
+tourne sur Cloudflare et Netlify (les notifications n'utilisent que la cryptographie standard WebCrypto).
 
 1. Poussez le projet sur GitHub.
 2. Sur <https://app.netlify.com> : *Add new site → Import an existing project →* choisissez le dépôt.
@@ -330,8 +360,12 @@ server/
                              écriture concurrente sûre
   google.js                  vérification des jetons Google (signature RS256, destinataire, date)
   stores.js                  stockage : Netlify Blobs, mémoire, fichier
+  d1-store.js                stockage Cloudflare D1 (écritures concurrentes sûres)
+  cloudflare.js              point d'entrée Cloudflare Pages
+  webpush.js                 notifications push (chiffrement et signature VAPID, WebCrypto)
   dev-server.mjs             serveur local
 netlify/functions/api.mjs    fonction Netlify → /api/* et /ads.txt
+functions/                   fonctions Cloudflare Pages → /api/* et /ads.txt
 ios/                         application iPhone (Capacitor, Xcode)
 capacitor.config.json        identifiant et nom de l'application
 tests/                       tests du moteur, de l'identification, de l'API ; e2e navigateur
@@ -366,7 +400,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-99 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+103 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test

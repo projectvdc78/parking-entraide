@@ -10,3 +10,4 @@ test-results/
 
 # iOS : lien vers node_modules recréé par « npx cap sync ios »
 ios/App/CapApp-SPM/symlinks/
+.wrangler/
