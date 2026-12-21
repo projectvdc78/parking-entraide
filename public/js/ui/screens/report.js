@@ -1,6 +1,7 @@
 // §32 — signaler une place libre vue en passant.
 import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Chips, Section, Banner } from '../components.js';
+import { LocationNotice } from '../location-notice.js';
 import { REPORT_OPTIONS } from '../options.js';
 import { RULES } from '../../core/rules.js';
 import { spotLengthCm } from '../../core/engine.js';
@@ -26,6 +27,7 @@ export function ReportForm({ ctx }) {
   };
 
   return html`<div class="form">
+    <${LocationNotice} ctx=${ctx} />
     <${Section} title="Où est la place ?" step="1">
       <p class="chosen">${draft.place ? 'Emplacement choisi (épingle ＋ sur la carte).' : 'En attente de votre position…'}</p>
       <div class="row">

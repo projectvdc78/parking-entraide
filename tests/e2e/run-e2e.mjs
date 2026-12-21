@@ -14,6 +14,9 @@
 //      suppression du compte.
 //   6. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
 //   7. Application iPhone simulée : API sur un autre domaine, sans Google web ni AdSense.
+//   8. Notifications, rafraîchissement, carte : la proposition part en notification chiffrée vers
+//      le téléphone (faux service de notification local) ; un rafraîchissement garde l'écran et le
+//      formulaire en cours ; la carte s'agrandit en plein écran.
 //
 // Les tuiles de carte sont remplacées par une image vide, et Google par un faux Google de test
 // (jetons au même format, signés par une clé de test) : aucun accès réseau externe nécessaire.
@@ -23,6 +26,9 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createECDH } from 'node:crypto';
+import ece from 'http_ece';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeGoogle, TEST_CLIENT_ID } from '../google-fake.js';
@@ -31,6 +37,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
 const NODEMO_PORT = Number(process.env.E2E_NODEMO_PORT || 8892);
 const APP_PORT = Number(process.env.E2E_APP_PORT || 8893); // pages seules, comme dans l'application iPhone
+const PUSH_PORT = Number(process.env.E2E_PUSH_PORT || 8894); // faux service de notification
 const DEMO_CODE = 'code-e2e-2027';
 const HEADED = process.argv.includes('--headed');
 // --only=google : ne lance que les scénarios dont le nom contient ce texte.
@@ -93,8 +100,31 @@ const FAKE_ADSENSE = `(() => {
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
 const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
 
-async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false, nativeApi = null }) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR' });
+// Abonnement aux notifications simulé : clés de chiffrement réelles (comme un navigateur),
+// adresse d'envoi = faux service de notification local. La clé privée reste lisible par le test.
+const FAKE_PUSH = (endpoint) => `(() => {
+  const enc = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+  let current = null;
+  // fenêtre d'autorisation du navigateur : « pas encore demandé », puis « autorisé » au clic
+  Object.defineProperty(Notification, 'permission', { configurable: true, get: () => localStorage.getItem('e2e-notif') || 'default' });
+  Notification.requestPermission = async () => (localStorage.setItem('e2e-notif', 'granted'), 'granted');
+  PushManager.prototype.getSubscription = async function () { return current; };
+  PushManager.prototype.subscribe = async function (opts) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const pub = await crypto.subtle.exportKey('raw', kp.publicKey);
+    const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const auth = crypto.getRandomValues(new Uint8Array(16));
+    window.__push = { d: jwk.d, auth: enc(auth) };
+    const json = { endpoint: '${endpoint}', expirationTime: null, keys: { p256dh: enc(pub), auth: enc(auth) } };
+    current = { endpoint: json.endpoint, options: { applicationServerKey: opts.applicationServerKey }, toJSON: () => json, unsubscribe: async () => ((current = null), true) };
+    return current;
+  };
+})();`;
+
+async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false, nativeApi = null, pushEndpoint = null }) {
+  // service worker seulement quand le scénario en a besoin (notifications)
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR', serviceWorkers: pushEndpoint ? 'allow' : 'block' });
+  if (pushEndpoint) await ctx.addInitScript({ content: FAKE_PUSH(pushEndpoint) });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
@@ -378,6 +408,97 @@ async function scenarioNativeApp(browser) {
   return [p];
 }
 
+async function scenarioPushRefreshMap(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  // faux service de notification : reçoit les messages chiffrés destinés au téléphone de Zoé
+  const received = [];
+  const push = createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      received.push({ url: req.url, headers: req.headers, body: Buffer.concat(chunks) });
+      res.writeHead(201).end();
+    });
+  });
+  await new Promise((r) => push.listen(PUSH_PORT, r));
+  try {
+    const CAR = { lat: 48.8566, lng: 2.3522 };
+    const zoe = await phone(browser, base, 'zoe', { mode: 'online', pos: { lat: 48.859, lng: 2.354 }, pushEndpoint: `http://localhost:${PUSH_PORT}/zoe` });
+    const marc = await phone(browser, base, 'marc', { mode: 'online', pos: CAR });
+    await onboard(zoe, 'Zoé', 'Peugeot 208 2021 blanche');
+    await onboard(marc, 'Marc', 'Renault Captur 2023 rouge');
+
+    // 1. Notifications : proposées sur l'accueil, activées en un appui
+    await until(zoe, 'proposition d’activer les notifications', async () => /Être prévenu même appli fermée/.test(await text(zoe)), 10);
+    await click(zoe, 'Activer les notifications', 1000);
+    await until(zoe, 'notifications activées', async () => !/Être prévenu même appli fermée/.test(await text(zoe)), 10);
+    const keys = await zoe.evaluate(() => window.__push);
+    assert.ok(keys?.d, 'abonnement créé');
+
+    // 2. Carte : plus grande, et en plein écran sur demande
+    const h = await zoe.locator('.map').evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(h >= 0.45 * 800, `carte de l'accueil assez grande (${h}px)`);
+    await click(zoe, 'Agrandir la carte', 400);
+    assert.ok((await zoe.locator('.map').evaluate((el) => el.getBoundingClientRect().height)) > 700, 'carte en plein écran');
+    assert.equal(await zoe.locator('.panel').isVisible(), false);
+    await click(zoe, 'Réduire la carte', 400);
+    assert.equal(await zoe.locator('.panel').isVisible(), true);
+
+    // 3. Rafraîchissement sur un formulaire : on reste dessus, avec ce qui était choisi
+    await click(zoe, 'Je cherche une place', 500);
+    await click(zoe, /^Ici$/);
+    await radio(zoe, '800 m');
+    await zoe.reload();
+    await until(zoe, 'formulaire retrouvé après rafraîchissement', async () => /Lancer la recherche/i.test(await text(zoe)), 10);
+    assert.equal(await zoe.locator('input.input').first().inputValue(), 'Ma position actuelle');
+    assert.equal(await zoe.getByRole('radio', { name: '800 m', exact: true }).getAttribute('aria-checked'), 'true');
+    // (le rechargement a créé un nouvel abonnement simulé : nouvelles clés)
+    await until(zoe, 'abonnement renvoyé au serveur', async () => !!(await zoe.evaluate(() => window.__push)), 10);
+    const keys2 = await zoe.evaluate(() => window.__push);
+    await click(zoe, 'Lancer la recherche', 800);
+
+    // 4. Rafraîchissement pendant la recherche : jamais l'écran d'inscription, la recherche continue
+    await zoe.reload();
+    await zoe.waitForSelector('.panel');
+    assert.doesNotMatch(await text(zoe), /Continuer sans compte Google|Créer mon profil/);
+    await until(zoe, 'recherche retrouvée', async () => /Recherche en cours|places? compatibles?|Nous cherchons/i.test(await text(zoe)), 10);
+
+    // 5. Marc annonce son départ : Zoé reçoit la proposition en notification, chiffrée pour elle seule
+    await announce(marc, '10 min');
+    await until(marc, 'proposition envoyée', async () => received.length > 0 || /proposition est en cours/i.test(await text(marc)), 20);
+    await until(zoe, 'notification reçue', async () => received.length > 0, 20);
+    const msg = received.at(-1);
+    assert.equal(msg.url, '/zoe');
+    assert.equal(msg.headers['content-encoding'], 'aes128gcm');
+    assert.match(msg.headers.authorization, /^vapid /);
+    const ecdh = createECDH('prime256v1');
+    let payload = null;
+    for (const k of [keys2, keys]) {
+      try {
+        ecdh.setPrivateKey(Buffer.from(k.d, 'base64url'));
+        payload = JSON.parse(ece.decrypt(msg.body, { version: 'aes128gcm', privateKey: ecdh, authSecret: Buffer.from(k.auth, 'base64url') }).toString());
+        break;
+      } catch {
+        /* clé de l'abonnement précédent */
+      }
+    }
+    assert.ok(payload, 'message déchiffrable par le téléphone de Zoé');
+    assert.equal(payload.title, 'Une place va se libérer pour vous');
+    assert.equal(payload.kind, 'proposal');
+
+    // 6. Profil : notifications indiquées comme activées
+    await until(zoe, 'proposition à l’écran', async () => /je veux cette place/i.test(await text(zoe)), 20);
+    await click(zoe, 'Non merci', 600);
+    await zoe.locator('button.me').click();
+    await zoe.waitForTimeout(300);
+    assert.match(await text(zoe), /Activées sur ce téléphone/);
+    await click(zoe, /^Fermer$/);
+    return [zoe, marc];
+  } finally {
+    push.close();
+  }
+}
+
 async function scenarioDemoGive(browser) {
   const me = await demoPhone(browser, 'demo-donneur');
   await onboard(me, 'Paul', 'Renault Captur 2023 rouge');
@@ -441,6 +562,7 @@ try {
     ['Comptes Google', scenarioGoogle],
     ['Publicité', scenarioAds],
     ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],
+    ['Notifications, rafraîchissement et grande carte', scenarioPushRefreshMap],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {

@@ -15,12 +15,15 @@ import { Reservation } from './screens/reservation.js';
 import { ReportForm } from './screens/report.js';
 import { Profile } from './screens/profile.js';
 import { VehicleWizard } from './screens/vehicle.js';
+import { readSession, writeSession } from './session-state.js';
+import { refreshPush, onPushMessage } from '../services/push.js';
 
 const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
 const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
 
-function pickScreen(view, ui) {
-  if (!view || !view.me) return 'onboarding';
+function pickScreen(view, ui, hasAccount = false) {
+  // compte connu mais écran pas encore reçu du serveur : on patiente, sans repasser par l'inscription
+  if (!view || !view.me) return hasAccount ? 'loading' : 'onboarding';
   if (!view.vehicles.length) return 'onboarding';
   if (view.reservation) return 'reservation';
   if (view.proposal) return 'proposal';
@@ -119,14 +122,27 @@ function mapSpec(screen, view, ui, pos) {
   return { layers: L, fit, size };
 }
 
+const UI_KEY = 'pe-ui';
+
+/** Compte connu, en attente du serveur (démarrage lent ou hors connexion). */
+function Loading({ ctx }) {
+  return html`<div class="loading-screen">
+    <div class="spinner" aria-hidden="true"></div>
+    <p><b>Connexion à votre compte…</b></p>
+    <p class="muted small">${ctx.backend.online === false ? 'Pas de réseau pour l’instant : nouvel essai automatique.' : 'Un instant.'}</p>
+    <${Btn} kind="ghost" onClick=${() => location.reload()}>Réessayer</${Btn}>
+  </div>`;
+}
+
 export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo }) {
   const [view, setView] = useState(backend.lastView || null);
-  const [ui, setUiState] = useState({ screen: 'home', draft: null, pick: null, overlay: null });
+  const [ui, setUiState] = useState(() => ({ screen: 'home', draft: null, overlay: null, ...readSession(UI_KEY, {}), pick: null }));
   const [pos, setPos] = useState(position.get());
   const [posStatus, setPosStatus] = useState(position.status());
   const [toasts, setToasts] = useState([]);
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [mapFull, setMapFull] = useState(false); // carte en plein écran
   const seen = useRef(null);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -158,7 +174,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
           beep(n.level === 'success' ? 'success' : n.level === 'warn' ? 'warn' : 'alert');
           vibrate(n.level);
         }
-        systemNotify(n.text);
+        systemNotify(n.text, n.id);
         if (n.kind === 'transmitted') setModal({ type: 'success', data: n.data || {}, text: n.text });
       }
     },
@@ -196,10 +212,19 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     };
   }, [backend, position]);
 
-  // GPS : démarré dès qu'une activité en a besoin
+  // Notifications push : abonnement renvoyé au serveur à l'ouverture ; actualisation immédiate
+  // quand une notification arrive pendant que l'appli est ouverte
+  const hasMe = !!view?.me;
   useEffect(() => {
-    if (view && (view.search || view.reservation || view.giving || ['search-form', 'give-form', 'report-form'].includes(ui.screen))) position.ensure();
-  }, [view && !!(view.search || view.reservation || view.giving), ui.screen]);
+    if (backend.mode !== 'online' || !hasMe) return;
+    refreshPush(backend);
+    return onPushMessage(() => backend.sync().catch(() => {}));
+  }, [backend, hasMe]);
+
+  // GPS : demandé dès l'ouverture de l'appli (la carte et toutes les actions en ont besoin)
+  useEffect(() => {
+    position.ensure();
+  }, [position]);
 
   // Pilote automatique de la position simulée
   useEffect(() => {
@@ -231,7 +256,13 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     [backend, toast],
   );
 
-  const screen = pickScreen(view, ui);
+  const screen = pickScreen(view, ui, backend.mode === 'online' && !!backend.token);
+
+  // Rafraîchissement de la page : on retrouve le même écran et le formulaire en cours
+  useEffect(() => {
+    const keep = ['search-form', 'give-form', 'report-form'].includes(ui.screen);
+    writeSession(UI_KEY, { screen: keep ? ui.screen : 'home', draft: keep ? ui.draft : null, overlay: ui.overlay });
+  }, [ui.screen, ui.draft, ui.overlay]);
   const ctx = {
     view,
     ui,
@@ -262,16 +293,25 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     prevScreen.current = screen;
   }, [screen]);
 
-  // Chaque nouvel écran commence en haut (sinon l'accueil s'ouvre à moitié défilé)
+  // Chaque nouvel écran commence en haut (sinon l'accueil s'ouvre à moitié défilé),
+  // et la carte agrandie se referme pour ne rien cacher d'important (proposition, réservation…)
   const panelRef = useRef(null);
   useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
+    setMapFull(false);
   }, [screen]);
+  useEffect(() => {
+    if (modal || view?.giving?.request) setMapFull(false);
+  }, [modal, view?.giving?.request?.offerId]);
 
-  const spec = useMemo(() => (screen === 'onboarding' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos)), [screen, view, ui, pos]);
+  const spec = useMemo(() => (screen === 'onboarding' || screen === 'loading' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos)), [screen, view, ui, pos]);
+  const full = mapFull && spec.size !== 'hidden';
+  // en plein écran, on recadre sur les mêmes éléments (clé différente = nouveau cadrage)
+  const fit = spec.fit && full ? { ...spec.fit, key: `${spec.fit.key}:full` } : spec.fit;
 
   let body;
   if (screen === 'onboarding') body = html`<${Onboarding} ctx=${ctx} />`;
+  else if (screen === 'loading') body = html`<${Loading} ctx=${ctx} />`;
   else if (screen === 'reservation') body = html`<${Reservation} ctx=${ctx} />`;
   else if (screen === 'proposal') body = html`<${Proposal} ctx=${ctx} />`;
   else if (screen === 'giving') body = html`<${Giving} ctx=${ctx} />`;
@@ -282,7 +322,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
   else body = html`<${Home} ctx=${ctx} />`;
 
   const me = view?.me;
-  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}`}>
+  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${full ? ' map-is-full' : ''}`}>
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
         <span class="logo" aria-hidden="true">P</span>
@@ -302,9 +342,9 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
       ? html`<div class="map-wrap">
           <${MapView}
             layers=${spec.layers}
-            fit=${spec.fit}
-            size=${spec.size}
-            center=${pos || view?.parking || CONFIG.defaultCenter}
+            fit=${fit}
+            size=${full ? 'full' : spec.size}
+            center=${pos || view?.parking || position.lastKnown() || CONFIG.defaultCenter}
             picking=${!!ui.pick}
             onPick=${(p) => ui.pick && ui.pick.onPick(p)}
           />
@@ -315,6 +355,9 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
               </div>`
             : null}
           ${pos?.sim ? html`<div class="sim-badge" title="Position simulée">Position simulée</div>` : null}
+          ${full
+            ? html`<button type="button" class="map-shrink" onClick=${() => setMapFull(false)}>Réduire la carte</button>`
+            : html`<button type="button" class="map-grow" aria-label="Agrandir la carte" onClick=${() => setMapFull(true)}>⤢ Agrandir</button>`}
         </div>`
       : null}
     <main class="panel" ref=${panelRef}>${body}</main>

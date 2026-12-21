@@ -118,6 +118,20 @@ Pour changer d'ID client sans toucher au code : variable Netlify `GOOGLE_CLIENT_
 celle de `config.js`, pour le serveur comme pour le bouton). Pour retirer la connexion Google :
 `googleClientId: ''` dans `public/config.js`. La démo n'utilise jamais Google.
 
+### Notifications push
+
+Rien à configurer. Une fois activées par l'utilisateur (carte « Être prévenu même appli fermée » sur
+l'accueil, ou « Mon profil »), le téléphone est prévenu même appli fermée : proposition de place, demande
+pour votre place, arrivée du conducteur, retard, annulation, transmission… Les clés qui signent les envois
+(VAPID) sont créées automatiquement au premier besoin et gardées dans le stockage Netlify Blobs. Pour les
+fixer vous-même : variables `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` dans Netlify (à générer avec
+`npx web-push generate-vapid-keys` ; la clé privée ne doit jamais être publiée). Changer ces clés oblige
+chaque téléphone à réactiver les notifications.
+
+Les messages sont chiffrés pour le téléphone destinataire (Google, Apple ou Mozilla les transmettent sans
+pouvoir les lire). Celui qui vient d'agir n'est pas notifié tant que son appli est à l'écran. Les adresses
+d'abonnement refusées par le service (téléphone désabonné) sont oubliées automatiquement.
+
 ### Publicité (Google AdSense)
 
 Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **« Comment ça marche »**,
@@ -290,7 +304,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-59 tests (moteur, listes de choix, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+67 tests (moteur, listes de choix, notifications push chiffrées, identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -302,13 +316,15 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Sept scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
+Huit scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**,
 accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
 comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
 avec un faux Google de test, et la publicité (présente sur l'accueil et les pages d'information,
 absente pendant une recherche) avec un faux AdSense, et l'application iPhone simulée (pages embarquées,
-API sur un autre domaine, sans Google web ni AdSense). `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
+API sur un autre domaine, sans Google web ni AdSense), et les notifications (la proposition arrive chiffrée
+sur le téléphone via un faux service de notification), le rafraîchissement de la page (même écran, même
+formulaire, jamais l'écran d'inscription) et la carte en plein écran. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :
 
@@ -328,9 +344,10 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
   les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail.
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
   Pendant une réservation, l'écran doit rester allumé. Une application native (ou Capacitor) sera
-  nécessaire pour les notifications push et le suivi en arrière-plan.
-- **Notifications** : sons, vibrations et notifications système tant que l'application est ouverte ;
-  pas encore de notifications push serveur.
+  nécessaire pour le suivi en arrière-plan.
+- **Notifications push sur iPhone** : seulement si Parklib est ajouté à l'écran d'accueil (Partager ›
+  Sur l'écran d'accueil, iOS 16.4 ou plus récent) — règle d'Apple. L'appli l'explique à l'utilisateur.
+  Android et ordinateur : directement dans Chrome, Edge ou Firefox.
 - **Échelle et coût** : l'état unique dans Netlify Blobs convient au MVP (quelques centaines d'utilisateurs
   actifs). Chaque actualisation est un appel au serveur, compté par Netlify. Ordres de grandeur par
   téléphone : 120 appels par heure sur l'accueil, 720 pendant une recherche, 1 200 pendant une

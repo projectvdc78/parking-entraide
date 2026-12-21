@@ -52,12 +52,19 @@ export async function askSystemNotifications() {
   return Notification.requestPermission();
 }
 
-export async function systemNotify(text) {
-  if (!('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
+// Notifications push actives : c'est le serveur qui prévient ce téléphone (pas de doublon ici)
+let pushActive = false;
+export function setPushActive(v) {
+  pushActive = !!v;
+}
+
+export async function systemNotify(text, id = '') {
+  if (pushActive || !('Notification' in window) || Notification.permission !== 'granted' || !document.hidden) return;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) reg.showNotification('Parklib', { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'pe' });
-    else new Notification('Parklib', { body: text });
+    const tag = id ? `pe-${id}` : 'pe';
+    if (reg) reg.showNotification('Parklib', { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag });
+    else new Notification('Parklib', { body: text, tag });
   } catch {
     /* ignoré */
   }

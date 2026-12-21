@@ -13,6 +13,8 @@ import { GoogleButton } from '../google-button.js';
 import { googleSignedOut } from '../../services/google.js';
 import { AdSlot } from '../ad-slot.js';
 import { InfoLinks } from '../info-links.js';
+import { PushCard } from '../push-card.js';
+import { forgetPushHere } from '../../services/push.js';
 
 /** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
 function AccountSection({ ctx }) {
@@ -45,6 +47,7 @@ function DeleteAccount({ ctx }) {
   const remove = async () => {
     const r = await ctx.act('deleteAccount', { confirm: 'SUPPRIMER' });
     if (!r.ok) return;
+    await forgetPushHere(backend, { server: false });
     if (backend.mode === 'online') googleSignedOut();
     backend.logout();
     location.reload();
@@ -163,7 +166,9 @@ export function Profile({ ctx, onClose }) {
         <input type="checkbox" checked=${soundEnabled()} onChange=${(e) => (setSoundEnabled(e.target.checked), refresh())} />
         <span>Son pour les alertes importantes</span>
       </label>
-      ${notif === 'default'
+      ${backend.mode === 'online'
+        ? html`<${PushCard} ctx=${ctx} place="profile" />`
+        : notif === 'default'
         ? html`<${Btn} kind="ghost" onClick=${async () => (await askSystemNotifications(), refresh())}>Autoriser les notifications du téléphone</${Btn}>`
         : html`<p class="muted small">Notifications du téléphone : ${notif === 'granted' ? 'autorisées' : notif === 'denied' ? 'refusées (modifiable dans les réglages du navigateur)' : 'non disponibles'}.</p>`}
     </${Section}>
@@ -249,7 +254,7 @@ export function Profile({ ctx, onClose }) {
                 me.account === 'google'
                   ? 'Se déconnecter de ce téléphone ? Vous pourrez revenir avec « Continuer avec Google ».'
                   : 'Se déconnecter ? Ce profil n’est pas lié à Google : il ne pourra pas être récupéré.',
-              ) && (googleSignedOut(), backend.logout(), location.reload())}
+              ) && forgetPushHere(backend).finally(() => (googleSignedOut(), backend.logout(), location.reload()))}
             >Se déconnecter</${Btn}>`
         : null}
       <${DeleteAccount} ctx=${ctx} />

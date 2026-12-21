@@ -4,6 +4,7 @@ import { Btn, Field, Section, Banner, Card } from '../components.js';
 import { VehicleWizard } from './vehicle.js';
 import { InfoLinks } from '../info-links.js';
 import { GoogleButton } from '../google-button.js';
+import { LocationNotice } from '../location-notice.js';
 
 /** Accès au mode démo réservé aux testeurs : lien discret, puis saisie du code. */
 export function DemoUnlock({ ctx }) {
@@ -149,6 +150,7 @@ export function Onboarding({ ctx }) {
         </${Card}>`
       : null}
 
+    <${LocationNotice} ctx=${ctx} waiting />
     ${account}
     <${DemoUnlock} ctx=${ctx} />
     ${backend.mode === 'demo'

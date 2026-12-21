@@ -43,9 +43,12 @@ async function boot() {
   const probe = await RemoteBackend.probe(apiBase);
   const onlineAvailable = probe.online;
   const demo = demoAccess(probe);
+  // Un compte en ligne existe sur ce téléphone : on reste en ligne même si le serveur tarde
+  // à répondre (sinon un rafraîchissement pendant un démarrage lent ferait « tout perdre »).
+  const hasOnlineAccount = !!localStorage.getItem('pe-online-token');
   let mode = localStorage.getItem(MODE_KEY);
   if (mode === 'demo' && !demo.allowed) mode = null;
-  if (!mode) mode = onlineAvailable ? 'online' : demo.allowed ? 'demo' : null;
+  if (!mode) mode = onlineAvailable || hasOnlineAccount ? 'online' : demo.allowed ? 'demo' : null;
   else if (mode === 'online' && !onlineAvailable && !localStorage.getItem('pe-online-token')) mode = demo.allowed ? 'demo' : 'online';
   if (!mode) {
     fatal('Le service est momentanément indisponible. Réessayez dans quelques instants.');
@@ -66,7 +69,9 @@ async function boot() {
   if (position.mode === 'sim') position.seedSimFromGps();
   backend.positionProvider = () => position.get();
 
-  await backend.init();
+  // En ligne avec un écran déjà connu : affichage immédiat, actualisation en arrière-plan
+  if (backend.mode === 'online' && backend.lastView) backend.init().catch(() => {});
+  else await backend.init();
   if (backend.mode === 'demo') backend.emit();
 
   const onSwitchMode = (m) => {
@@ -103,6 +108,7 @@ boot().catch((e) => {
 });
 
 // (l'application iPhone contient déjà tous ses fichiers : pas de service worker)
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !isNativeApp) {
+// (https en ligne ; localhost pour le développement et les tests)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname)) && !isNativeApp) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

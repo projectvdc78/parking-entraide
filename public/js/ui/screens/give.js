@@ -1,6 +1,7 @@
 // §10 / §14 / §16 / §33 — annoncer son départ et suivre son annonce.
 import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Chips, Section, Stepper, Banner, Countdown, Card, Modal } from '../components.js';
+import { LocationNotice } from '../location-notice.js';
 import { SPACE_OPTIONS, DELAY_OPTIONS } from '../options.js';
 import { clockText, minutesText, meters, pluralize } from '../../core/format.js';
 import { destinationPoint } from '../../core/geo.js';
@@ -35,6 +36,7 @@ export function GiveForm({ ctx }) {
   };
 
   return html`<div class="form">
+    <${LocationNotice} ctx=${ctx} />
     <${Section} title="Où est votre voiture ?" step="1">
       ${car
         ? html`<p class="chosen">Voiture : <b>${pk?.vehicle?.label || view.vehicles.find((v) => v.id === draft.vehicleId)?.label}</b> ${pk ? `· garée depuis ${clockText(pk.since)}` : '· position choisie'}</p>`

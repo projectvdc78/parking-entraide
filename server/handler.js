@@ -20,10 +20,13 @@
 //        { token, view } si le compte existe (ou vient d'être créé avec pseudo),
 //        { needPseudo: true, suggestion } pour un nouveau compte sans pseudo,
 //        link: true (+ jeton actuel) lie Google au compte de ce téléphone.
-//   POST /api/rpc { action, payload, position } (Authorization: Bearer <token>) -> { view, result, error }
+//   POST /api/rpc { action, payload, position, hidden } (Authorization: Bearer <token>) -> { view, result, error }
+//        hidden : l'appli de l'auteur est en arrière-plan (il reçoit alors aussi les notifications push)
+//   GET  /api/push                           -> { publicKey } : clé pour s'abonner aux notifications push
 
-import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError } from '../public/js/core/engine.js';
+import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError, dropPushEndpoints } from '../public/js/core/engine.js';
 import { verifyGoogleIdToken, googleKeys, GoogleAuthError } from './google.js';
+import { loadVapidKeys, collectPushes, deliverPushes } from './push.js';
 
 const MAX_BODY = 20000;
 const MAX_USERS = 20000;
@@ -62,6 +65,7 @@ export class HttpError extends Error {
  * @param {string} [o.demoCode]  code d'accès au mode démo (variable DEMO_CODE) ; vide = démo désactivée
  * @param {number} [o.demoFailDelayMs]  pause après un mauvais code (freine les essais en série)
  * @param {object} [o.google]  connexion Google : { clientId, getKey? } (getKey : clés publiques, pour les tests)
+ * @param {object} [o.push]  notifications push : { subject, env?, fetchImpl? } (subject : adresse https du site)
  */
 /** Ligne ads.txt d'AdSense à partir de l'identifiant éditeur (« ca-pub-123… » ou « pub-123… »). */
 export function adsTxt(client) {
@@ -69,7 +73,33 @@ export function adsTxt(client) {
   return m ? `google.com, ${m[1]}, DIRECT, f08c47fec0942fa0\n` : null;
 }
 
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null, adsense = null } = {}) {
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, demoCode = '', demoFailDelayMs = 800, google = null, adsense = null, push = null } = {}) {
+  // Notifications push : seulement si le stockage sait garder les clés (toujours vrai en production)
+  const pushOn = !!(push && store.getMeta && store.setMetaIfNew);
+  const pushSubject = push?.subject || 'https://parklib.netlify.app';
+  let vapidPromise = null;
+  const vapidKeys = () => {
+    vapidPromise ||= loadVapidKeys(store, push?.env || {}).catch((e) => {
+      vapidPromise = null;
+      throw e;
+    });
+    return vapidPromise;
+  };
+  /** Envoi des notifications après la requête, puis oubli des téléphones désabonnés. */
+  async function sendPushes(pushes) {
+    if (!pushOn || !pushes?.length) return;
+    try {
+      const { gone } = await deliverPushes(pushes, { vapid: await vapidKeys(), subject: pushSubject, fetchImpl: push.fetchImpl });
+      if (gone.length) {
+        await transact(async (state) => {
+          dropPushEndpoints(state, gone);
+          return {};
+        });
+      }
+    } catch (e) {
+      console.warn('[push]', e.message);
+    }
+  }
   const adsTxtBody = adsTxt(adsense?.client);
   const googleClientId = google?.clientId || null;
   const googleGetKey = googleClientId ? google.getKey || googleKeys() : null;
@@ -169,6 +199,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     const hash = await sha256(secret);
     return transact(async (state) => {
       const now = clock();
+      const seqBefore = state.noteSeq || 0;
       const current = await authenticate(state, request, { optional: true });
       const owner = Object.values(state.users).find((u) => u.googleSub === g.sub && !u.bot);
       if (owner) {
@@ -178,7 +209,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         addDevice(owner, hash);
         owner.lastSeenAt = now;
         tick(state, now);
-        return { uid: owner.id, token: `${owner.id}.${secret}`, view: buildView(state, owner.id, now) };
+        return { uid: owner.id, token: `${owner.id}.${secret}`, view: buildView(state, owner.id, now), pushes: collectPushes(state, seqBefore, owner.id) };
       }
       if (body.link && current) {
         // le profil de ce téléphone (points, véhicules…) est rattaché au compte Google
@@ -237,6 +268,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     return transact(async (state) => {
       const uid = await authenticate(state, request);
       const now = clock();
+      const seqBefore = state.noteSeq || 0;
       const u = state.users[uid];
       if (!u.lastSeenAt || now - u.lastSeenAt > 3600000) u.lastSeenAt = now;
       if (position) updatePosition(state, uid, position, now);
@@ -253,11 +285,21 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         for (const k of Object.keys(state)) delete state[k];
         Object.assign(state, restored);
       }
-      return { uid, position, view: buildView(state, uid, now), result, error };
+      // notifications push pour les autres conducteurs concernés (proposition, demande, arrivée…)
+      const pushes = collectPushes(state, seqBefore, uid, body.hidden === true);
+      return { uid, position, view: buildView(state, uid, now), result, error, pushes };
     });
   }
 
-  return async function handle(request) {
+  /** Les notifications partent après la réponse quand la plateforme le permet (Netlify : waitUntil). */
+  async function afterResponse(pushes, waitUntil) {
+    if (!pushes?.length || !pushOn) return;
+    const p = sendPushes(pushes);
+    if (waitUntil) waitUntil(p);
+    else await p;
+  }
+
+  return async function handle(request, { waitUntil = null } = {}) {
     const url = new URL(request.url);
     const route = (/\/api\/([a-z]+)\/?$/.exec(url.pathname) || [])[1];
     if (url.pathname === '/ads.txt') {
@@ -275,6 +317,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       if (route === 'login' && request.method === 'POST') {
         const out = await login(request);
         if (out.needPseudo) return json(200, { needPseudo: true, suggestion: out.suggestion });
+        await afterResponse(out.pushes, waitUntil);
         return json(200, { token: out.token, view: out.view, linked: !!out.linked });
       }
       if (route === 'demo' && request.method === 'POST') {
@@ -295,7 +338,13 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       }
       if (route === 'rpc' && request.method === 'POST') {
         const out = await rpc(request);
+        await afterResponse(out.pushes, waitUntil);
         return json(200, { view: out.view, result: out.result, error: out.error });
+      }
+      if (route === 'push' && request.method === 'GET') {
+        if (!pushOn) throw new HttpError(404, 'push_off', 'Notifications indisponibles sur ce serveur.');
+        const { publicKey } = await vapidKeys();
+        return json(200, { publicKey });
       }
       return json(404, { error: { code: 'not_found', message: 'Route inconnue.' } });
     } catch (e) {

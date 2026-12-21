@@ -5,6 +5,8 @@ import { SPACE_OPTIONS } from '../options.js';
 import { clockText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
 import { AdSlot } from '../ad-slot.js';
+import { LocationNotice } from '../location-notice.js';
+import { PushCard } from '../push-card.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
 
@@ -33,6 +35,7 @@ export function Home({ ctx }) {
     pk && pk.quality && view.me.settings.reminders && ctx.now() - pk.since > 15 * 60000 && Date.now() - dismissed > 2 * 3600000;
 
   return html`<div class="home">
+    <${LocationNotice} ctx=${ctx} />
     ${pk && ((!pk.quality && !pk.deferredAt) || requal) ? html`<${QualityPrompt} ctx=${ctx} compact=${requal} onDone=${() => setRequal(false)} />` : null}
     ${showReminder
       ? html`<${Banner} tone="info" icon="⏱">
@@ -77,8 +80,10 @@ export function Home({ ctx }) {
             disabled=${!ctx.pos}
             onClick=${() => ctx.pos && ctx.act('setParking', { lat: ctx.pos.lat, lng: ctx.pos.lng })}
           >Ma voiture est garée ici</${Btn}>
-          ${!ctx.pos ? html`<p class="muted small">${ctx.posStatus === 'denied' ? 'Localisation refusée : autorisez-la ou utilisez la position simulée (profil).' : 'En attente de votre position…'}</p>` : null}
+          ${!ctx.pos && !['denied', 'unavailable', 'error'].includes(ctx.posStatus) ? html`<p class="muted small">En attente de votre position…</p>` : null}
         </${Card}>`}
+
+    ${!pk || pk.quality || pk.deferredAt ? html`<${PushCard} ctx=${ctx} place="home" />` : null}
 
     ${view.nearby
       ? html`<p class="muted center small">

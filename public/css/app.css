@@ -165,14 +165,60 @@ p {
   width: 100%;
   height: 100%;
 }
+/* carte plus grande qu'avant ; le bouton « Agrandir » l'ouvre en plein écran */
 .map-large {
-  height: 46dvh;
+  height: 55vh;
+  height: 55dvh;
 }
 .map-medium {
-  height: 36dvh;
+  height: 48vh;
+  height: 48dvh;
 }
 .map-small {
-  height: 26dvh;
+  height: 36vh;
+  height: 36dvh;
+}
+.map-full {
+  height: calc(100vh - 56px);
+  height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+}
+.map-is-full .panel {
+  display: none;
+}
+.map-grow {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 445;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 0.9rem;
+  padding: 8px 12px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.map-shrink {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 445;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1rem;
+  padding: 14px 24px;
+  min-height: 52px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.map-is-full .sim-badge {
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
 .map.picking {
   cursor: crosshair;
@@ -203,7 +249,7 @@ p {
 .sim-badge {
   position: absolute;
   left: 8px;
-  bottom: 8px;
+  bottom: 52px; /* au-dessus du bouton « Agrandir » */
   z-index: 440;
   background: rgb(109 40 217 / 90%);
   color: #fff;
@@ -1329,4 +1375,26 @@ p {
 }
 .delete-account p {
   margin: 0 0 6px;
+}
+
+/* ---------- compte connu, en attente du serveur ---------- */
+.loading-screen {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 48px 16px;
+}
+.spinner {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 4px solid var(--line);
+  border-top-color: var(--blue);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }

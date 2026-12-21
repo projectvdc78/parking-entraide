@@ -2,6 +2,16 @@
 import { pollDelayMs } from './poll.js';
 
 const TOKEN_KEY = 'pe-online-token';
+const VIEW_KEY = 'pe-online-view'; // dernier écran reçu : affiché immédiatement après un rafraîchissement
+
+function readCachedView(token) {
+  try {
+    const c = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null');
+    return token && c && c.uid === token.split('.')[0] && c.view?.me ? { ...c.view, connection: 'stale' } : null;
+  } catch {
+    return null;
+  }
+}
 
 export class RemoteBackend {
   constructor(apiBase) {
@@ -11,7 +21,8 @@ export class RemoteBackend {
     this.listeners = new Set();
     this.positionProvider = () => null;
     this.shouldSendPosition = () => false;
-    this.lastView = null;
+    // vue gardée du dernier passage (même compte) : l'appli s'affiche sans attendre le serveur
+    this.lastView = readCachedView(this.token);
     this.lastViewAt = 0;
     this.offset = 0;
     this.pollTimer = null;
@@ -29,7 +40,7 @@ export class RemoteBackend {
   }
 
   /** Le serveur répond-il ? -> { online, demo, google } (demo : code démo configuré ; google : ID client). */
-  static async probe(apiBase, timeoutMs = 3000) {
+  static async probe(apiBase, timeoutMs = 8000) {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
@@ -84,6 +95,13 @@ export class RemoteBackend {
     this.lastView = view;
     this.lastViewAt = Date.now();
     this.offset = view.now - Date.now();
+    if (this.token && view?.me) {
+      try {
+        localStorage.setItem(VIEW_KEY, JSON.stringify({ uid: this.token.split('.')[0], view: { ...view, connection: undefined } }));
+      } catch {
+        /* stockage plein : sans conséquence */
+      }
+    }
     for (const cb of this.listeners) cb(view);
   }
 
@@ -147,9 +165,23 @@ export class RemoteBackend {
 
   async call(action, payload = {}) {
     const position = this.shouldSendPosition(action) ? this.positionProvider() : null;
-    const j = await this.request('/rpc', { action, payload, position });
+    // hidden : appli en arrière-plan, le serveur envoie alors aussi la notification push à ce téléphone
+    const j = await this.request('/rpc', { action, payload, position, hidden: document.hidden || undefined });
     this.emit(j.view);
     this.schedule();
+    return j;
+  }
+
+  /** Clé publique du serveur pour s'abonner aux notifications push. */
+  async pushKey() {
+    let res;
+    try {
+      res = await fetch(`${this.apiBase}/push`, { cache: 'no-store' });
+    } catch {
+      throw new Error('Connexion impossible. Vérifiez votre réseau.');
+    }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.publicKey) throw new Error(j?.error?.message || 'Notifications indisponibles.');
     return j;
   }
 
@@ -176,7 +208,9 @@ export class RemoteBackend {
 
   logout() {
     this.token = null;
+    this.lastView = null;
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(VIEW_KEY);
     clearTimeout(this.pollTimer);
   }
 

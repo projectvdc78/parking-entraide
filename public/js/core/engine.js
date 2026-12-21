@@ -1365,6 +1365,58 @@ function removeUserData(state, userId) {
   delete state.users[userId];
 }
 
+// ---------------------------------------------------------------------------
+// Notifications push : un abonnement par téléphone (adresse fournie par le navigateur)
+// ---------------------------------------------------------------------------
+
+const PUSH_MAX_DEVICES = 5;
+const B64URL = /^[A-Za-z0-9_-]+$/;
+
+function validPushEndpoint(endpoint) {
+  if (typeof endpoint !== 'string' || endpoint.length > 1000) return false;
+  try {
+    const u = new URL(endpoint);
+    // https obligatoire (http seulement en local, pour les tests)
+    return u.protocol === 'https:' || (u.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(u.hostname));
+  } catch {
+    return false;
+  }
+}
+
+function pushSubscribe(state, userId, { subscription } = {}, now) {
+  const endpoint = subscription?.endpoint;
+  const p256dh = subscription?.keys?.p256dh;
+  const auth = subscription?.keys?.auth;
+  if (!validPushEndpoint(endpoint)) fail('push_invalid', 'Abonnement aux notifications invalide.');
+  if (typeof p256dh !== 'string' || !B64URL.test(p256dh) || p256dh.length < 80 || p256dh.length > 100) fail('push_invalid', 'Abonnement aux notifications invalide.');
+  if (typeof auth !== 'string' || !B64URL.test(auth) || auth.length < 16 || auth.length > 40) fail('push_invalid', 'Abonnement aux notifications invalide.');
+  // un téléphone ne prévient que le compte qui y est connecté
+  for (const u of Object.values(state.users)) {
+    if (u.pushSubs?.some((s) => s.endpoint === endpoint)) u.pushSubs = u.pushSubs.filter((s) => s.endpoint !== endpoint);
+    if (u.pushSubs && !u.pushSubs.length) delete u.pushSubs;
+  }
+  const u = getUser(state, userId);
+  u.pushSubs = [...(u.pushSubs || []), { endpoint, p256dh, auth, at: now }].slice(-PUSH_MAX_DEVICES);
+  return { devices: u.pushSubs.length };
+}
+
+function pushUnsubscribe(state, userId, { endpoint } = {}) {
+  const u = getUser(state, userId);
+  if (u.pushSubs) u.pushSubs = u.pushSubs.filter((s) => s.endpoint !== endpoint);
+  if (u.pushSubs && !u.pushSubs.length) delete u.pushSubs;
+  return { devices: u.pushSubs?.length || 0 };
+}
+
+/** Abonnements refusés par le service de notifications (téléphone désabonné) : retirés. */
+export function dropPushEndpoints(state, gone) {
+  for (const { uid, endpoint } of gone) {
+    const u = state.users[uid];
+    if (!u?.pushSubs) continue;
+    u.pushSubs = u.pushSubs.filter((s) => s.endpoint !== endpoint);
+    if (!u.pushSubs.length) delete u.pushSubs;
+  }
+}
+
 function deleteAccount(state, userId, { confirm } = {}) {
   if (confirm !== 'SUPPRIMER') fail('confirm_required', 'Confirmation manquante.');
   if (accountBusy(state, userId)) {
@@ -1598,6 +1650,7 @@ export function buildView(state, userId, now) {
       reliabilityLabel: reliabilityLabel(u.reliability),
       settings: u.settings,
       account: u.googleSub ? 'google' : 'device', // compte Google, ou lié à ce téléphone seulement
+      pushDevices: u.pushSubs?.length || 0, // téléphones qui reçoivent les notifications
       defaultVehicleId: u.defaultVehicleId,
       rewardCooldownUntil:
         u.lastRewardAt && now - u.lastRewardAt < RULES.giverRewardCooldownMin * MIN ? u.lastRewardAt + RULES.giverRewardCooldownMin * MIN : null,
@@ -1758,6 +1811,8 @@ export const ACTIONS = {
   thankReport,
   flagReport,
   deleteAccount,
+  pushSubscribe,
+  pushUnsubscribe,
 };
 
 export function dispatch(state, userId, action, payload, now) {

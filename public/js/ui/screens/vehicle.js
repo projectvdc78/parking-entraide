@@ -1,5 +1,6 @@
 // §4 / §5 / §17 — enregistrer un véhicule : le modèle, puis la couleur, puis la plaque.
-import { html, useState } from '../../../vendor/htm-preact.js';
+import { html } from '../../../vendor/htm-preact.js';
+import { useSessionState, writeSession } from '../session-state.js';
 import { Btn, Chips, Field, Section, Stepper, Banner, Swatch, Plate } from '../components.js';
 import { suggestVehicles, vehicleFromEntry } from '../../core/vehicle-parser.js';
 import { normalizePlate } from '../../core/plate.js';
@@ -69,17 +70,20 @@ export function PlateInput({ value, onInput, autofocus = false }) {
 }
 
 export function VehicleWizard({ ctx, onDone, first = false }) {
-  const [step, setStepRaw] = useState('model');
+  // (gardé pour la session : un rafraîchissement ne renvoie pas à la première étape)
+  const [step, setStepRaw] = useSessionState('pe-wiz-step', 'model');
   // chaque étape commence en haut de l'écran (écran d'accueil ou fenêtre « Ajouter un véhicule »)
   const setStep = (next) => {
     setStepRaw(next);
     document.querySelectorAll('.panel, .overlay').forEach((el) => (el.scrollTop = 0));
   };
-  const [text, setText] = useState('');
-  const [choice, setChoice] = useState(null); // véhicule (sans id) en cours de création
-  const [manual, setManual] = useState({ brand: '', model: '', length: 4.2, width: 1.8 });
-  const [plate, setPlate] = useState('');
-  const [comfort, setComfort] = useState('normal');
+  const [text, setText] = useSessionState('pe-wiz-text', '');
+  const [choice, setChoice] = useSessionState('pe-wiz-choice', null); // véhicule (sans id) en cours de création
+  const [manual, setManual] = useSessionState('pe-wiz-manual', { brand: '', model: '', length: 4.2, width: 1.8 });
+  const [plate, setPlate] = useSessionState('pe-wiz-plate', '');
+  const [comfort, setComfort] = useSessionState('pe-wiz-comfort', 'normal');
+  // une étape « couleur » ou « plaque » sans véhicule choisi (données effacées) : on reprend au début
+  if (step !== 'model' && step !== 'manual' && !choice) setStepRaw('model');
 
   const sugg = text.trim().length >= 2 ? suggestVehicles(text) : null;
 
@@ -92,7 +96,10 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
   const save = async () => {
     const v = { ...choice, plate, comfort, comfortCustomCm: null };
     const r = await ctx.act('addVehicle', v, { okToast: 'Véhicule enregistré.' });
-    if (r.ok) onDone && onDone();
+    if (r.ok) {
+      for (const k of ['step', 'text', 'choice', 'manual', 'plate', 'comfort']) writeSession(`pe-wiz-${k}`, undefined);
+      onDone && onDone();
+    }
   };
 
   const title = html`<${Progress} step=${step} />`;

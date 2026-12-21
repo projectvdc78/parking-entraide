@@ -30,7 +30,16 @@ async function googleOptions() {
   for (const k of keys) map.set(k.kid, await crypto.subtle.importKey('jwk', k, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']));
   return { clientId, getKey: async (kid) => map.get(kid) || null };
 }
-const api = staticOnly ? null : createApi({ store, demoCode: process.env.DEMO_CODE || '', google: await googleOptions(), adsense: CONFIG.adsense });
+const api = staticOnly
+  ? null
+  : createApi({
+      store,
+      demoCode: process.env.DEMO_CODE || '',
+      google: await googleOptions(),
+      adsense: CONFIG.adsense,
+      // notifications push (les tests remplacent les services d'Apple / Google par un faux serveur local)
+      push: { subject: 'https://parklib.netlify.app', env: process.env },
+    });
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

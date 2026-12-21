@@ -7,7 +7,7 @@ import CONFIG from '../../public/config.js';
 
 let api = null;
 
-export default async (request) => {
+export default async (request, context) => {
   if (!api) {
     // Nom du stockage gardé tel quel après le changement de nom de l'appli : les données restent.
     const blobs = getStore({ name: 'parking-entraide', consistency: 'strong' });
@@ -22,9 +22,13 @@ export default async (request) => {
       google: { clientId: process.env.GOOGLE_CLIENT_ID || CONFIG.googleClientId || '' },
       // Publicité : /ads.txt est produit à partir de public/config.js (adsense.client)
       adsense: CONFIG.adsense,
+      // Notifications push : clés créées automatiquement et gardées dans le stockage (rien à configurer).
+      // URL : adresse du site fournie par Netlify (sert d'identité de l'expéditeur auprès d'Apple / Google).
+      push: { subject: process.env.URL || 'https://parklib.netlify.app', env: process.env },
     });
   }
-  return api(request);
+  // waitUntil : les notifications partent juste après la réponse, sans faire attendre le conducteur
+  return api(request, { waitUntil: typeof context?.waitUntil === 'function' ? (p) => context.waitUntil(p) : null });
 };
 
 export const config = { path: ['/api/*', '/ads.txt'] };

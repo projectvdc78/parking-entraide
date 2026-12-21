@@ -1,6 +1,7 @@
 // §8 / §9 / §15 — rechercher une place, attendre, recevoir une proposition.
 import { html, useEffect, useRef, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Chips, Field, Section, Banner, Countdown, Card } from '../components.js';
+import { LocationNotice } from '../location-notice.js';
 import { COMFORT_OPTIONS, DISTANCE_OPTIONS, comfortChoice } from '../options.js';
 import { searchAddress } from '../../services/geocode.js';
 import { distanceText, minutesText, clockText, meters, pluralize } from '../../core/format.js';
@@ -91,6 +92,7 @@ export function SearchForm({ ctx }) {
   };
 
   return html`<div class="form">
+    <${LocationNotice} ctx=${ctx} />
     <${Section} title="Je cherche une place">
       <${DestinationPicker} ctx=${ctx} draft=${draft} setDraft=${setDraft} />
     </${Section}>

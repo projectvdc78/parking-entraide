@@ -6,6 +6,7 @@
 import { moveTowards } from '../core/geo.js';
 
 const SIM_KEY = 'pe-sim-pos';
+const LAST_KEY = 'pe-last-pos'; // dernière position GPS connue (centrage de la carte au démarrage)
 const SPEED_KEY = 'pe-sim-speed';
 let MODE_KEY = 'pe-pos-mode';
 
@@ -50,6 +51,24 @@ export class PositionService {
     return { lat: f.lat, lng: f.lng, acc: f.acc, sim: false };
   }
 
+  /** Dernière position connue (même ancienne), seulement pour centrer la carte. */
+  lastKnown() {
+    if (this.mode === 'sim') return { lat: this.simPos.lat, lng: this.simPos.lng };
+    try {
+      const p = JSON.parse(localStorage.getItem(LAST_KEY) || 'null');
+      return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  saveLast(f) {
+    const now = Date.now();
+    if (this.lastSaved && now - this.lastSaved < 30000) return; // au plus toutes les 30 s
+    this.lastSaved = now;
+    localStorage.setItem(LAST_KEY, JSON.stringify({ lat: +f.lat.toFixed(5), lng: +f.lng.toFixed(5) }));
+  }
+
   status() {
     if (this.mode === 'sim') return 'sim';
     return this.gps.status;
@@ -70,6 +89,7 @@ export class PositionService {
           fix: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() },
           error: null,
         };
+        this.saveLast(this.gps.fix);
         this.emit();
       },
       (err) => {
@@ -93,6 +113,12 @@ export class PositionService {
     } catch {
       /* ignoré */
     }
+  }
+
+  /** Nouvel essai après une erreur (GPS faible…). */
+  retryGps() {
+    this.stopGps();
+    this.startGps();
   }
 
   stopGps() {
