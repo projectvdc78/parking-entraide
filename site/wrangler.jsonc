@@ -2,7 +2,7 @@
 // Commande de mise en ligne à mettre dans le Worker (Settings > Build > Deploy command) :
 //   npx wrangler deploy --config site/wrangler.jsonc
 {
-  "name": "parklib-app",
+  "name": "site",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
   "preview_urls": false,

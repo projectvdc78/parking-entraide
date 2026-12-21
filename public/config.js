@@ -1,18 +1,18 @@
 // Configuration du site. Modifiez ce fichier pour adapter l'hébergement.
 export default {
-  // Adresse de l'API. Sur Netlify : '/api'.
+  // Adresse de l'API (même adresse que les pages) : '/api'.
   apiBase: '/api',
 
   // Application iPhone : elle contient les pages, mais pas le serveur. Elle a donc besoin de
-  // l'adresse complète de l'API en ligne, ex. 'https://parklib.netlify.app/api'
+  // l'adresse complète de l'API en ligne, ex. 'https://app.parklib.workers.dev/api'
   // (ou 'https://parklib.fr/api' une fois le nom de domaine branché).
-  appApiBase: 'https://parklib.netlify.app/api',
+  appApiBase: 'https://app.parklib.workers.dev/api',
 
   // Adresse publique de l'application (liens d'invitation envoyés depuis l'application iPhone).
-  publicUrl: 'https://parklib.netlify.app/',
+  publicUrl: 'https://app.parklib.workers.dev/',
   // Site de présentation (dossier site/) : les liens d'invitation (parrainage) y mènent,
   // avec le code transmis à l'application. '' : les liens mènent directement à l'application.
-  siteUrl: 'https://parklib-app.netlify.app/',
+  siteUrl: 'https://site.parklib.workers.dev/',
 
   // Contact de l'éditeur (affiché aux comptes suspendus pour contester, et dans les pages légales).
   contactEmail: 'projectvdc78@gmail.com',

@@ -14,7 +14,8 @@ double confirmation et points.
 
 ## Pour qui
 
-Une seule version, pour les vrais utilisateurs : le site Netlify <https://parklib.netlify.app>
+Une seule version, pour les vrais utilisateurs : l'appli <https://app.parklib.workers.dev>
+(hébergée sur Cloudflare ; site de présentation : <https://site.parklib.workers.dev>)
 (comptes, annonces, réservations et points sur le serveur). Il n'y a plus de mode démo : pour essayer,
 il faut deux téléphones (ou deux fenêtres en local, voir plus bas).
 
@@ -48,7 +49,7 @@ Elle n'est proposée qu'en local (`localhost`) ou si `allowSimulatedPosition: tr
 `public/config.js` : laissez `false` pour les vrais utilisateurs (sinon on pourrait tricher sur sa position).
 
 > Sur téléphone, le GPS du navigateur exige **HTTPS** : pour tester avec deux vrais téléphones,
-> déployez sur Netlify (gratuit) plutôt que d'utiliser l'adresse locale.
+> utilisez l'adresse en ligne (Cloudflare, gratuit) plutôt que l'adresse locale.
 
 ---
 
@@ -61,6 +62,10 @@ ligne ne coûtent rien, les pages sont servies sans limite, et l'API a environ 1
 (au-delà, elle répond en erreur jusqu'à minuit UTC, sans rien facturer ni couper le site pour le mois).
 Chaque envoi sur GitHub met le site à jour tout seul.
 
+En ligne : appli **https://app.parklib.workers.dev** (Worker `app`), site de présentation
+**https://site.parklib.workers.dev** (Worker `site`), sur le compte Cloudflare dont le sous-domaine est
+`parklib`.
+
 Deux façons, le même code :
 
 **Workers (ce que Cloudflare propose par défaut)** — réglages dans `wrangler.jsonc` (application) et
@@ -68,25 +73,30 @@ Deux façons, le même code :
 
 1. <https://dash.cloudflare.com> : créer un compte. *Storage & Databases → D1 → Create* : base `parklib`
    (les tables se créent toutes seules ; la liaison `DB` est faite par `wrangler.jsonc`, d'après le nom).
-2. *Workers & Pages → Create → Import a repository* → le dépôt GitHub. Nom du Worker : `parklib`.
+2. *Workers & Pages → Create → Import a repository* → le dépôt GitHub. Nom du Worker : `app`.
    Commande de mise en ligne : `npx wrangler deploy` (proposée par défaut).
-3. Site de présentation : un 2ᵉ Worker sur le même dépôt (par ex. `parklib-app`), avec la commande
-   `npx wrangler deploy --config site/wrangler.jsonc` (*Settings → Build → Deploy command*).
-4. Worker `parklib` → *Settings → Variables and Secrets* : `ADMIN_CODE` (type *Secret*).
-5. Les adresses sont en `https://<worker>.<compte>.workers.dev` ; ajouter celle de l'appli aux origines
-   JavaScript autorisées du client Google.
+3. Site de présentation : un 2ᵉ Worker sur le même dépôt (`site`), avec la commande
+   `npx wrangler deploy --config site/wrangler.jsonc` (*Settings → Build → Deploy command*), ou
+   `npx wrangler deploy` si la case *Path* du build contient `site`.
+4. Worker `app` → *Settings → Variables and Secrets* : `ADMIN_CODE` (type *Secret*).
+5. Les adresses sont en `https://<worker>.<sous-domaine>.workers.dev` (onglet *Domains* du Worker ; le
+   sous-domaine du compte se change dans *Workers & Pages → Account details → Subdomain*). Ajouter celle
+   de l'appli aux origines JavaScript autorisées du client Google.
 
 **Pages** — dossier `functions/` (→ `server/cloudflare.js`) : *Create → Pages → Connect to Git*, Build
 output directory `public`, puis *Settings → Bindings → D1* nommée `DB` ; site de présentation : Build
 output directory `site`.
 
-Après le passage, mettre les nouvelles adresses dans `site/site.js` (`APP_URL`) et `public/config.js`
-(`siteUrl`, `publicUrl`, `appApiBase`).
+En cas de changement d'adresse : `site/site.js` (`APP_URL`), `site/index.html` (liens, `og:url`,
+`og:image`, `canonical`), `site/img/qr-installer.svg` et `public/config.js` (`siteUrl`, `publicUrl`,
+`appApiBase`).
 
 En local, la version Cloudflare se lance avec `npx wrangler dev` (base D1 locale) ;
 `E2E_EXTERNAL=1 E2E_ONLINE_PORT=8787 npm run test:e2e` y passe les scénarios navigateur.
 
-### Netlify
+### Netlify (ancienne solution)
+
+L'appli a d'abord été hébergée sur Netlify (`parklib.netlify.app`) ; le code reste compatible.
 
 Attention : sur l'offre gratuite de Netlify (300 crédits par mois), **chaque mise en ligne coûte
 15 crédits** (et le dépôt en déclenche deux : l'application et le site de présentation). Crédits épuisés,
@@ -128,7 +138,7 @@ ni e-mail, ni nom, ni photo.
 Réglages dans <https://console.cloud.google.com>, *Google Auth Platform* :
 
 1. *Clients* → votre client « Application Web » → **Origines JavaScript autorisées** : ajoutez
-   `https://<votre-site>.netlify.app` (et votre propre domaine si vous en ajoutez un). Pour tester
+   `https://app.parklib.workers.dev` (et votre propre domaine si vous en ajoutez un). Pour tester
    en local : `http://localhost` et `http://localhost:8888`. Aucune URI de redirection n'est nécessaire.
 2. *Audience* → **Publier l'application** : tant qu'elle est « en test », seuls les comptes ajoutés
    comme testeurs peuvent se connecter.
@@ -178,13 +188,13 @@ installation, parrainage, questions fréquentes) et mène vers l'appli : « Inst
 l'installation de l'appli (`?installer=1`), et un lien d'invitation (`?parrain=CODE`) transmet le code à
 l'appli. Site statique, sans étape de build.
 
-En ligne : **https://parklib-app.netlify.app** (second site Netlify, même dépôt, **Base directory :
-`site`**). Son adresse est dans `siteUrl` de `public/config.js` (les liens d'invitation y mènent) et dans
+En ligne : **https://site.parklib.workers.dev** (Worker Cloudflare `site`, même dépôt, réglages dans
+`site/wrangler.jsonc`). Son adresse est dans `siteUrl` de `public/config.js` (les liens d'invitation y mènent) et dans
 les balises `og:url` / `og:image` de `site/index.html` (aperçu des liens partagés). L'adresse de l'appli
 utilisée par le site est dans `site/site.js` (`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à
-`https://parklib.netlify.app/?installer=1`.
+`https://app.parklib.workers.dev/?installer=1`.
 
-**Chiffres réels** : le site lit `https://parklib.netlify.app/api/stats` (membres, téléphones équipés,
+**Chiffres réels** : le site lit `https://app.parklib.workers.dev/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
 bande « Ils utilisent déjà Parklib », la partie installation et l'appel final. Rien n'est écrit en dur.
 Les chiffres sont toujours affichés, même petits ; tant qu'il n'y a pas d'avis, la note et les « j'aime »
@@ -224,7 +234,7 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
   membres** (pseudo, dates, points, nombre de véhicules et d'échanges, sans plaque ni position) avec un
   bouton **Supprimer** (même effacement que « Supprimer mon compte », refusé pendant un échange en cours),
   utile pour retirer les profils de test. Elle s'ouvre avec le code de
-  la variable Netlify **`ADMIN_CODE`** (12 caractères au moins ; sans elle, la page est désactivée).
+  le secret **`ADMIN_CODE`** du Worker `app` (Cloudflare) (12 caractères au moins ; sans elle, la page est désactivée).
 - « Vous aimez Parklib ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
   l'écran d'accueil alimentent les chiffres du site de présentation.
 
@@ -234,9 +244,9 @@ Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **«
 jamais pendant une recherche, un départ ou une réservation (la personne conduit), ni à l'inscription.
 Tant que `adsense` est vide dans `public/config.js`, aucun script publicitaire n'est chargé.
 
-1. **Un nom de domaine** (ex. `parklib.fr`, environ 10 € par an), branché sur Netlify : *Domain
-   management → Add a domain*. AdSense demande un site que vous contrôlez : une adresse en
-   `.netlify.app` est en général refusée.
+1. **Un nom de domaine** (ex. `parklib.fr`, environ 10 € par an), branché sur Cloudflare (onglet
+   *Domains* du Worker → *Add custom domain*). AdSense demande un site que vous contrôlez : une adresse en
+   `.workers.dev` est en général refusée.
 2. Sur <https://adsense.google.com> : créez le compte et ajoutez le site. Pour l'**associer**, choisissez la
    méthode **« Extrait ads.txt »** après l'étape 3 : le fichier `/ads.txt` est produit automatiquement.
 3. Dans `public/config.js`, renseignez `adsense.client` avec votre identifiant éditeur (`ca-pub-…`,
@@ -276,7 +286,7 @@ en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
   Run workflow*), le temps de peaufiner le site. Un Mac reste utile pour essayer sur le simulateur :
   `npm run ios:sync` puis `npm run ios:open` (Xcode).
 - L'application appelle le serveur à l'adresse `appApiBase` de `public/config.js`
-  (`https://parklib.netlify.app/api`).
+  (`https://app.parklib.workers.dev/api`).
 - Dans l'application : pas d'AdSense (réservé aux sites web ; ce sera AdMob), pas de bouton Google web
   (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
 

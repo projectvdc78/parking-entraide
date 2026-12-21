@@ -2,7 +2,7 @@
 // et mise en avant des étapes d'installation du téléphone du visiteur.
 (function () {
   // Adresse de l'application : à changer ici si elle déménage (nom de domaine…).
-  var APP_URL = 'https://parklib.netlify.app/';
+  var APP_URL = 'https://app.parklib.workers.dev/';
 
   var params = new URLSearchParams(location.search);
   var code = (params.get('parrain') || params.get('ref') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

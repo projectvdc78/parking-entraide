@@ -2,7 +2,7 @@
 // Mise en ligne automatique à chaque envoi sur GitHub (Workers & Pages > le Worker > Settings > Build).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "parklib",
+  "name": "app",
   "main": "server/worker.js",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,

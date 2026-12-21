@@ -18,9 +18,9 @@ test("les boutons mènent à l'application (installation ou ouverture)", () => {
   assert.ok(app.length >= 6);
   for (const [, kind, href] of app) {
     assert.ok(['install', 'open'].includes(kind));
-    assert.equal(href, kind === 'install' ? 'https://parklib.netlify.app/?installer=1' : 'https://parklib.netlify.app/');
+    assert.equal(href, kind === 'install' ? 'https://app.parklib.workers.dev/?installer=1' : 'https://app.parklib.workers.dev/');
   }
-  assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var APP_URL = 'https:\/\/parklib\.netlify\.app\/';/);
+  assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var APP_URL = 'https:\/\/app\.parklib\.workers\.dev\/';/);
 });
 
 test('éditeur, contact et pages légales présents ; rien à compléter', () => {
@@ -45,6 +45,6 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/parklib-app\.netlify\.app\/img\/partage\.jpg" \/>/);
-  assert.match(html, /<meta property="og:url" content="https:\/\/parklib-app\.netlify\.app\/" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/partage\.jpg" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/site\.parklib\.workers\.dev\/" \/>/);
 });
