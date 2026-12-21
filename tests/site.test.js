@@ -106,3 +106,7 @@ describe('Version anglaise du site (site/en/)', () => {
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });
+
+test('Google Search Console : balise de vérification sur la page d’accueil', () => {
+  assert.match(html, /<meta name="google-site-verification" content="[\w-]{20,}" \/>/);
+});
