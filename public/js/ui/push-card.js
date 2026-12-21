@@ -1,7 +1,16 @@
 // Activer les notifications push : proposé sur l'accueil, réglable dans « Mon profil ».
-import { html, useState } from '../../vendor/htm-preact.js';
+import { html, useEffect, useState } from '../../vendor/htm-preact.js';
 import { Btn, Card } from './components.js';
-import { pushSupport, pushPermission, pushEnabledHere, pushPromptDue, pushLater, enablePush, disablePush, isIos } from '../services/push.js';
+import { pushSupport, pushPermission, pushEnabledHere, pushPromptDue, pushLater, enablePush, disablePush, isIos, pushWasOn } from '../services/push.js';
+
+const standalone = () => navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+
+/** Où réautoriser les notifications, selon le téléphone. */
+function BlockedHelp() {
+  if (isIos()) return html`Sur iPhone : Réglages › Notifications › <b>Parklib</b> › Autoriser les notifications.`;
+  if (standalone()) return html`Appui long sur l'icône Parklib › Infos sur l'appli › Notifications › Autoriser.`;
+  return html`Touchez le cadenas (ou ⓘ) à gauche de l'adresse du site › Autorisations › Notifications › Autoriser. Vérifiez aussi : Paramètres du téléphone › Applications › Chrome › Notifications.`;
+}
 
 const WHAT = 'une place se libère pour vous, quelqu’un veut votre place, votre conducteur arrive…';
 
@@ -20,9 +29,17 @@ export function PushCard({ ctx, place }) {
   const support = pushSupport();
   const perm = pushPermission();
   const enabled = pushEnabledHere();
+  // retour dans l'appli (après un passage dans les réglages) : on relit l'autorisation
+  useEffect(() => {
+    const h = () => document.visibilityState === 'visible' && force((x) => x + 1);
+    document.addEventListener('visibilitychange', h);
+    return () => document.removeEventListener('visibilitychange', h);
+  }, []);
 
   if (place === 'home') {
-    if (!online || enabled || perm === 'denied' || !['ok', 'ios-home'].includes(support) || !pushPromptDue()) return null;
+    // bloquées alors qu'elles étaient activées : on le signale, sinon carte proposée de temps en temps
+    const blockedAfterOn = perm === 'denied' && pushWasOn();
+    if (!online || enabled || (perm === 'denied' && !blockedAfterOn) || !['ok', 'ios-home'].includes(support) || (!blockedAfterOn && !pushPromptDue())) return null;
   }
 
   const enable = async () => {
@@ -30,7 +47,7 @@ export function PushCard({ ctx, place }) {
     const r = await enablePush(ctx.backend);
     setBusy(false);
     if (r.ok) ctx.toast('Notifications activées sur ce téléphone.', 'success');
-    else if (r.reason === 'denied') ctx.toast('Notifications refusées. Vous pourrez les autoriser dans les réglages du navigateur.', 'warn');
+    else if (r.reason === 'denied') ctx.toast('Notifications toujours bloquées : autorisez-les dans les réglages (voir les étapes), puis réessayez.', 'warn', 8000);
     else if (r.reason === 'error') ctx.toast(r.message || 'Activation impossible pour le moment.', 'warn');
     force((x) => x + 1);
   };
@@ -42,10 +59,11 @@ export function PushCard({ ctx, place }) {
   else if (support === 'unsupported') content = html`<p class="muted small">Ce navigateur ne permet pas de recevoir des notifications. Essayez Chrome, Safari ou Firefox à jour.</p>`;
   else if (support === 'ios-home') content = html`<${IosHomeScreen} />`;
   else if (perm === 'denied')
-    content = html`<p class="muted small">
-      Notifications bloquées pour Parklib.
-      ${isIos() ? ' Réglages › Notifications › Parklib › Autoriser.' : ' Touchez le cadenas à gauche de l’adresse du site › Notifications › Autoriser, puis rechargez la page.'}
-    </p>`;
+    content = html`<p class="small"><b>Notifications bloquées pour Parklib.</b> <${BlockedHelp} /></p>
+      <div class="row">
+        <${Btn} kind="primary" busy=${busy} onClick=${enable}>Réessayer</${Btn}>
+        <${Btn} kind="ghost" onClick=${() => location.reload()}>Recharger</${Btn}>
+      </div>`;
   else if (enabled)
     content = html`<p class="account-ok">✓ Activées sur ce téléphone</p>
       <p class="muted small">Vous êtes prévenu même appli fermée : ${WHAT}</p>

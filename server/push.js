@@ -54,6 +54,7 @@ const TITLES = {
   expired: 'Réservation expirée',
   transmitted: 'Place transmise',
   thanks: 'Merci !',
+  referral: 'Parrainage',
 };
 
 export function notificationPayload(n) {

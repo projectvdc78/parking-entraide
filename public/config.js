@@ -16,6 +16,12 @@ export default {
   // (ou 'https://parklib.fr/api' une fois le nom de domaine branché).
   appApiBase: 'https://parklib.netlify.app/api',
 
+  // Adresse publique de l'application (liens d'invitation envoyés depuis l'application iPhone).
+  publicUrl: 'https://parklib.netlify.app/',
+  // Site de présentation (dossier site/). Une fois en ligne, mettez son adresse ici :
+  // les liens d'invitation (parrainage) y mèneront, avec le code transmis à l'application.
+  siteUrl: '',
+
   // Connexion « Continuer avec Google » : ID client OAuth (public, ce n'est pas un secret).
   // Créé sur console.cloud.google.com > Google Auth Platform > Clients (type « Application Web »),
   // avec l'adresse du site dans « Origines JavaScript autorisées ».

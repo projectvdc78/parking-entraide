@@ -15,6 +15,8 @@ import { AdSlot } from '../ad-slot.js';
 import { InfoLinks } from '../info-links.js';
 import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
+import { ReferralSection } from '../referral.js';
+import { InstallSteps, useInstallState } from '../install.js';
 
 /** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
 function AccountSection({ ctx }) {
@@ -126,6 +128,7 @@ export function Profile({ ctx, onClose }) {
   const refresh = () => force((x) => x + 1);
   const notif = systemNotificationsState();
   const demo = view.demo;
+  const installSt = useInstallState();
 
   return html`<div class="overlay">
     <div class="overlay-head">
@@ -151,6 +154,8 @@ export function Profile({ ctx, onClose }) {
     </${Section}>
 
     <${AccountSection} ctx=${ctx} />
+
+    <${ReferralSection} ctx=${ctx} />
 
     <${Section} title="Mes véhicules">
       ${view.vehicles.map((v) => html`<${VehicleRow} ctx=${ctx} v=${v} isDefault=${v.id === me.defaultVehicleId} key=${v.id} />`)}
@@ -246,6 +251,7 @@ export function Profile({ ctx, onClose }) {
         ? html`<${Btn} kind="ghost" onClick=${() => ctx.onSwitchMode(backend.mode === 'demo' ? 'online' : 'demo')}>Passer en mode ${backend.mode === 'demo' ? 'en ligne' : 'démo'}</${Btn}>`
         : null}
       <${DemoUnlock} ctx=${ctx} />
+      ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parklib sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
       ${backend.mode === 'online'
         ? html`<${Btn}
             kind="ghost"

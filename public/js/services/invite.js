@@ -1,0 +1,75 @@
+// Liens d'invitation (parrainage) et d'installation : lus dans l'adresse à l'ouverture.
+//   ?parrain=K7M3QX  -> code gardé jusqu'à la création du profil, puis enregistré
+//   ?installer=1     -> aide à l'installation de l'appli affichée
+import CONFIG from '../../config.js';
+import { isNativeApp } from './native.js';
+
+const REF_KEY = 'pe-ref';
+const INSTALL_KEY = 'pe-install-help';
+const REF_MAX_AGE = 30 * 24 * 3600 * 1000;
+
+export const cleanCode = (c) =>
+  String(c ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 12);
+
+/** À appeler au démarrage : mémorise les paramètres utiles puis les retire de l'adresse. */
+export function captureUrlParams() {
+  let url;
+  try {
+    url = new URL(location.href);
+  } catch {
+    return;
+  }
+  const code = cleanCode(url.searchParams.get('parrain') || url.searchParams.get('ref'));
+  if (/^[A-Z2-9]{6}$/.test(code)) localStorage.setItem(REF_KEY, JSON.stringify({ code, at: Date.now() }));
+  if (url.searchParams.get('installer')) sessionStorage.setItem(INSTALL_KEY, '1');
+  if (['parrain', 'ref', 'installer'].some((k) => url.searchParams.has(k))) {
+    for (const k of ['parrain', 'ref', 'installer']) url.searchParams.delete(k);
+    history.replaceState(history.state, '', url.pathname + (url.search || '') + url.hash);
+  }
+}
+
+export function pendingReferral() {
+  try {
+    const r = JSON.parse(localStorage.getItem(REF_KEY) || 'null');
+    if (r?.code && Date.now() - r.at < REF_MAX_AGE) return r.code;
+  } catch {
+    /* ignoré */
+  }
+  return null;
+}
+
+export function clearPendingReferral() {
+  localStorage.removeItem(REF_KEY);
+}
+
+export const installHelpRequested = () => sessionStorage.getItem(INSTALL_KEY) === '1';
+export const clearInstallHelp = () => sessionStorage.removeItem(INSTALL_KEY);
+
+/** Lien d'invitation : site de présentation s'il est configuré, sinon l'application. */
+export function inviteLink(code) {
+  const base = CONFIG.siteUrl || (isNativeApp ? CONFIG.publicUrl : new URL('./', location.href).href);
+  return `${base}${base.includes('?') ? '&' : '?'}parrain=${encodeURIComponent(code)}`;
+}
+
+/** Partage (menu du téléphone) ou, à défaut, copie du lien. Renvoie 'shared' | 'copied' | 'cancelled' | 'failed'. */
+export async function shareInvite(code) {
+  const url = inviteLink(code);
+  const text = `Je t'invite sur Parklib, l'appli d'entraide entre conducteurs pour se passer les places de stationnement. Mon code de parrainage : ${code}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'Parklib', text, url });
+      return 'shared';
+    } catch (e) {
+      if (e?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(`${text}\n${url}`);
+    return 'copied';
+  } catch {
+    return 'failed';
+  }
+}

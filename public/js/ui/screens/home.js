@@ -7,6 +7,8 @@ import { COMFORT_LABELS } from '../../core/rules.js';
 import { AdSlot } from '../ad-slot.js';
 import { LocationNotice } from '../location-notice.js';
 import { PushCard } from '../push-card.js';
+import { InviteCard } from '../referral.js';
+import { InstallCard, useInstallState, shouldShowInstallCard } from '../install.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
 
@@ -29,6 +31,7 @@ export function Home({ ctx }) {
   const { view, go } = ctx;
   const [, force] = useState(0);
   const [requal, setRequal] = useState(false);
+  const installCard = shouldShowInstallCard(useInstallState()); // une carte à la fois : installer, puis notifications
   const pk = view.parking;
   const dismissed = Number(localStorage.getItem(REMINDER_KEY) || 0);
   const showReminder =
@@ -83,7 +86,9 @@ export function Home({ ctx }) {
           ${!ctx.pos && !['denied', 'unavailable', 'error'].includes(ctx.posStatus) ? html`<p class="muted small">En attente de votre position…</p>` : null}
         </${Card}>`}
 
-    ${!pk || pk.quality || pk.deferredAt ? html`<${PushCard} ctx=${ctx} place="home" />` : null}
+    ${installCard ? html`<${InstallCard} ctx=${ctx} />` : null}
+    ${!installCard && (!pk || pk.quality || pk.deferredAt) ? html`<${PushCard} ctx=${ctx} place="home" />` : null}
+    <${InviteCard} ctx=${ctx} />
 
     ${view.nearby
       ? html`<p class="muted center small">

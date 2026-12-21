@@ -147,6 +147,37 @@ service dédié (Géoplateforme IGN, GraphHopper, Mapbox… ou votre propre serv
 `routing` de `public/config.js` (un autre format de réponse demande une adaptation de
 `public/js/services/routing.js`). Si le service ne répond pas, l'appli le dit et propose Waze / Google Maps.
 
+### Site de présentation (dossier `site/`)
+
+Un site à part explique l'appli (fonctionnement en 4 étapes avec de vraies captures, fonctions,
+installation, parrainage, questions fréquentes) et mène vers l'appli : « Installer » ouvre l'aide à
+l'installation de l'appli (`?installer=1`), et un lien d'invitation (`?parrain=CODE`) transmet le code à
+l'appli. Site statique, sans étape de build.
+
+Mise en ligne, sur Netlify (5 min, même dépôt) : **Add new site › Import an existing project › GitHub ›
+parking-entraide**, puis **Base directory : `site`**, le reste vide › **Deploy**. Renommez le site
+(Site configuration › Change site name), par exemple `decouvrir-parklib` →
+`https://decouvrir-parklib.netlify.app`. Ensuite, mettez cette adresse dans `siteUrl` de `public/config.js`
+(les liens d'invitation y mèneront), et en adresse complète dans la balise `og:image` de `site/index.html`
+(image d'aperçu des liens partagés). L'adresse de l'appli utilisée par le site est dans `site/site.js`
+(`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à `https://parklib.netlify.app/?installer=1`.
+
+### Installer l'appli sans App Store
+
+Parklib est une application web installable (PWA) : **Android / ordinateur** : bouton « Installer
+Parklib » (invitation du navigateur) ; **iPhone** : Safari › Partager › « Sur l'écran d'accueil »
+(Apple n'autorise pas de bouton direct). L'appli le propose sur l'accueil (« Plus tard » : redemandé
+après 7 jours), dans « Mon profil », et en grand avec le lien `?installer=1`. Une application iPhone
+native ne peut pas être distribuée hors App Store au grand public.
+
+### Parrainage
+
+Chaque profil a un code de 6 caractères (« Mon profil › Parrainage », bouton « Partager mon lien
+d'invitation »). Le code s'enregistre tout seul quand le filleul crée son profil depuis le lien, ou se
+saisit dans « Mon profil » dans les 7 jours, avant le premier échange. Au **premier échange réussi du
+filleul** avec quelqu'un d'autre que son parrain : **+10 points au parrain, +5 au filleul**, 10 filleuls
+récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/core/rules.js`).
+
 ### Publicité (Google AdSense)
 
 Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **« Comment ça marche »**,
@@ -264,7 +295,8 @@ Toutes ces valeurs sont dans **`public/js/core/rules.js`**, commentées, pour ê
 ## Architecture
 
 ```
-public/                      site statique (aucune étape de build)
+site/                        site de présentation (page unique, captures d'écran, QR code d'installation)
+public/                      application (aucune étape de build)
   index.html, sw.js, manifest.webmanifest, icons/
   config.js                  accès démo, adresse de l'API, fond de carte… (à adapter)
   js/core/                   ⚙ moteur métier pur, partagé navigateur / serveur / tests
@@ -319,7 +351,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-76 tests (moteur, listes de choix, notifications push chiffrées, guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
+87 tests (moteur, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), site de présentation (fichiers et liens), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, conducteurs virtuels, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -331,7 +363,7 @@ d'actualisation et le fichier `ads.txt`.
 npm run test:e2e
 ```
 
-Neuf scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
+Onze scénarios dans un vrai navigateur (Chromium) : transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps),
 accès démo réservé (invisible sans code, mauvais code refusé), les deux rôles en mode démo, les
 comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
@@ -341,7 +373,11 @@ absente pendant une recherche) avec un faux AdSense, et l'application iPhone sim
 API sur un autre domaine, sans Google web ni AdSense), et les notifications (la proposition arrive chiffrée
 sur le téléphone via un faux service de notification), le rafraîchissement de la page (même écran, même
 formulaire, jamais l'écran d'inscription), la carte en plein écran, et le guidage vers une place signalée
-(« Y aller », voix coupée, arrêt du guidage). Le calculateur d'itinéraire est remplacé par un faux trajet. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
+(« Y aller », voix coupée, arrêt du guidage), le parrainage et l'installation (lien d'invitation partagé,
+ouvert sur un iPhone simulé avec l'aide à l'installation, code enregistré, visible des deux côtés), et
+la localisation coupée puis retrouvée (refusée, autorisée puis retour dans l'appli, coupée en arrière-plan,
+« Réessayer »), ainsi que les notifications bloquées puis réautorisées (réabonnement automatique).
+Le calculateur d'itinéraire est remplacé par un faux trajet. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :
 

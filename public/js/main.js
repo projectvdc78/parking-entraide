@@ -5,6 +5,8 @@ import { RemoteBackend } from './backend/remote.js';
 import { PositionService } from './services/position.js';
 import { mount } from './ui/app.js';
 import { isNativeApp } from './services/native.js';
+import { captureUrlParams } from './services/invite.js';
+import './services/install.js'; // écoute tôt l'invitation d'installation du navigateur
 
 const MODE_KEY = 'pe-mode';
 const DEMO_UNLOCK_KEY = 'pe-demo-unlocked';
@@ -33,6 +35,7 @@ function demoAccess(probe) {
 }
 
 async function boot() {
+  captureUrlParams(); // ?parrain=CODE, ?installer=1
   const el = document.getElementById('app');
   // Site : l'API est sur le même domaine. Application iPhone : adresse complète (config.js).
   const apiBase = isNativeApp ? CONFIG.appApiBase : CONFIG.apiBase;

@@ -5,6 +5,7 @@ import { VehicleWizard } from './vehicle.js';
 import { InfoLinks } from '../info-links.js';
 import { GoogleButton } from '../google-button.js';
 import { LocationNotice } from '../location-notice.js';
+import { pendingReferral } from '../../services/invite.js';
 
 /** Accès au mode démo réservé aux testeurs : lien discret, puis saisie du code. */
 export function DemoUnlock({ ctx }) {
@@ -116,6 +117,9 @@ export function Onboarding({ ctx }) {
       <h1>Parklib</h1>
       <p class="tagline">Transmettez votre place à un conducteur qui en cherche une.</p>
     </div>
+    ${backend.mode === 'online' && pendingReferral()
+      ? html`<${Banner} tone="success" icon="🎁">Un ami vous invite (code <b>${pendingReferral()}</b>) : il sera enregistré à la création de votre profil, et vous recevrez des points de bienvenue après votre premier échange.</${Banner}>`
+      : null}
     <div class="principle">
       <b>J'aide les autres</b> → <b>je gagne des points</b> → <b>je suis prioritaire</b> quand j'ai besoin d'une place.
     </div>

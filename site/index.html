@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parklib — l'entraide entre conducteurs pour se passer les places de stationnement</title>
+    <meta
+      name="description"
+      content="Vous partez ? Un conducteur qui cherche une place est prévenu, réserve et vous rejoint, guidé par GPS. Gratuit, sur iPhone et Android, sans App Store."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="img/icon-192.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:title" content="Parklib — votre place, à un conducteur qui en cherche une" />
+    <meta property="og:description" content="L'appli d'entraide pour se passer les places de stationnement. Gratuite, sans App Store." />
+    <meta property="og:image" content="img/partage.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-in">
+        <a class="brand" href="#"><span class="logo" aria-hidden="true">P</span>Parklib</a>
+        <nav class="nav" aria-label="Sections">
+          <a href="#fonctionnement">Comment ça marche</a>
+          <a href="#fonctions">Fonctions</a>
+          <a href="#installer">Installer</a>
+          <a href="#parrainage">Parrainage</a>
+          <a href="#questions">Questions</a>
+        </nav>
+        <a class="btn btn-small" data-app="open" href="https://parklib.netlify.app/">Ouvrir l'appli</a>
+      </div>
+    </header>
+
+    <div class="invite-banner" id="invite" hidden>
+      🎁 Un ami vous invite sur Parklib (code <b id="invite-code"></b>) : il sera enregistré à la création de votre profil.
+    </div>
+
+    <main>
+      <section class="hero">
+        <div class="wrap hero-in">
+          <div class="hero-text">
+            <p class="kicker">Entraide entre conducteurs</p>
+            <h1>Vous partez ?<br />Quelqu'un cherche justement une place.</h1>
+            <p class="lead">
+              Parklib prévient un conducteur qui cherche près de chez vous. Il réserve, vous voyez arriver sa voiture, et vous lui
+              laissez la place. Fini les tours de pâté de maisons.
+            </p>
+            <div class="cta">
+              <a class="btn btn-big" data-app="install" href="https://parklib.netlify.app/?installer=1">Installer l'appli, c'est gratuit</a>
+              <a class="btn btn-ghost" data-app="open" href="https://parklib.netlify.app/">L'essayer dans le navigateur</a>
+            </div>
+            <p class="small muted-light">iPhone et Android · sans App Store ni Play Store · aucune donnée bancaire</p>
+          </div>
+          <div class="hero-phone">
+            <figure class="phone"><img src="img/guidage.webp" width="390" height="844" alt="Guidage jusqu'à la place dans Parklib : « Serrez à gauche, Place de la Bastille »" /></figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="principle">
+        <div class="wrap">
+          <p><b>J'aide les autres</b> <span aria-hidden="true">→</span> <b>je gagne des points</b> <span aria-hidden="true">→</span> <b>je suis prioritaire</b> quand c'est moi qui cherche.</p>
+        </div>
+      </section>
+
+      <section id="fonctionnement" class="section">
+        <div class="wrap">
+          <h2>Comment ça marche</h2>
+          <p class="section-lead">Deux conducteurs, une place, quelques minutes.</p>
+          <ol class="steps">
+            <li>
+              <figure class="phone phone-sm"><img src="img/annonce.webp" width="390" height="844" loading="lazy" alt="Annonce du départ : maintenant, dans 5, 10 ou 15 minutes" /></figure>
+              <div>
+                <h3><span class="num">1</span> Vous annoncez votre départ</h3>
+                <p>Maintenant ou dans 10 minutes : un appui suffit. Parklib connaît déjà votre voiture et la taille de votre place.</p>
+              </div>
+            </li>
+            <li>
+              <figure class="phone phone-sm"><img src="img/proposition.webp" width="390" height="844" loading="lazy" alt="Proposition reçue : « Une place compatible va se libérer »" /></figure>
+              <div>
+                <h3><span class="num">2</span> Un conducteur proche est prévenu</h3>
+                <p>
+                  Seulement si sa voiture rentre dans la place. Il voit la distance, le temps de trajet, et accepte en un appui. Les plus
+                  serviables (ceux qui ont des points) passent en premier.
+                </p>
+              </div>
+            </li>
+            <li>
+              <figure class="phone phone-sm"><img src="img/demande.webp" width="390" height="844" loading="lazy" alt="Le conducteur qui part voit : « Peugeot 208 blanche souhaite récupérer votre place »" /></figure>
+              <div>
+                <h3><span class="num">3</span> Vous voyez qui arrive</h3>
+                <p>
+                  « Peugeot 208 blanche, arrivée dans 5 min. » Lui est guidé jusqu'à la place, avec la voix ; vous le voyez approcher
+                  sur la carte. Chacun reconnaît l'autre grâce au modèle, à la couleur et à la fin de la plaque.
+                </p>
+              </div>
+            </li>
+            <li>
+              <figure class="phone phone-sm"><img src="img/points.webp" width="390" height="844" loading="lazy" alt="« Place transmise ! +10 points »" /></figure>
+              <div>
+                <h3><span class="num">4</span> Vous lui laissez la place</h3>
+                <p>« Place transmise » d'un côté, « Je suis garé » de l'autre : vous gagnez 10 points, et la priorité pour votre prochaine recherche.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="fonctions" class="section alt">
+        <div class="wrap">
+          <h2>Tout ce qu'il faut, rien de plus</h2>
+          <div class="grid">
+            <div class="feature"><span class="f-icon" aria-hidden="true">🧭</span><h3>Guidage GPS</h3><p>Trajet le plus rapide jusqu'à la place, consignes à voix haute, ou ouverture dans Waze et Google Maps.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">🔔</span><h3>Notifications</h3><p>Prévenu même appli fermée : une place se libère pour vous, quelqu'un veut la vôtre, votre conducteur arrive.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">🚗</span><h3>La bonne taille</h3><p>Plus de 100 modèles connus : une Twingo ne reçoit pas une place d'Espace, et inversement.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">★</span><h3>Points et priorité</h3><p>Chaque place transmise rapporte 10 points. Les points ne s'achètent pas : ils se gagnent en aidant.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">✓</span><h3>Fiabilité</h3><p>Annulations tardives et absences font baisser la fiabilité : chacun sait à qui il a affaire.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">!</span><h3>Places signalées</h3><p>Une place libre vue en passant ? Signalez-la : un conducteur proche s'y rend, guidé.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">🔒</span><h3>Vie privée</h3><p>Un pseudonyme, jamais votre nom. Position partagée seulement pendant l'échange, plaque jamais montrée en entier.</p></div>
+            <div class="feature"><span class="f-icon" aria-hidden="true">0 €</span><h3>Gratuit</h3><p>Pas d'abonnement, pas de paiement : Parklib vit de l'entraide (et d'un peu de publicité).</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="installer" class="section">
+        <div class="wrap">
+          <h2>Installer Parklib, sans App Store</h2>
+          <p class="section-lead">
+            Parklib s'installe directement depuis le navigateur : une icône sur l'écran d'accueil, en plein écran, avec les
+            notifications. Rien à télécharger depuis un magasin d'applications.
+          </p>
+          <div class="install">
+            <div class="install-card" data-device="ios">
+              <h3>📱 iPhone</h3>
+              <ol>
+                <li>Ouvrez <a data-app="install" href="https://parklib.netlify.app/?installer=1">parklib.netlify.app</a> dans <b>Safari</b></li>
+                <li>Touchez <b>Partager</b> <span class="share" aria-label="Partager">⬆︎</span> en bas de l'écran</li>
+                <li>Choisissez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b></li>
+              </ol>
+              <p class="small muted">Notifications : iOS 16.4 ou plus récent, en ouvrant Parklib depuis son icône.</p>
+            </div>
+            <div class="install-card" data-device="android">
+              <h3>🤖 Android</h3>
+              <ol>
+                <li>Ouvrez <a data-app="install" href="https://parklib.netlify.app/?installer=1">parklib.netlify.app</a> dans <b>Chrome</b></li>
+                <li>Touchez <b>Installer Parklib</b> (ou menu <b>⋮</b> › <b>Installer l'application</b>)</li>
+                <li>Parklib apparaît avec vos autres applis</li>
+              </ol>
+            </div>
+            <div class="install-card qr-card" data-device="desktop">
+              <h3>💻 Sur ordinateur ?</h3>
+              <p>Scannez ce code avec l'appareil photo de votre téléphone :</p>
+              <img class="qr" src="img/qr-installer.svg" width="160" height="160" alt="QR code vers l'installation de Parklib" />
+            </div>
+          </div>
+          <div class="center"><a class="btn btn-big" data-app="install" href="https://parklib.netlify.app/?installer=1">Installer Parklib maintenant</a></div>
+        </div>
+      </section>
+
+      <section id="parrainage" class="section alt">
+        <div class="wrap split">
+          <div>
+            <h2>Parrainez vos amis</h2>
+            <p class="section-lead">Plus il y a de conducteurs dans votre quartier, plus les places circulent.</p>
+            <ul class="checks">
+              <li>Votre code personnel est dans <b>Mon profil › Parrainage</b>.</li>
+              <li>Touchez <b>Partager mon lien d'invitation</b> et envoyez-le par SMS ou WhatsApp.</li>
+              <li>Dès que votre ami réussit son premier échange de place : <b>+10 points pour vous, +5 pour lui</b>.</li>
+            </ul>
+            <p class="small muted">Jusqu'à 10 amis récompensés. Un échange entre un parrain et son filleul ne compte pas.</p>
+          </div>
+          <figure class="phone phone-sm"><img src="img/parrainage.webp" width="390" height="844" loading="lazy" alt="Section Parrainage du profil, avec le code personnel" /></figure>
+        </div>
+      </section>
+
+      <section id="questions" class="section">
+        <div class="wrap narrow">
+          <h2>Questions fréquentes</h2>
+          <details>
+            <summary>C'est vraiment gratuit ?</summary>
+            <p>Oui. Pas d'abonnement, pas d'achat dans l'appli, aucune carte bancaire demandée.</p>
+          </details>
+          <details>
+            <summary>Est-ce que je vends ou je réserve ma place ?</summary>
+            <p>
+              Non. La rue appartient à tout le monde : Parklib ne vend pas de places et n'en réserve aucune. L'appli permet seulement à
+              un conducteur qui part de prévenir un conducteur qui cherche. Les points ne s'achètent pas et ne s'échangent pas contre
+              de l'argent.
+            </p>
+          </details>
+          <details>
+            <summary>Et si l'autre conducteur ne vient pas ?</summary>
+            <p>
+              Chacun voit l'heure d'arrivée prévue. En cas de retard, celui qui part choisit d'attendre quelques minutes ou de proposer
+              sa place à quelqu'un d'autre. Les absences et annulations tardives font baisser la fiabilité de leur auteur.
+            </p>
+          </details>
+          <details>
+            <summary>Qu'est-ce que les autres voient de moi ?</summary>
+            <p>
+              Votre pseudonyme, le modèle et la couleur de votre voiture, et seulement pendant un échange : votre position et la fin de
+              votre plaque (« ••-•82-KL »). Jamais votre nom, votre e-mail ni votre numéro. Vous pouvez supprimer votre compte à tout
+              moment depuis l'appli.
+            </p>
+          </details>
+          <details>
+            <summary>Dans quelles villes ça marche ?</summary>
+            <p>Partout : l'appli fonctionne dès que des conducteurs l'utilisent au même endroit. Invitez vos voisins et collègues pour démarrer votre quartier.</p>
+          </details>
+          <details>
+            <summary>Pourquoi ce n'est pas sur l'App Store ?</summary>
+            <p>
+              Parklib est une application web : elle s'installe depuis le navigateur en quelques secondes et se met à jour toute seule.
+              Une version App Store et Play Store est prévue.
+            </p>
+          </details>
+          <details>
+            <summary>Dois-je garder l'appli ouverte ?</summary>
+            <p>
+              Non pour attendre une proposition : les notifications vous préviennent. Oui pendant un échange (quelques minutes), pour
+              que l'autre conducteur voie où vous êtes : l'appli garde l'écran allumé.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <section class="final">
+        <div class="wrap center">
+          <h2>La prochaine place, c'est peut-être la vôtre.</h2>
+          <a class="btn btn-big" data-app="install" href="https://parklib.netlify.app/?installer=1">Installer Parklib</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <div>
+          <a class="brand" href="#"><span class="logo" aria-hidden="true">P</span>Parklib</a>
+          <p class="small">Édité par Fabien Vandecandelaere · <a href="mailto:projectvdc78@gmail.com">projectvdc78@gmail.com</a></p>
+        </div>
+        <nav aria-label="Informations">
+          <a data-app-page="a-propos.html" href="https://parklib.netlify.app/a-propos.html">Règles de l'appli</a>
+          <a data-app-page="mentions-legales.html" href="https://parklib.netlify.app/mentions-legales.html">Mentions légales</a>
+          <a data-app-page="confidentialite.html" href="https://parklib.netlify.app/confidentialite.html">Confidentialité</a>
+        </nav>
+      </div>
+    </footer>
+    <script src="site.js"></script>
+  </body>
+</html>

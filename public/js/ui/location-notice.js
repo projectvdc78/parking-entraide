@@ -2,6 +2,7 @@
 import { html } from '../../vendor/htm-preact.js';
 import { Banner, Btn } from './components.js';
 
+const standalone = () => navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
 /** @param {{ ctx: object, waiting?: boolean }} p  waiting : afficher aussi « en attente » (inscription) */
@@ -10,11 +11,17 @@ export function LocationNotice({ ctx, waiting = false }) {
   const retry = () => ctx.position.retryGps();
   if (st === 'denied') {
     return html`<${Banner} tone="warn" icon="📍">
-      <b>Localisation refusée.</b> Parklib en a besoin pour trouver les places autour de vous et guider l'échange.
+      <b>Localisation bloquée.</b> Parklib en a besoin pour trouver les places autour de vous et guider l'échange.
       ${isIos()
-        ? html`<br />Sur iPhone : Réglages › Confidentialité et sécurité › Service de localisation › Safari (ou Parklib) › « Lorsque l'app est active ».`
-        : html`<br />Touchez le cadenas à gauche de l'adresse du site › Position › Autoriser.`}
-      <div class="row"><${Btn} kind="ghost" onClick=${() => location.reload()}>C'est fait, recharger</${Btn}></div>
+        ? html`<br />Sur iPhone, vérifiez : Réglages › Confidentialité et sécurité › Service de localisation (activé) › <b>Sites web Safari</b> ›
+            « Lorsque l'app est active », et Réglages › Safari (ou Apps › Safari) › Localisation › « Autoriser ».`
+        : standalone()
+          ? html`<br />Vérifiez : Paramètres du téléphone › Localisation (activée), puis dans Chrome : ⋮ › Paramètres › Paramètres des sites › Position › ${location.host} › Autoriser.`
+          : html`<br />Touchez le cadenas (ou ⓘ) à gauche de l'adresse du site › Autorisations › Position › Autoriser. Vérifiez aussi que la localisation du téléphone est activée.`}
+      <div class="row">
+        <${Btn} kind="primary" onClick=${retry}>Réessayer</${Btn}>
+        <${Btn} kind="ghost" onClick=${() => location.reload()}>Recharger</${Btn}>
+      </div>
     </${Banner}>`;
   }
   if (st === 'unavailable') {

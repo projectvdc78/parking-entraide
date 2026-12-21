@@ -32,6 +32,9 @@ export function pushEnabledHere() {
   return pushPermission() === 'granted' && localStorage.getItem(ON_KEY) === '1';
 }
 
+/** Les notifications avaient été activées ici (même si l'autorisation a été retirée depuis). */
+export const pushWasOn = () => localStorage.getItem(ON_KEY) === '1';
+
 export function pushPromptDue() {
   const later = Number(localStorage.getItem(LATER_KEY) || 0);
   return Date.now() - later > 3 * 24 * 3600 * 1000;
@@ -97,20 +100,30 @@ export async function disablePush(backend, { server = true } = {}) {
 }
 
 /**
- * Au démarrage : si les notifications sont activées ici, on renvoie l'abonnement au serveur
- * (il change parfois, et le téléphone peut avoir changé de compte). Une fois par session.
+ * À l'ouverture et à chaque retour dans l'appli (au plus toutes les 10 min) : si les notifications
+ * sont activées ici, on vérifie l'abonnement et on le renvoie au serveur (le téléphone le change
+ * parfois, ou le supprime quand l'autorisation a été retirée puis redonnée).
  */
-export async function refreshPush(backend) {
-  if (!pushEnabledHere() || pushSupport() !== 'ok') return;
+let refreshing = null;
+export function refreshPush(backend) {
+  if (!pushEnabledHere() || pushSupport() !== 'ok') return Promise.resolve();
   setPushActive(true);
-  if (sessionStorage.getItem('pe-push-synced')) return;
-  sessionStorage.setItem('pe-push-synced', '1');
-  try {
-    await subscribe(backend);
-  } catch {
-    /* nouvel essai à la prochaine ouverture */
-    sessionStorage.removeItem('pe-push-synced');
-  }
+  refreshing ||= (async () => {
+    const last = Number(sessionStorage.getItem('pe-push-synced') || 0);
+    // abonnement disparu (autorisation retirée puis redonnée…) : on se réabonne tout de suite
+    const reg = await registration(3000);
+    const missing = !!reg && !(await reg.pushManager.getSubscription().catch(() => null));
+    if (!missing && Date.now() - last < 10 * 60000) return;
+    sessionStorage.setItem('pe-push-synced', String(Date.now()));
+    try {
+      await subscribe(backend);
+    } catch {
+      sessionStorage.removeItem('pe-push-synced'); // nouvel essai au prochain retour dans l'appli
+    }
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
 }
 
 /** À la déconnexion : ce téléphone ne doit plus recevoir les notifications de ce compte. */

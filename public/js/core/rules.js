@@ -115,6 +115,15 @@ export const RULES = {
     giverLeftNearArrival: -8,
   },
 
+  // Parrainage (ajouté à la demande de l'équipe, hors cahier des charges). La récompense arrive
+  // seulement quand le filleul réussit son premier échange avec quelqu'un d'autre que son parrain.
+  referral: {
+    sponsorPoints: 10, // pour le parrain
+    welcomePoints: 5, // pour le filleul
+    maxRewarded: 10, // filleuls récompensés au maximum par parrain (anti-triche)
+    applyWithinDays: 7, // un code se saisit dans les 7 jours qui suivent l'inscription
+  },
+
   // Nettoyage de l'état partagé
   pruneEndedAfterMin: 60,
   inactiveAccountDays: 730, // compte sans aucune connexion pendant 2 ans : supprimé (RGPD)

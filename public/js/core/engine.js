@@ -75,6 +75,110 @@ function notify(state, now, userId, kind, text, level = 'info', data = null) {
   if (box.length > RULES.inboxMaxItems) box.splice(0, box.length - RULES.inboxMaxItems);
 }
 
+// ---------------------------------------------------------------------------
+// Parrainage : un code par utilisateur, saisi par le filleul (lien ou à la main),
+// récompense au premier échange réussi du filleul
+// ---------------------------------------------------------------------------
+
+const REF_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans 0/O, 1/I/L
+export const REF_CODE_RE = /^[A-Z2-9]{6}$/;
+
+export function normalizeRefCode(code) {
+  return String(code ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 12);
+}
+
+function ensureRefCode(state, u) {
+  if (u.refCode || u.bot) return u.refCode || null;
+  const used = new Set(Object.values(state.users).map((x) => x.refCode).filter(Boolean));
+  let c;
+  do {
+    c = '';
+    for (let i = 0; i < 6; i++) c += REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)];
+  } while (used.has(c));
+  u.refCode = c;
+  return c;
+}
+
+/** Le filleul peut encore saisir un code : compte récent, sans parrain ni échange réussi. */
+function canApplyReferral(u, now) {
+  if (u.bot || u.referredBy || u.firstExchangeAt) return false;
+  if (now - u.createdAt > RULES.referral.applyWithinDays * 24 * 60 * MIN) return false;
+  return !u.history.some((h) => /^Place (transmise|récupérée)/.test(h.label)); // échanges d'avant le parrainage
+}
+
+function useReferral(state, userId, { code } = {}, now) {
+  const u = getUser(state, userId);
+  const c = normalizeRefCode(code);
+  if (u.referredBy) fail('referral_already', 'Un code de parrainage est déjà enregistré sur votre profil.');
+  if (!canApplyReferral(u, now)) {
+    fail('referral_too_late', `Un code de parrainage se saisit dans les ${RULES.referral.applyWithinDays} jours suivant l'inscription, avant le premier échange.`);
+  }
+  if (!REF_CODE_RE.test(c)) fail('referral_invalid', 'Code de parrainage invalide (6 caractères).');
+  const sponsor = Object.values(state.users).find((x) => x.refCode === c && !x.bot);
+  if (!sponsor) fail('referral_unknown', 'Ce code de parrainage n’existe pas.');
+  if (sponsor.id === u.id) fail('referral_self', 'Vous ne pouvez pas utiliser votre propre code.');
+  if (sponsor.referredBy === u.id) fail('referral_loop', 'Cette personne a déjà été parrainée par vous.');
+  u.referredBy = sponsor.id;
+  u.referredAt = now;
+  const p = RULES.referral;
+  notify(
+    state,
+    now,
+    sponsor.id,
+    'referral',
+    `${u.pseudo} a rejoint Parklib avec votre code de parrainage. Vous recevrez +${p.sponsorPoints} points après son premier échange réussi.`,
+    'success',
+  );
+  return { sponsor: sponsor.pseudo };
+}
+
+/** Premier échange réussi : récompense du filleul et de son parrain (si l'autre conducteur n'est pas le parrain). */
+function referralOnExchange(state, u, partnerId, now) {
+  if (!u || u.bot) return;
+  const first = !u.firstExchangeAt;
+  if (first) u.firstExchangeAt = now;
+  if (!u.referredBy || u.referralRewardedAt) return;
+  if (partnerId === u.referredBy) return; // échange avec son propre parrain : ne compte pas
+  u.referralRewardedAt = now;
+  const p = RULES.referral;
+  const sponsor = state.users[u.referredBy];
+  u.points += p.welcomePoints;
+  addHistory(u, now, 'Bienvenue : premier échange réussi (parrainage)', p.welcomePoints);
+  notify(state, now, u.id, 'referral', `Premier échange réussi : +${p.welcomePoints} points de bienvenue grâce au parrainage.`, 'success');
+  if (!sponsor) return; // parrain qui a supprimé son compte
+  sponsor.referralRewards = (sponsor.referralRewards || 0) + 1;
+  if (sponsor.referralRewards > p.maxRewarded) return;
+  sponsor.points += p.sponsorPoints;
+  addHistory(sponsor, now, `Parrainage : ${u.pseudo} a fait son premier échange`, p.sponsorPoints);
+  notify(state, now, sponsor.id, 'referral', `Parrainage : ${u.pseudo} a fait son premier échange. +${p.sponsorPoints} points !`, 'success');
+}
+
+function referralView(state, u, now) {
+  if (u.bot) return null;
+  const code = ensureRefCode(state, u);
+  const invited = Object.values(state.users)
+    .filter((x) => x.referredBy === u.id)
+    .sort((a, b) => (a.referredAt || 0) - (b.referredAt || 0))
+    .map((x) => ({ pseudo: x.pseudo, done: !!x.referralRewardedAt }));
+  const p = RULES.referral;
+  return {
+    code,
+    invited: invited.slice(-30),
+    invitedCount: invited.length,
+    rewardedCount: Math.min(u.referralRewards || 0, p.maxRewarded),
+    pointsEarned: Math.min(u.referralRewards || 0, p.maxRewarded) * p.sponsorPoints,
+    sponsor: u.referredBy ? state.users[u.referredBy]?.pseudo || 'un ancien membre' : null,
+    rewarded: !!u.referralRewardedAt,
+    canApply: canApplyReferral(u, now),
+    sponsorPoints: p.sponsorPoints,
+    welcomePoints: p.welcomePoints,
+    maxRewarded: p.maxRewarded,
+  };
+}
+
 function addHistory(u, now, label, points = 0, reliability = 0) {
   u.history.push({ at: now, label, points, reliability });
   if (u.history.length > RULES.historyMaxItems) u.history.splice(0, u.history.length - RULES.historyMaxItems);
@@ -170,7 +274,7 @@ function cleanPseudo(p) {
 
 export function registerUser(state, { pseudo, bot = false, points = 0, reliability } = {}, now) {
   const id = newId(state, 'u');
-  state.users[id] = {
+  const u = (state.users[id] = {
     id,
     pseudo: cleanPseudo(pseudo),
     points,
@@ -183,7 +287,8 @@ export function registerUser(state, { pseudo, bot = false, points = 0, reliabili
     marks: { late: [], lateCancel: [], noShow: [], fakeReport: [], badSpot: [] },
     reportTimes: [],
     history: [],
-  };
+  });
+  ensureRefCode(state, u);
   return id;
 }
 
@@ -1043,6 +1148,8 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
     { role: 'giver', points, reason },
   );
   notify(state, now, seeker.id, 'transmitted', 'Vous êtes garé, bonne journée ! Le suivi de position est arrêté.', 'success', { role: 'seeker' });
+  referralOnExchange(state, giver, seeker.id, now);
+  referralOnExchange(state, seeker, giver.id, now);
 }
 
 // ---------------------------------------------------------------------------
@@ -1651,6 +1758,7 @@ export function buildView(state, userId, now) {
       settings: u.settings,
       account: u.googleSub ? 'google' : 'device', // compte Google, ou lié à ce téléphone seulement
       pushDevices: u.pushSubs?.length || 0, // téléphones qui reçoivent les notifications
+      referral: referralView(state, u, now),
       defaultVehicleId: u.defaultVehicleId,
       rewardCooldownUntil:
         u.lastRewardAt && now - u.lastRewardAt < RULES.giverRewardCooldownMin * MIN ? u.lastRewardAt + RULES.giverRewardCooldownMin * MIN : null,
@@ -1813,6 +1921,7 @@ export const ACTIONS = {
   deleteAccount,
   pushSubscribe,
   pushUnsubscribe,
+  useReferral,
 };
 
 export function dispatch(state, userId, action, payload, now) {

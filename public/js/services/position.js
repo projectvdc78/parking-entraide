@@ -74,16 +74,27 @@ export class PositionService {
     return this.gps.status;
   }
 
-  /** Demande le GPS (affiche la demande d'autorisation du navigateur la première fois). */
-  startGps() {
-    if (this.watchId != null || !('geolocation' in navigator)) {
-      if (!('geolocation' in navigator)) this.gps.status = 'unavailable';
+  /**
+   * Demande le GPS (affiche la demande d'autorisation du navigateur la première fois).
+   * force : relance le suivi même s'il existe (retour dans l'appli, nouvel essai, réglages changés).
+   */
+  startGps({ force = false } = {}) {
+    if (!('geolocation' in navigator)) {
+      this.gps.status = 'unavailable';
+      this.emit();
       return;
     }
-    this.gps.status = 'pending';
-    this.emit();
-    this.watchId = navigator.geolocation.watchPosition(
+    this.started = true;
+    this.listenForChanges();
+    if (this.watchId != null && !force) return;
+    this.stopGps();
+    if (this.gps.status !== 'ok') {
+      this.gps.status = 'pending';
+      this.emit();
+    }
+    const id = navigator.geolocation.watchPosition(
       (p) => {
+        if (id !== this.watchId) return;
         this.gps = {
           status: 'ok',
           fix: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() },
@@ -93,12 +104,52 @@ export class PositionService {
         this.emit();
       },
       (err) => {
-        this.gps.status = err.code === 1 ? 'denied' : 'error';
+        if (id !== this.watchId) return; // ancien suivi déjà remplacé
+        if (err.code === 1) {
+          // refusé (ou coupé par le téléphone quand l'appli était en arrière-plan) : ce suivi est
+          // mort, il sera relancé au retour dans l'appli, au changement de réglage ou par « Réessayer »
+          this.gps.status = 'denied';
+          this.stopGps();
+        } else if (!this.fresh()) this.gps.status = 'error'; // délai dépassé sans position récente
         this.gps.error = err.message;
         this.emit();
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
+    this.watchId = id;
+  }
+
+  fresh(ms = 30000) {
+    const f = this.gps.fix;
+    return !!(f && Date.now() - f.at < ms);
+  }
+
+  /**
+   * Le téléphone coupe souvent le GPS d'une appli web en arrière-plan (surtout sur iPhone) :
+   * au retour dans l'appli, on relance le suivi ; et dès que l'autorisation change dans les
+   * réglages, on réessaie sans attendre.
+   */
+  listenForChanges() {
+    if (this.listening || typeof window === 'undefined') return;
+    this.listening = true;
+    const wake = () => {
+      if (document.visibilityState !== 'visible' || this.mode !== 'gps' || !this.started) return;
+      if (Date.now() - (this.lastWake || 0) < 3000) return; // plusieurs événements pour un même retour
+      this.lastWake = Date.now();
+      if (this.gps.status === 'ok' && this.fresh(15000)) return;
+      this.startGps({ force: true });
+    };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('pageshow', wake);
+    window.addEventListener('focus', wake);
+    navigator.permissions
+      ?.query({ name: 'geolocation' })
+      .then((st) => {
+        st.addEventListener?.('change', () => {
+          if (st.state !== 'denied' && this.mode === 'gps') this.startGps({ force: true });
+        });
+      })
+      .catch(() => {});
   }
 
   /** Première utilisation de la simulation : partir de la vraie position si elle est déjà autorisée. */
@@ -115,10 +166,10 @@ export class PositionService {
     }
   }
 
-  /** Nouvel essai après une erreur (GPS faible…). */
+  /** Nouvel essai (bouton « Réessayer », GPS faible, autorisation redonnée…). */
   retryGps() {
-    this.stopGps();
-    this.startGps();
+    this.lastWake = Date.now();
+    this.startGps({ force: true });
   }
 
   stopGps() {

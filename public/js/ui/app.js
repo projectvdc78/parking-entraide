@@ -21,6 +21,8 @@ import { useRoute } from './navigation.js';
 import { remainingLine } from '../core/route.js';
 import { unlockSpeech } from '../services/voice.js';
 import { keepScreenOn } from '../services/wake-lock.js';
+import { pendingReferral, clearPendingReferral, installHelpRequested, clearInstallHelp } from '../services/invite.js';
+import { InstallHelp } from './install.js';
 
 const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
 const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
@@ -181,6 +183,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
   const [modal, setModal] = useState(null);
   const [busy, setBusy] = useState(null);
   const [mapFull, setMapFull] = useState(false); // carte en plein écran
+  const [installHelp, setInstallHelp] = useState(installHelpRequested); // lien « Installer » du site
   const seen = useRef(null);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -256,7 +259,10 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
   useEffect(() => {
     if (backend.mode !== 'online' || !hasMe) return;
     refreshPush(backend);
-    return onPushMessage(() => backend.sync().catch(() => {}));
+    const onVisible = () => document.visibilityState === 'visible' && refreshPush(backend);
+    document.addEventListener('visibilitychange', onVisible);
+    const off = onPushMessage(() => backend.sync().catch(() => {}));
+    return () => (off(), document.removeEventListener('visibilitychange', onVisible));
   }, [backend, hasMe]);
 
   // GPS : demandé dès l'ouverture de l'appli (la carte et toutes les actions en ont besoin)
@@ -286,6 +292,20 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
     },
     [backend, toast],
   );
+
+  // Parrainage : code reçu par lien, enregistré dès que le profil existe (une seule tentative)
+  const refTried = useRef(false);
+  const canApplyRef = !!view?.me?.referral?.canApply;
+  useEffect(() => {
+    const code = pendingReferral();
+    if (!code || !view?.me || backend.mode !== 'online' || refTried.current) return;
+    refTried.current = true;
+    clearPendingReferral();
+    if (!canApplyRef) return; // profil trop ancien, ou déjà parrainé
+    act('useReferral', { code }).then((r) => {
+      if (r.ok) toast(`Invitation de ${r.result?.sponsor || 'votre ami'} enregistrée : +${view.me.referral.welcomePoints} points après votre premier échange.`, 'success', 6000);
+    });
+  }, [hasMe, canApplyRef]);
 
   const screen = pickScreen(view, ui, backend.mode === 'online' && !!backend.token);
 
@@ -433,6 +453,7 @@ export function App({ backend, position, modeInfo, onSwitchMode, onUnlockDemo })
         </${Modal}>`
       : null}
     ${ui.overlay === 'profile' && view?.me ? html`<${Profile} ctx=${ctx} onClose=${() => setUi({ overlay: null })} />` : null}
+    ${installHelp && !modal ? html`<${InstallHelp} ctx=${ctx} onClose=${() => (clearInstallHelp(), setInstallHelp(false))} />` : null}
     ${ui.overlay === 'vehicle' && view?.me
       ? html`<div class="overlay">
           <div class="overlay-head">

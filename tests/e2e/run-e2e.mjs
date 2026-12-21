@@ -18,6 +18,8 @@
 //      le téléphone (faux service de notification local) ; un rafraîchissement garde l'écran et le
 //      formulaire en cours ; la carte s'agrandit en plein écran.
 //   9. Guidage vers une place signalée : « Y aller », consigne, voix, arrêt du guidage.
+//  10. Parrainage et installation : lien d'invitation partagé, ouvert sur un iPhone (simulé) avec
+//      l'aide à l'installation, code enregistré à la création du profil, visible des deux côtés.
 //   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
 // Les tuiles de carte sont remplacées par une image vide, Google par un faux Google de test
@@ -112,6 +114,13 @@ const FAKE_PUSH = (endpoint) => `(() => {
   // fenêtre d'autorisation du navigateur : « pas encore demandé », puis « autorisé » au clic
   Object.defineProperty(Notification, 'permission', { configurable: true, get: () => localStorage.getItem('e2e-notif') || 'default' });
   Notification.requestPermission = async () => (localStorage.setItem('e2e-notif', 'granted'), 'granted');
+  // l'abonnement survit au rechargement de la page, comme dans un vrai navigateur
+  const rebuild = (saved) => ({ endpoint: saved.json.endpoint, options: { applicationServerKey: Uint8Array.from(atob(saved.key), (c) => c.charCodeAt(0)).buffer }, toJSON: () => saved.json, unsubscribe: async () => ((current = null), localStorage.removeItem('e2e-sub'), true) });
+  const saved = JSON.parse(localStorage.getItem('e2e-sub') || 'null');
+  if (saved) {
+    current = rebuild(saved);
+    window.__push = { d: saved.d, auth: saved.auth };
+  }
   PushManager.prototype.getSubscription = async function () { return current; };
   PushManager.prototype.subscribe = async function (opts) {
     const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
@@ -120,14 +129,17 @@ const FAKE_PUSH = (endpoint) => `(() => {
     const auth = crypto.getRandomValues(new Uint8Array(16));
     window.__push = { d: jwk.d, auth: enc(auth) };
     const json = { endpoint: '${endpoint}', expirationTime: null, keys: { p256dh: enc(pub), auth: enc(auth) } };
-    current = { endpoint: json.endpoint, options: { applicationServerKey: opts.applicationServerKey }, toJSON: () => json, unsubscribe: async () => ((current = null), true) };
+    const key = btoa(String.fromCharCode(...new Uint8Array(opts.applicationServerKey.buffer || opts.applicationServerKey)));
+    const rec = { json, key, d: jwk.d, auth: enc(auth) };
+    localStorage.setItem('e2e-sub', JSON.stringify(rec));
+    current = rebuild(rec);
     return current;
   };
 })();`;
 
-async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false, nativeApi = null, pushEndpoint = null }) {
+async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false, nativeApi = null, pushEndpoint = null, userAgent, url, gps = false }) {
   // service worker seulement quand le scénario en a besoin (notifications)
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR', serviceWorkers: pushEndpoint ? 'allow' : 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR', serviceWorkers: pushEndpoint ? 'allow' : 'block', ...(userAgent ? { userAgent } : {}) });
   if (pushEndpoint) await ctx.addInitScript({ content: FAKE_PUSH(pushEndpoint) });
   await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
@@ -165,14 +177,14 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
   // Faux AdSense : chaque bloc d'annonces reçoit le texte « ANNONCE TEST ».
   await ctx.route(/pagead2\.googlesyndication\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_ADSENSE }));
   await ctx.addInitScript(
-    ([m, p]) => {
+    ([m, p, g]) => {
       if (localStorage.getItem('pe-e2e')) return;
       localStorage.setItem('pe-e2e', '1');
       localStorage.setItem('pe-mode', m);
-      localStorage.setItem(`pe-pos-mode-${m}`, 'sim');
+      localStorage.setItem(`pe-pos-mode-${m}`, g ? 'gps' : 'sim');
       if (p) localStorage.setItem('pe-sim-pos', JSON.stringify(p));
     },
-    [mode, pos],
+    [mode, pos, gps],
   );
   const page = await ctx.newPage();
   page.routeCalls = routeCalls;
@@ -182,7 +194,7 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
     if (m.type() === 'error' && !IGNORED_ERRORS.some((re) => re.test(m.text()))) page.errors.push(`${name}: ${m.text()}`);
   });
   page.label = name;
-  await page.goto(base);
+  await page.goto(url || base);
   await page.waitForSelector('#app');
   return page;
 }
@@ -495,7 +507,7 @@ async function scenarioPushRefreshMap(browser) {
     await until(zoe, 'formulaire retrouvé après rafraîchissement', async () => /Lancer la recherche/i.test(await text(zoe)), 10);
     assert.equal(await zoe.locator('input.input').first().inputValue(), 'Ma position actuelle');
     assert.equal(await zoe.getByRole('radio', { name: '800 m', exact: true }).getAttribute('aria-checked'), 'true');
-    // (le rechargement a créé un nouvel abonnement simulé : nouvelles clés)
+    // (abonnement gardé par le navigateur ; renvoyé au serveur à l'ouverture)
     await until(zoe, 'abonnement renvoyé au serveur', async () => !!(await zoe.evaluate(() => window.__push)), 10);
     const keys2 = await zoe.evaluate(() => window.__push);
     await click(zoe, 'Lancer la recherche', 800);
@@ -535,6 +547,22 @@ async function scenarioPushRefreshMap(browser) {
     await zoe.locator('button.me').click();
     await zoe.waitForTimeout(300);
     assert.match(await text(zoe), /Activées sur ce téléphone/);
+
+    // 7. Notifications bloquées dans les réglages, puis réautorisées : l'appli le voit et se réabonne
+    const retour = () => zoe.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await zoe.evaluate(() => localStorage.setItem('e2e-notif', 'denied'));
+    await retour();
+    await until(zoe, 'notifications signalées bloquées', async () => /Notifications bloquées pour Parklib/.test(await text(zoe)), 5);
+    assert.ok(await button(zoe, 'Réessayer').isVisible());
+    const before = (await zoe.evaluate(() => window.__push)).d;
+    await zoe.evaluate(async () => {
+      localStorage.setItem('e2e-notif', 'granted'); // l'utilisateur a réautorisé dans les réglages…
+      const reg = await navigator.serviceWorker.ready;
+      await (await reg.pushManager.getSubscription())?.unsubscribe(); // … et le téléphone a supprimé l'abonnement
+    });
+    await retour();
+    await until(zoe, 'notifications de nouveau actives', async () => /Activées sur ce téléphone/.test(await text(zoe)), 5);
+    await until(zoe, 'réabonnement automatique', async () => (await zoe.evaluate(() => window.__push)).d !== before, 10);
     await click(zoe, /^Fermer$/);
     return [zoe, marc];
   } finally {
@@ -571,6 +599,88 @@ async function scenarioReportGuidance(browser) {
   assert.equal(await bob.locator('path.route-line').count(), 0, 'trajet effacé');
   await click(bob, 'Arrêter la recherche', 600);
   return [ana, bob];
+}
+
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+
+async function scenarioReferralInstall(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const paul = await phone(browser, base, 'paul-parrain', { mode: 'online', pos: { lat: 48.85, lng: 2.34 } });
+  await onboard(paul, 'Paul', 'Renault Captur 2023 rouge');
+  assert.match(await text(paul), /Invitez un ami/);
+  await paul.locator('button.me').click();
+  await paul.waitForTimeout(300);
+  const code = (await paul.locator('[data-ref-code]').innerText()).trim();
+  assert.match(code, /^[A-Z2-9]{6}$/);
+  assert.match(await text(paul), /Aucun ami inscrit avec votre code/);
+  // partage : le lien contient le code
+  await paul.evaluate(() => (navigator.share = async (d) => (window.__shared = d)));
+  await click(paul, "Partager mon lien d'invitation", 300);
+  const shared = await paul.evaluate(() => window.__shared);
+  assert.equal(shared.url, `${base}?parrain=${code}`);
+  assert.match(shared.text, new RegExp(`Mon code de parrainage : ${code}`));
+
+  // Nina ouvre le lien sur son iPhone, depuis le bouton « Installer » du site de présentation
+  const nina = await phone(browser, base, 'nina', { mode: 'online', pos: { lat: 48.851, lng: 2.341 }, userAgent: IPHONE_UA, url: `${base}?parrain=${code.toLowerCase()}&installer=1` });
+  await until(nina, 'aide à l’installation', async () => /Installer Parklib/.test(await text(nina)), 10);
+  assert.match(await text(nina), /Sur l'écran d'accueil/);
+  assert.doesNotMatch(nina.url(), /parrain|installer/, 'adresse nettoyée');
+  await click(nina, 'Plus tard', 300);
+  assert.match(await text(nina), new RegExp(`Un ami vous invite \\(code ${code}\\)`));
+  await onboard(nina, 'Nina', 'Peugeot 208 2021 blanche');
+  await until(nina, 'invitation enregistrée', async () => /Invitation de Paul enregistrée/.test(await text(nina)), 10);
+  // accueil sur iPhone : la carte d'installation passe avant celle des notifications
+  assert.match(await text(nina), /Installer Parklib sur votre téléphone/);
+  assert.doesNotMatch(await text(nina), /Être prévenu même appli fermée/);
+  await click(nina, 'Plus tard', 300);
+  assert.doesNotMatch(await text(nina), /Installer Parklib sur votre téléphone/);
+  await nina.locator('button.me').click();
+  await nina.waitForTimeout(300);
+  assert.match(await text(nina), /Parrainé par Paul\. Faites votre premier échange pour recevoir \+5 points/);
+  assert.match(await text(nina), /Installer Parklib sur ce téléphone/);
+
+  // Paul voit son filleul
+  await click(paul, /^Fermer$/);
+  await paul.reload();
+  await paul.waitForSelector('.panel');
+  await until(paul, 'notification de parrainage', async () => /Nina a rejoint Parklib avec votre code/.test(await text(paul)), 15);
+  await paul.locator('button.me').click();
+  await paul.waitForTimeout(300);
+  assert.match(await text(paul), /1 ami inscrit · 0 premier échange · \+0 points gagnés/);
+  assert.match(await text(paul), /Nina en attente du premier échange/);
+  return [paul, nina];
+}
+
+async function scenarioLocationBack(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const HERE = { latitude: 48.853, longitude: 2.349 };
+  const eve = await phone(browser, base, 'eve', { mode: 'online', gps: true });
+  const ctx = eve.context();
+  const retour = () => eve.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await onboard(eve, 'Ève', 'Renault Clio 2020 bleue');
+  // 1. Localisation refusée : message, sans bloquer l'appli
+  await until(eve, 'localisation bloquée', async () => /Localisation bloquée/.test(await text(eve)), 10);
+  assert.equal(await button(eve, 'Ma voiture est garée ici').isEnabled(), false);
+  // 2. Autorisée dans les réglages, puis retour dans l'appli : la position revient toute seule
+  await ctx.grantPermissions(['geolocation']);
+  await ctx.setGeolocation(HERE);
+  await eve.waitForTimeout(3100);
+  await retour();
+  await until(eve, 'position retrouvée au retour', async () => !/Localisation bloquée/.test(await text(eve)) && (await button(eve, 'Ma voiture est garée ici').isEnabled()), 10);
+  // 3. Coupée par le téléphone pendant que l'appli était en arrière-plan : détecté au retour ;
+  //    rendue ensuite : relance automatique (changement de réglage) ou bouton « Réessayer »
+  await ctx.clearPermissions();
+  await until(eve, 'nouveau refus détecté au retour', async () => {
+    await eve.waitForTimeout(3100); // GPS relancé au plus toutes les 3 s
+    await retour();
+    await eve.waitForTimeout(300);
+    return /Localisation bloquée/.test(await text(eve));
+  }, 40);
+  await ctx.grantPermissions(['geolocation']);
+  await eve.waitForTimeout(500);
+  if (await button(eve, 'Réessayer').isVisible().catch(() => false)) await click(eve, 'Réessayer', 800);
+  await until(eve, 'position retrouvée', async () => !/Localisation bloquée/.test(await text(eve)), 10);
+  return [eve];
 }
 
 async function scenarioDemoGive(browser) {
@@ -638,6 +748,8 @@ try {
     ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],
     ['Notifications, rafraîchissement et grande carte', scenarioPushRefreshMap],
     ['Guidage vers une place signalée', scenarioReportGuidance],
+    ['Parrainage et installation', scenarioReferralInstall],
+    ['Localisation coupée puis retrouvée', scenarioLocationBack],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();
     try {
