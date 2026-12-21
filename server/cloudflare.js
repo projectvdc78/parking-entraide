@@ -12,16 +12,20 @@ import CONFIG from '../public/config.js';
 
 let api = null;
 
+/** La base D1 reliée au projet : « DB » de préférence, sinon la première trouvée (nom mal tapé…). */
+const findDatabase = (env) => env.DB || Object.values(env || {}).find((v) => v && typeof v.prepare === 'function' && typeof v.batch === 'function') || null;
+
 export async function handleRequest(context) {
   const { request, env } = context;
-  if (!env.DB) {
+  const db = findDatabase(env);
+  if (!db) {
     return new Response(
       JSON.stringify({ error: { code: 'no_database', message: 'Base de données non reliée : dans Cloudflare, ajoutez la liaison D1 nommée « DB » (Settings > Bindings), puis redéployez.' } }),
       { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*' } },
     );
   }
   api ||= createApi({
-    store: d1Store(env.DB),
+    store: d1Store(db),
     allowOrigin: env.ALLOWED_ORIGIN || '*',
     adminCode: env.ADMIN_CODE || '',
     google: { clientId: env.GOOGLE_CLIENT_ID || CONFIG.googleClientId || '' },
