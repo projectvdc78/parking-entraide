@@ -1,0 +1,21 @@
+// Cloudflare Workers : l'application (pages de public/ + API + base D1).
+// Mise en ligne automatique à chaque envoi sur GitHub (Workers & Pages > le Worker > Settings > Build).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "parklib",
+  "main": "server/worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // adresses exactes (index.html, a-propos.html…) : pas de redirection, comme avant
+    "html_handling": "none"
+  },
+  // Base D1 « parklib » (Storage & Databases > D1) : retrouvée par son nom, créée si elle manque.
+  "d1_databases": [{ "binding": "DB", "database_name": "parklib" }],
+  // les variables ajoutées dans le tableau de bord (ex. ADMIN_CODE) sont gardées à chaque mise en ligne
+  "keep_vars": true,
+  "observability": { "enabled": true }
+}

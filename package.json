@@ -23,6 +23,7 @@
     "@capacitor/ios": "9.2.0",
     "htm": "^3.1.1",
     "http_ece": "^1.2.0",
-    "leaflet": "^1.9.4"
+    "leaflet": "^1.9.4",
+    "wrangler": "^4.176.2"
   }
 }

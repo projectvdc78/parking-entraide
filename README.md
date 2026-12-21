@@ -54,30 +54,37 @@ Elle n'est proposée qu'en local (`localhost`) ou si `allowSimulatedPosition: tr
 
 ## Déployer
 
-### Cloudflare Pages — gratuit, recommandé
+### Cloudflare — gratuit, recommandé
 
-Cloudflare héberge les pages (`public/`), l'API (`functions/` → `server/cloudflare.js`) et les données
-(base **D1**). Offre gratuite : les mises en ligne ne coûtent rien (500 par mois), les pages sont servies
-sans limite, et l'API a environ 100 000 appels par jour (au-delà, elle répond en erreur jusqu'à minuit UTC,
-sans rien facturer ni couper le site pour le mois).
+Cloudflare héberge les pages (`public/`), l'API et les données (base **D1**). Offre gratuite : les mises en
+ligne ne coûtent rien, les pages sont servies sans limite, et l'API a environ 100 000 appels par jour
+(au-delà, elle répond en erreur jusqu'à minuit UTC, sans rien facturer ni couper le site pour le mois).
+Chaque envoi sur GitHub met le site à jour tout seul.
 
-1. <https://dash.cloudflare.com> → créer un compte (gratuit).
-2. *Storage & Databases → D1 → Create database* : nom `parklib`. Les tables se créent toutes seules.
-3. *Workers & Pages → Create → Pages → Connect to Git* → choisir le dépôt GitHub.
-   - Project name : `parklib` · Production branch : `main`
-   - Framework preset : *None* · Build command : vide · Build output directory : `public`
-   - *Save and Deploy*.
-4. Dans le projet : *Settings → Bindings → Add → D1 database* : nom de la variable **`DB`**, base `parklib`.
-5. *Settings → Variables and Secrets* : `ADMIN_CODE` (type *Secret*, 12 caractères au moins).
-6. *Deployments → … → Retry deployment* pour prendre en compte la base et la variable.
-7. Google : ajouter l'adresse `https://<projet>.pages.dev` aux origines JavaScript autorisées.
+Deux façons, le même code :
 
-Site de présentation : un 2ᵉ projet Pages sur le même dépôt, *Root directory* `site`, *Build output
-directory* `.` (rien d'autre). Puis mettre la nouvelle adresse de l'application dans `site/site.js`
-(`APP_URL`) et celle du site dans `public/config.js` (`siteUrl`, `publicUrl`, `appApiBase`).
+**Workers (ce que Cloudflare propose par défaut)** — réglages dans `wrangler.jsonc` (application) et
+`site/wrangler.jsonc` (site de présentation), entrée `server/worker.js`.
 
-En local, la version Cloudflare se lance avec `npx wrangler pages dev public --d1 DB` (même code, base D1
-locale) ; `E2E_EXTERNAL=1 E2E_ONLINE_PORT=8788 npm run test:e2e` y passe les scénarios navigateur.
+1. <https://dash.cloudflare.com> : créer un compte. *Storage & Databases → D1 → Create* : base `parklib`
+   (les tables se créent toutes seules ; la liaison `DB` est faite par `wrangler.jsonc`, d'après le nom).
+2. *Workers & Pages → Create → Import a repository* → le dépôt GitHub. Nom du Worker : `parklib`.
+   Commande de mise en ligne : `npx wrangler deploy` (proposée par défaut).
+3. Site de présentation : un 2ᵉ Worker sur le même dépôt (par ex. `parklib-app`), avec la commande
+   `npx wrangler deploy --config site/wrangler.jsonc` (*Settings → Build → Deploy command*).
+4. Worker `parklib` → *Settings → Variables and Secrets* : `ADMIN_CODE` (type *Secret*).
+5. Les adresses sont en `https://<worker>.<compte>.workers.dev` ; ajouter celle de l'appli aux origines
+   JavaScript autorisées du client Google.
+
+**Pages** — dossier `functions/` (→ `server/cloudflare.js`) : *Create → Pages → Connect to Git*, Build
+output directory `public`, puis *Settings → Bindings → D1* nommée `DB` ; site de présentation : Build
+output directory `site`.
+
+Après le passage, mettre les nouvelles adresses dans `site/site.js` (`APP_URL`) et `public/config.js`
+(`siteUrl`, `publicUrl`, `appApiBase`).
+
+En local, la version Cloudflare se lance avec `npx wrangler dev` (base D1 locale) ;
+`E2E_EXTERNAL=1 E2E_ONLINE_PORT=8787 npm run test:e2e` y passe les scénarios navigateur.
 
 ### Netlify
 
@@ -361,11 +368,13 @@ server/
   google.js                  vérification des jetons Google (signature RS256, destinataire, date)
   stores.js                  stockage : Netlify Blobs, mémoire, fichier
   d1-store.js                stockage Cloudflare D1 (écritures concurrentes sûres)
-  cloudflare.js              point d'entrée Cloudflare Pages
+  cloudflare.js              API sur Cloudflare (base D1 reliée)
+  worker.js                  point d'entrée Cloudflare Workers (pages statiques + API)
   webpush.js                 notifications push (chiffrement et signature VAPID, WebCrypto)
   dev-server.mjs             serveur local
 netlify/functions/api.mjs    fonction Netlify → /api/* et /ads.txt
 functions/                   fonctions Cloudflare Pages → /api/* et /ads.txt
+wrangler.jsonc               Cloudflare Workers : application ; site/wrangler.jsonc : site de présentation
 ios/                         application iPhone (Capacitor, Xcode)
 capacitor.config.json        identifiant et nom de l'application
 tests/                       tests du moteur, de l'identification, de l'API ; e2e navigateur
