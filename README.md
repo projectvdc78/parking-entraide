@@ -1,4 +1,4 @@
-# Parklib
+# Parkoala
 
 Application web mobile (PWA) pour **transmettre sa place de stationnement** à un conducteur qui en cherche une.
 Prototype MVP réalisé d'après le *Cahier des charges fonctionnel complet* (39 sections) : chaque règle
@@ -65,6 +65,12 @@ Chaque envoi sur GitHub met le site à jour tout seul.
 En ligne : appli **https://app.parklib.workers.dev** (Worker `app`), site de présentation
 **https://site.parklib.workers.dev** (Worker `site`), sur le compte Cloudflare dont le sous-domaine est
 `parklib`.
+
+**Nom et logo.** L'appli s'appelle **Parkoala** (avant décembre 2026 : Parklib). Le logo est un koala qui tient un
+panneau P : `public/icons/icon.svg` (dessin d'origine, copié dans `site/img/koala.svg`), `icon-maskable.svg` pour
+Android. L'ancien nom reste volontairement dans quelques identifiants techniques (`ParklibState`, liaison `PARKLIB`,
+base D1 `parklib`) et dans les adresses `*.parklib.workers.dev` tant que le nom de domaine n'est pas branché :
+renommer le stockage ferait perdre les comptes. `tests/brand.test.js` vérifie qu'il n'apparaît nulle part à l'écran.
 
 Deux façons, le même code :
 
@@ -237,8 +243,8 @@ voiture garée sur l'accueil et dans le formulaire de départ.
 
 Mettez l'adresse de votre page de dons (Ko-fi, PayPal, Tipeee…) dans `donationUrl` de `public/config.js`
 **et** dans `DONATION_URL` de `site/site.js`. Tant qu'elle est vide, rien n'est affiché. Sinon : partie
-« Soutenir Parklib » dans *Mon profil*, petit lien en bas de l'accueil et après un échange réussi, réponse
-dans *Règles de l'appli*, et partie « Soutenir Parklib » sur le site de présentation. Un don ne donne ni
+« Soutenir Parkoala » dans *Mon profil*, petit lien en bas de l'accueil et après un échange réussi, réponse
+dans *Règles de l'appli*, et partie « Soutenir Parkoala » sur le site de présentation. Un don ne donne ni
 points ni priorité. Pas de lien de don dans l'application iPhone (Apple impose ses achats intégrés pour les
 dons à un particulier).
 
@@ -263,15 +269,15 @@ française et anglaise gardent les mêmes parties dans le même ordre (vérifié
 
 **Chiffres réels** : le site lit `https://app.parklib.workers.dev/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
-bande « Ils utilisent déjà Parklib », la partie installation et l'appel final. Rien n'est écrit en dur.
+bande « Ils utilisent déjà Parkoala », la partie installation et l'appel final. Rien n'est écrit en dur.
 Les chiffres sont toujours affichés, même petits ; tant qu'il n'y a pas d'avis, la note et les « j'aime »
 affichent « pas encore d'avis ». Les téléphones équipés sont comptés quand l'appli est ouverte depuis son
 icône sur l'écran d'accueil. Le serveur garde ces totaux 5 minutes en cache.
 
 ### Installer l'appli sans App Store
 
-Parklib est une application web installable (PWA) : **Android / ordinateur** : bouton « Installer
-Parklib » (invitation du navigateur) ; **iPhone** : Safari › Partager › « Sur l'écran d'accueil »
+Parkoala est une application web installable (PWA) : **Android / ordinateur** : bouton « Installer
+Parkoala » (invitation du navigateur) ; **iPhone** : Safari › Partager › « Sur l'écran d'accueil »
 (Apple n'autorise pas de bouton direct). L'appli le propose sur l'accueil (« Plus tard » : redemandé
 après 7 jours), dans « Mon profil », et en grand avec le lien `?installer=1`. Une application iPhone
 native ne peut pas être distribuée hors App Store au grand public.
@@ -305,7 +311,7 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
   bouton **Supprimer** (même effacement que « Supprimer mon compte », refusé pendant un échange en cours),
   utile pour retirer les profils de test. Elle s'ouvre avec le code de
   le secret **`ADMIN_CODE`** du Worker `app` (Cloudflare) (12 caractères au moins ; sans elle, la page est désactivée).
-- « Vous aimez Parklib ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
+- « Vous aimez Parkoala ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
   l'écran d'accueil alimentent les chiffres du site de présentation.
 
 ### Conditions d'utilisation
@@ -323,7 +329,7 @@ professionnel du droit avant un lancement à grande échelle.
 
 ### Pas de publicité
 
-Parklib n'affiche aucune publicité et n'utilise aucun traceur publicitaire (AdSense a été retiré).
+Parkoala n'affiche aucune publicité et n'utilise aucun traceur publicitaire (AdSense a été retiré).
 
 Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent
 aussi à l'écran de consentement Google. Elles sont complètes (éditeur Fabien Vandecandelaere, e-mail de
@@ -345,7 +351,7 @@ Google n'est pas un secret).
 
 Le dossier `ios/` contient le projet Xcode de l'application, créé avec **Capacitor** : les écrans sont
 ceux du site (dossier `public/`, embarqué dans l'application), et l'application parle au même serveur
-en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
+en ligne. Identifiant : `com.parkoala.app` (iPhone seul, portrait, en français).
 
 - **Pas besoin de Mac pour compiler** : le workflow GitHub « iOS » construit l'application sur un Mac de
   GitHub (gratuit pour un dépôt public). Pour l'instant il ne se lance qu'à la main (*Actions → iOS →
@@ -360,7 +366,7 @@ en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
 
 | # | Étape | Qui |
 |---|---|---|
-| 1 | Nom Parklib, projet iOS, icône, compilation automatique sur Mac | ✅ fait |
+| 1 | Nom Parkoala, projet iOS, icône, compilation automatique sur Mac | ✅ fait |
 | 2 | Compte **Apple Developer** (99 € par an), fiche de l'app dans App Store Connect, clé d'API App Store Connect dans les secrets GitHub | vous |
 | 3 | Envoi automatique de chaque version vers **TestFlight** (installation sur vos iPhone) | Claude |
 | 4 | Fonctions natives : **Se connecter avec Apple** (obligatoire si Google est proposé, règle 4.8), Google natif, GPS en arrière-plan pendant un échange, **notifications push**, écran maintenu allumé, vibrations | Claude (+ clés Apple dans Cloudflare) |
@@ -506,7 +512,7 @@ npm run test:e2e
 
 Onze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
-puis les notes en étoiles, « Vous aimez Parklib ? », un signalement avec blocage, et les chiffres publics),
+puis les notes en étoiles, « Vous aimez Parkoala ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
 avec un faux Google de test, l'absence de publicité (aucune annonce, aucun appel aux régies), et l'application
@@ -539,9 +545,9 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
   les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail.
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
   Pendant une réservation, l'appli garde l'écran allumé (si le navigateur le permet). Partir dans Waze
-  ou Google Maps met Parklib en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli. Une application native (ou Capacitor) sera
+  ou Google Maps met Parkoala en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli. Une application native (ou Capacitor) sera
   nécessaire pour le suivi en arrière-plan.
-- **Notifications push sur iPhone** : seulement si Parklib est ajouté à l'écran d'accueil (Partager ›
+- **Notifications push sur iPhone** : seulement si Parkoala est ajouté à l'écran d'accueil (Partager ›
   Sur l'écran d'accueil, iOS 16.4 ou plus récent) — règle d'Apple. L'appli l'explique à l'utilisateur.
   Android et ordinateur : directement dans Chrome, Edge ou Firefox.
 - **Échelle et coût** : le calcul n'est plus la limite (voir « Stockage »), c'est le quota gratuit de

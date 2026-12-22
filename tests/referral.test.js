@@ -36,7 +36,7 @@ test('code saisi : le parrain est prévenu, le filleul le voit', () => {
   assert.equal(w.view(lea).me.referral.canApply, true);
   const r = w.act(lea, 'useReferral', { code: ` ${code.toLowerCase().slice(0, 3)}-${code.slice(3)} ` });
   assert.equal(r.sponsor, 'Paul');
-  assert.match(w.inbox(paul).at(-1), /Léa a rejoint Parklib avec votre code de parrainage/);
+  assert.match(w.inbox(paul).at(-1), /Léa a rejoint Parkoala avec votre code de parrainage/);
   const lv = w.view(lea).me.referral;
   assert.equal(lv.sponsor, 'Paul');
   assert.equal(lv.canApply, false);

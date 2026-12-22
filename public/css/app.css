@@ -1,4 +1,4 @@
-/* Parklib — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
+/* Parkoala — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
 :root {
   --ink: #0f172a;
   --ink-2: #334155;
@@ -86,12 +86,7 @@ p {
 .logo {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  background: var(--blue);
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 1.15rem;
+  background: url('../icons/icon.svg') center / contain no-repeat;
   flex: 0 0 auto;
 }
 .brand-name {
@@ -1295,16 +1290,10 @@ p {
   margin: 6px 0 10px;
 }
 .hero-logo {
-  width: 72px;
-  height: 72px;
+  width: 88px;
+  height: 88px;
   margin: 0 auto 8px;
-  border-radius: 20px;
-  background: var(--blue);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  font-size: 2.4rem;
-  font-weight: 900;
+  background: url('../icons/icon.svg') center / contain no-repeat;
 }
 .tagline {
   color: var(--muted);

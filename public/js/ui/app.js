@@ -496,8 +496,8 @@ export function App({ backend, position, modeInfo }) {
   return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${full ? ' map-is-full' : ''}`}>
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
-        <span class="logo" aria-hidden="true">P</span>
-        <span class="brand-name">Parklib</span>
+        <span class="logo" aria-hidden="true"></span>
+        <span class="brand-name">Parkoala</span>
       </div>
       ${me
         ? html`<button class="me" onClick=${ctx.openProfile} aria-label="Mon profil">
@@ -557,7 +557,7 @@ export function App({ backend, position, modeInfo }) {
               ? html`<${RateCard} ctx=${ctx} item=${{ resId: modal.data.resId, pseudo: modal.data.pseudo }} inModal />`
               : null}
             <${Btn} big kind="primary" onClick=${() => setModal(null)}>OK</${Btn}>
-            <${DonateLink} ctx=${ctx}>Parklib vous a aidé ? Soutenez-nous</${DonateLink}>
+            <${DonateLink} ctx=${ctx}>Parkoala vous a aidé ? Soutenez-nous</${DonateLink}>
           </div>
         </${Modal}>`
       : null}

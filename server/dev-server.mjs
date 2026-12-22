@@ -104,7 +104,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`Parklib — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API active, modération ${process.env.ADMIN_CODE ? 'active' : 'désactivée'}`})`);
+  console.log(`Parkoala — http://localhost:${port}  (${staticOnly ? 'statique, sans API' : `API active, modération ${process.env.ADMIN_CODE ? 'active' : 'désactivée'}`})`);
   for (const list of Object.values(networkInterfaces())) {
     for (const ni of list || []) {
       if (ni.family === 'IPv4' && !ni.internal) console.log(`  sur le réseau local : http://${ni.address}:${port}`);

@@ -177,7 +177,7 @@ export function Profile({ ctx, onClose }) {
       <${LangPicker} ctx=${ctx} />
     </${Section}>
     <${Section} title="Votre avis">
-      <p class="muted small">Une idée pour améliorer Parklib, un problème ? Chaque message est lu.</p>
+      <p class="muted small">Une idée pour améliorer Parkoala, un problème ? Chaque message est lu.</p>
       <${Btn} kind="ghost" onClick=${() => (ctx.setUi({ overlay: null }), ctx.go('feedback'))}>💬 Donner mon avis</${Btn}>
     </${Section}>
 
@@ -243,13 +243,13 @@ export function Profile({ ctx, onClose }) {
 
 
     ${donationUrl(ctx.config)
-      ? html`<${Section} title="Soutenir Parklib">
+      ? html`<${Section} title="Soutenir Parkoala">
           <${DonateBlock} ctx=${ctx} />
         </${Section}>`
       : null}
 
     <${Section} title="Application">
-      ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parklib sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
+      ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parkoala sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
       ${backend.mode === 'online'
         ? html`<${Btn}
             kind="ghost"
@@ -263,7 +263,7 @@ export function Profile({ ctx, onClose }) {
         : null}
       <${DeleteAccount} ctx=${ctx} />
       <${InfoLinks} />
-      <p class="muted small">Parklib · Fond de carte © OpenStreetMap.</p>
+      <p class="muted small">Parkoala · Fond de carte © OpenStreetMap.</p>
     </${Section}>
   </div>`;
 }

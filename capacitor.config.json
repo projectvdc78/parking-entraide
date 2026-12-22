@@ -1,6 +1,6 @@
 {
-  "appId": "fr.parklib.app",
-  "appName": "Parklib",
+  "appId": "com.parkoala.app",
+  "appName": "Parkoala",
   "webDir": "public",
   "ios": {
     "contentInset": "never",

@@ -1,4 +1,4 @@
-// Confiance entre conducteurs : noter en étoiles, signaler, bloquer, « Vous aimez Parklib ? ».
+// Confiance entre conducteurs : noter en étoiles, signaler, bloquer, « Vous aimez Parkoala ? ».
 import { html, useState } from '../../vendor/htm-preact.js';
 import { Btn, Banner, Card, Chips, Modal, Section } from './components.js';
 import { FLAG_REASONS, RULES } from '../core/rules.js';
@@ -30,7 +30,7 @@ export function RatingBadge({ rating }) {
   return html`<span class="rating-badge" title="Note moyenne donnée par les autres conducteurs"><span class="rating-star" aria-hidden="true">★</span> ${avgText(rating.avg)} · ${pluralize(rating.count, 'avis', 'avis')}</span>`;
 }
 
-/** « Et Parklib, vous aimez ? » */
+/** « Et Parkoala, vous aimez ? » */
 export function LikePrompt({ ctx }) {
   const [done, setDone] = useState(null);
   const send = async (like) => {
@@ -39,9 +39,9 @@ export function LikePrompt({ ctx }) {
   };
   if (done === true) return html`<p class="like-thanks">Merci ! Parlez-en autour de vous : plus on est nombreux, plus on trouve de places.</p>`;
   if (done === false)
-    return html`<p class="like-thanks">Merci pour votre franchise. Dites-nous ce qui ne va pas : <a href=${`mailto:${ctx.config.contactEmail}?subject=Mon avis sur Parklib`}>${ctx.config.contactEmail}</a></p>`;
+    return html`<p class="like-thanks">Merci pour votre franchise. Dites-nous ce qui ne va pas : <a href=${`mailto:${ctx.config.contactEmail}?subject=Mon avis sur Parkoala`}>${ctx.config.contactEmail}</a></p>`;
   return html`<div class="like-prompt">
-    <p class="like-q">Et Parklib, vous aimez ?</p>
+    <p class="like-q">Et Parkoala, vous aimez ?</p>
     <div class="row">
       <${Btn} kind="ghost" onClick=${() => send(true)}>👍 Oui</${Btn}>
       <${Btn} kind="ghost" onClick=${() => send(false)}>👎 Pas vraiment</${Btn}>
@@ -133,7 +133,7 @@ export function SuspendedBanner({ ctx }) {
   if (!until) return null;
   return html`<${Banner} tone="danger" icon="!">
     <b>Compte suspendu jusqu'au ${dayText(until)}.</b> Plusieurs conducteurs ont signalé un problème : vous ne pouvez ni chercher, ni annoncer, ni signaler de place
-    d'ici là. Une erreur ? Écrivez-nous : <a href=${`mailto:${ctx.config.contactEmail}?subject=Suspension de mon compte Parklib`}>${ctx.config.contactEmail}</a>
+    d'ici là. Une erreur ? Écrivez-nous : <a href=${`mailto:${ctx.config.contactEmail}?subject=Suspension de mon compte Parkoala`}>${ctx.config.contactEmail}</a>
   </${Banner}>`;
 }
 
@@ -186,7 +186,7 @@ export function TrustSection({ ctx }) {
           </ul>`
       : null}
     ${me.appLike != null || view.exchanges.length
-      ? html`<h4 class="sub-title">Votre avis sur Parklib</h4>
+      ? html`<h4 class="sub-title">Votre avis sur Parkoala</h4>
           <div class="row">
             <${Btn} kind=${me.appLike === true ? 'primary' : 'ghost'} class="btn-sm" onClick=${() => ctx.act('setAppLike', { like: me.appLike === true ? null : true })}>👍 J'aime</${Btn}>
             <${Btn} kind=${me.appLike === false ? 'primary' : 'ghost'} class="btn-sm" onClick=${() => ctx.act('setAppLike', { like: me.appLike === false ? null : false })}>👎 Pas vraiment</${Btn}>

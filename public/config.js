@@ -5,7 +5,7 @@ export default {
 
   // Application iPhone : elle contient les pages, mais pas le serveur. Elle a donc besoin de
   // l'adresse complète de l'API en ligne, ex. 'https://app.parklib.workers.dev/api'
-  // (ou 'https://parklib.fr/api' une fois le nom de domaine branché).
+  // (ou 'https://parkoala.com/api' une fois le nom de domaine branché).
   appApiBase: 'https://app.parklib.workers.dev/api',
 
   // Adresse publique de l'application (liens d'invitation envoyés depuis l'application iPhone).
@@ -23,8 +23,8 @@ export default {
   // Laisser '' pour ne proposer que les comptes liés au téléphone.
   googleClientId: '242900296128-prmb34vfl99nvrnubes05qk0uq35i8e4.apps.googleusercontent.com',
 
-  // Dons pour soutenir Parklib (facultatif) : adresse de votre page de dons (Ko-fi, PayPal, Tipeee…),
-  // ex. 'https://ko-fi.com/parklib'. Laissez '' pour masquer les boutons « Soutenir Parklib ».
+  // Dons pour soutenir Parkoala (facultatif) : adresse de votre page de dons (Ko-fi, PayPal, Tipeee…),
+  // ex. 'https://ko-fi.com/parkoala'. Laissez '' pour masquer les boutons « Soutenir Parkoala ».
   // Un don ne donne ni points ni priorité (une place sur la voie publique ne se vend pas).
   donationUrl: '',
 

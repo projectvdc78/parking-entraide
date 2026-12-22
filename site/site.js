@@ -4,7 +4,7 @@
   // Adresse de l'application : à changer ici si elle déménage (nom de domaine…).
   var APP_URL = 'https://app.parklib.workers.dev/';
   // Page de dons (Ko-fi, PayPal, Tipeee…) : la même que donationUrl dans public/config.js.
-  // Vide : la partie « Soutenir Parklib » reste cachée.
+  // Vide : la partie « Soutenir Parkoala » reste cachée.
   var DONATION_URL = '';
 
   // Page anglaise (site/en/) : textes, chiffres et liens vers l'appli en anglais
@@ -62,8 +62,8 @@
         avg: function (r, n) { return 'average driver rating (' + n + ')'; },
         on: ' from ',
         noRating: 'driver rating: no ratings yet',
-        likes: function (l, n) { return 'of members like Parklib (' + l + ' out of ' + n + ')'; },
-        noLikes: 'members who like Parklib: no answers yet',
+        likes: function (l, n) { return 'of members like Parkoala (' + l + ' out of ' + n + ')'; },
+        noLikes: 'members who like Parkoala: no answers yet',
         dec: '.',
       }
     : {
@@ -75,8 +75,8 @@
         avg: function (r, n) { return 'note moyenne des conducteurs (' + n + ')'; },
         on: ' sur ',
         noRating: 'note des conducteurs\u00a0: pas encore d’avis',
-        likes: function (l, n) { return 'des membres aiment Parklib (' + l + ' sur ' + n + ')'; },
-        noLikes: 'membres qui aiment Parklib\u00a0: pas encore d’avis',
+        likes: function (l, n) { return 'des membres aiment Parkoala (' + l + ' sur ' + n + ')'; },
+        noLikes: 'membres qui aiment Parkoala\u00a0: pas encore d’avis',
         dec: ',',
       };
   var word = function (n, pair) {

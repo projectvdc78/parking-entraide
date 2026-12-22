@@ -10,7 +10,7 @@ const html = readFileSync(`${dir}index.html`, 'utf8');
 test('chaque image, feuille de style et script du site existe', () => {
   const refs = [...html.matchAll(/(?:src|href)="([^"#:]+)"/g)].map((m) => m[1]).filter((r) => !r.startsWith('mailto'));
   assert.ok(refs.length > 10);
-  for (const r of refs) assert.ok(existsSync(dir + r), `fichier manquant : site/${r}`);
+  for (const r of refs) assert.ok(existsSync(dir + r.split('?')[0]), `fichier manquant : site/${r}`);
 });
 
 test("les boutons mènent à l'application (installation ou ouverture)", () => {
@@ -45,11 +45,11 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/partage\.jpg" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/partage\.jpg\?v=2" \/>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/site\.parklib\.workers\.dev\/" \/>/);
 });
 
-test('dons : partie « Soutenir Parklib » cachée tant que le lien est vide', () => {
+test('dons : partie « Soutenir Parkoala » cachée tant que le lien est vide', () => {
   assert.match(html, /<section id="soutenir" class="section alt" data-donate-box hidden>/);
   assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var DONATION_URL = '(https:\/\/\S+)?';/);
 });
@@ -99,7 +99,7 @@ describe('Version anglaise du site (site/en/)', () => {
   });
 
   test('aperçu des liens partagés : image en anglais', () => {
-    assert.match(en, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/en\/share\.jpg" \/>/);
+    assert.match(en, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/en\/share\.jpg\?v=2" \/>/);
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });
