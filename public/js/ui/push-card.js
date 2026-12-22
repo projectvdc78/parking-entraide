@@ -7,8 +7,8 @@ const standalone = () => navigator.standalone === true || !!window.matchMedia?.(
 
 /** Où réautoriser les notifications, selon le téléphone. */
 function BlockedHelp() {
-  if (isIos()) return html`Sur iPhone : Réglages › Notifications › <b>Parkoala</b> › Autoriser les notifications.`;
-  if (standalone()) return html`Appui long sur l'icône Parkoala › Infos sur l'appli › Notifications › Autoriser.`;
+  if (isIos()) return html`Sur iPhone : Réglages › Notifications › <b>Parkoom</b> › Autoriser les notifications.`;
+  if (standalone()) return html`Appui long sur l'icône Parkoom › Infos sur l'appli › Notifications › Autoriser.`;
   return html`Touchez le cadenas (ou ⓘ) à gauche de l'adresse du site › Autorisations › Notifications › Autoriser. Vérifiez aussi : Paramètres du téléphone › Applications › Chrome › Notifications.`;
 }
 
@@ -16,8 +16,8 @@ const WHAT = 'une place se libère pour vous, quelqu’un veut votre place, votr
 
 function IosHomeScreen() {
   return html`<p class="muted small">
-    Sur iPhone, Apple n'autorise les notifications qu'une fois Parkoala ajouté à l'écran d'accueil :
-    touchez <b>Partager</b> (le carré avec une flèche) › <b>Sur l'écran d'accueil</b>, puis ouvrez Parkoala depuis sa nouvelle icône.
+    Sur iPhone, Apple n'autorise les notifications qu'une fois Parkoom ajouté à l'écran d'accueil :
+    touchez <b>Partager</b> (le carré avec une flèche) › <b>Sur l'écran d'accueil</b>, puis ouvrez Parkoom depuis sa nouvelle icône.
   </p>`;
 }
 
@@ -59,7 +59,7 @@ export function PushCard({ ctx, place }) {
   else if (support === 'unsupported') content = html`<p class="muted small">Ce navigateur ne permet pas de recevoir des notifications. Essayez Chrome, Safari ou Firefox à jour.</p>`;
   else if (support === 'ios-home') content = html`<${IosHomeScreen} />`;
   else if (perm === 'denied')
-    content = html`<p class="small"><b>Notifications bloquées pour Parkoala.</b> <${BlockedHelp} /></p>
+    content = html`<p class="small"><b>Notifications bloquées pour Parkoom.</b> <${BlockedHelp} /></p>
       <div class="row">
         <${Btn} kind="primary" busy=${busy} onClick=${enable}>Réessayer</${Btn}>
         <${Btn} kind="ghost" onClick=${() => location.reload()}>Recharger</${Btn}>

@@ -15,19 +15,19 @@ const SHARE_ICON = html`<span class="ios-share" aria-label="Partager">⬆︎</sp
 export function InstallSteps({ st, ctx }) {
   const install = async () => {
     const ok = await promptInstall();
-    if (ok) ctx?.toast('Parkoala est installé : retrouvez son icône sur votre écran d’accueil.', 'success', 6000);
+    if (ok) ctx?.toast('Parkoom est installé : retrouvez son icône sur votre écran d’accueil.', 'success', 6000);
   };
-  if (st === 'installed') return html`<p class="account-ok">✓ Parkoala est installé sur cet appareil.</p>`;
+  if (st === 'installed') return html`<p class="account-ok">✓ Parkoom est installé sur cet appareil.</p>`;
   if (st === 'prompt')
     return html`<p class="muted small">Une icône sur l'écran d'accueil, en plein écran. Gratuit, sans passer par un magasin d'applications.</p>
-      <${Btn} big kind="primary" onClick=${install}>Installer Parkoala</${Btn}>`;
+      <${Btn} big kind="primary" onClick=${install}>Installer Parkoom</${Btn}>`;
   if (st === 'ios')
     return html`<ol class="install-steps">
         <li>En bas de Safari, touchez <b>Partager</b> ${SHARE_ICON}</li>
         <li>Faites défiler et touchez <b>Sur l'écran d'accueil</b></li>
-        <li>Touchez <b>Ajouter</b> : l'icône Parkoala apparaît avec vos applis</li>
+        <li>Touchez <b>Ajouter</b> : l'icône Parkoom apparaît avec vos applis</li>
       </ol>
-      <p class="muted small">Ouvrez ensuite Parkoala depuis cette icône : plein écran, et notifications possibles (iOS 16.4 ou plus récent).
+      <p class="muted small">Ouvrez ensuite Parkoom depuis cette icône : plein écran, et notifications possibles (iOS 16.4 ou plus récent).
         L'appli installée ne reprend pas les données de Safari : liez d'abord votre profil à Google (Mon profil) pour le retrouver.</p>`;
   if (st === 'inapp')
     return html`<p class="small">Cette page est ouverte dans une autre application (Instagram, Facebook…). Ouvrez-la d'abord dans <b>Safari</b> (iPhone) ou <b>Chrome</b> (Android) : menu <b>•••</b> › <b>Ouvrir dans le navigateur</b>.</p>`;
@@ -49,7 +49,7 @@ export function InstallCard({ ctx }) {
   const [, force] = useState(0);
   if (!shouldShowInstallCard(st)) return null;
   return html`<${Card} class="install-card">
-    <p class="q-title">📲 Installer Parkoala sur votre téléphone</p>
+    <p class="q-title">📲 Installer Parkoom sur votre téléphone</p>
     <${InstallSteps} st=${st} ctx=${ctx} />
     <div class="row"><${Btn} kind="ghost" onClick=${() => (installLater(), force((x) => x + 1))}>Plus tard</${Btn}></div>
   </${Card}>`;
@@ -59,8 +59,8 @@ export function InstallCard({ ctx }) {
 export function InstallHelp({ ctx, onClose }) {
   const st = useInstallState();
   return html`<${Modal} onClose=${onClose}>
-    <h2>Installer Parkoala</h2>
-    <p class="muted small">Gratuit, sans App Store ni Play Store : Parkoala s'ajoute à votre écran d'accueil comme une application.</p>
+    <h2>Installer Parkoom</h2>
+    <p class="muted small">Gratuit, sans App Store ni Play Store : Parkoom s'ajoute à votre écran d'accueil comme une application.</p>
     <${InstallSteps} st=${st} ctx=${ctx} />
     <${Btn} kind="ghost" onClick=${onClose}>${st === 'installed' ? 'OK' : 'Plus tard'}</${Btn}>
   </${Modal}>`;

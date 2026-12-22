@@ -1,4 +1,4 @@
-// API en ligne de Parkoala (mode « vrais utilisateurs »).
+// API en ligne de Parkoom (mode « vrais utilisateurs »).
 //
 // Ce module ne dépend que des standards Web (Request / Response / crypto) : il tourne
 // tel quel dans une fonction Netlify et dans le serveur de développement local.
@@ -414,7 +414,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       return json(404, { error: { code: 'not_found', message: 'Route inconnue.' } });
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
-      console.error('[parkoala] erreur interne', e);
+      console.error('[parkoom] erreur interne', e);
       return json(500, { error: { code: 'internal', message: 'Erreur interne du serveur.' } });
     }
   };

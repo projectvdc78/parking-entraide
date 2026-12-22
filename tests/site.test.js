@@ -45,11 +45,11 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/partage\.jpg\?v=2" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/partage\.jpg\?v=3" \/>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/site\.parklib\.workers\.dev\/" \/>/);
 });
 
-test('dons : partie « Soutenir Parkoala » cachée tant que le lien est vide', () => {
+test('dons : partie « Soutenir Parkoom » cachée tant que le lien est vide', () => {
   assert.match(html, /<section id="soutenir" class="section alt" data-donate-box hidden>/);
   assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var DONATION_URL = '(https:\/\/\S+)?';/);
 });
@@ -99,7 +99,7 @@ describe('Version anglaise du site (site/en/)', () => {
   });
 
   test('aperçu des liens partagés : image en anglais', () => {
-    assert.match(en, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/en\/share\.jpg\?v=2" \/>/);
+    assert.match(en, /<meta property="og:image" content="https:\/\/site\.parklib\.workers\.dev\/img\/en\/share\.jpg\?v=3" \/>/);
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });

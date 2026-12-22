@@ -28,10 +28,10 @@ export function TermsGate({ ctx }) {
   };
   return html`<div class="terms-gate">
     <${Section} title="Conditions d'utilisation">
-      <p>Pour continuer à utiliser Parkoala, lisez et acceptez nos conditions d'utilisation. En résumé :</p>
+      <p>Pour continuer à utiliser Parkoom, lisez et acceptez nos conditions d'utilisation. En résumé :</p>
       <ul class="terms-summary">
         <li>Il faut avoir 18 ans ou plus et le droit de conduire.</li>
-        <li>Parkoala ne vend ni ne réserve aucune place : une place annoncée n'est jamais garantie.</li>
+        <li>Parkoom ne vend ni ne réserve aucune place : une place annoncée n'est jamais garantie.</li>
         <li>Pas d'argent entre conducteurs : les points ne s'achètent pas.</li>
         <li>On ne manipule pas son téléphone en conduisant, on respecte le code de la route et les autres conducteurs.</li>
         <li>Pas de triche ni de faux départ : les abus sont signalés et peuvent mener à une suspension.</li>

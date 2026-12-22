@@ -12,7 +12,7 @@ startTranslation(); // langue choisie (ou celle du téléphone) : tout l'écran 
 
 function fatal(msg) {
   const el = document.getElementById('app');
-  el.innerHTML = `<div class="fatal"><h1>Parkoala</h1><p>${t(msg)}</p><button onclick="location.reload()">${t('Recharger')}</button></div>`;
+  el.innerHTML = `<div class="fatal"><h1>Parkoom</h1><p>${t(msg)}</p><button onclick="location.reload()">${t('Recharger')}</button></div>`;
 }
 
 // Position simulée : jamais pour les vrais utilisateurs (on pourrait tricher sur sa position).
@@ -63,7 +63,7 @@ async function boot() {
   mount(el, { backend, position, modeInfo });
 }
 
-window.addEventListener('error', (e) => console.error('[parkoala]', e.error || e.message));
+window.addEventListener('error', (e) => console.error('[parkoom]', e.error || e.message));
 boot().catch((e) => {
   console.error(e);
   fatal("L'application n'a pas pu démarrer. Vérifiez votre connexion puis rechargez la page.");

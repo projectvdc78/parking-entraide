@@ -1,4 +1,4 @@
-// Moteur de Parkoala.
+// Moteur de Parkoom.
 //
 // Ce module est « pur » : il ne dépend ni du navigateur ni du serveur. Il reçoit un état
 // (objet JSON), un utilisateur, une action et l'heure courante, et modifie l'état.
@@ -146,7 +146,7 @@ function useReferral(state, userId, { code } = {}, now) {
     now,
     sponsor.id,
     'referral',
-    `${u.pseudo} a rejoint Parkoala avec votre code de parrainage. Vous recevrez +${p.sponsorPoints} points après son premier échange réussi.`,
+    `${u.pseudo} a rejoint Parkoom avec votre code de parrainage. Vous recevrez +${p.sponsorPoints} points après son premier échange réussi.`,
     'success',
   );
   return { sponsor: sponsor.pseudo };
@@ -1747,7 +1747,7 @@ function unblockUser(state, userId, { key } = {}) {
   u.blocked = (u.blocked || []).filter((x) => x.key !== key);
 }
 
-/** « Vous aimez Parkoala ? » : oui, non, ou rien (null). */
+/** « Vous aimez Parkoom ? » : oui, non, ou rien (null). */
 function setAppLike(state, userId, { like } = {}, now) {
   const u = getUser(state, userId);
   u.appLike = like === true ? true : like === false ? false : null;

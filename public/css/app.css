@@ -1,4 +1,4 @@
-/* Parkoala — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
+/* Parkoom — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
 :root {
   --ink: #0f172a;
   --ink-2: #334155;
@@ -83,11 +83,15 @@ p {
   cursor: pointer;
   min-width: 0;
 }
-.logo {
-  width: 32px;
-  height: 32px;
-  background: url('../icons/icon.svg') center / contain no-repeat;
-  flex: 0 0 auto;
+/* « Park∞m » : les deux « o » restent du vrai texte (lecteurs d'écran, copier-coller), l'infini est dessiné par-dessus */
+.oo {
+  font-style: normal;
+  color: transparent;
+  margin: 0 0.03em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -2 108 54'%3E%3Cpath d='M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z' fill='none' stroke='%231d4ed8' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E") center calc(50% + 0.07em) / 100% auto no-repeat;
+}
+.topbar .oo {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -2 108 54'%3E%3Cpath d='M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z' fill='none' stroke='%23fde68a' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .brand-name {
   font-weight: 800;
@@ -1289,11 +1293,19 @@ p {
   text-align: center;
   margin: 6px 0 10px;
 }
-.hero-logo {
-  width: 88px;
-  height: 88px;
-  margin: 0 auto 8px;
-  background: url('../icons/icon.svg') center / contain no-repeat;
+.hero .wordmark,
+.splash .wordmark {
+  margin: 14px 0 6px;
+  color: var(--ink);
+  font-size: 2.9rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.topbar .wordmark {
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
 }
 .tagline {
   color: var(--muted);

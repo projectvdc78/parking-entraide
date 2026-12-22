@@ -112,7 +112,7 @@ export default {
   '🔊 Voix': '🔊 Voice',
   '🔇 Voix coupée': '🔇 Voice off',
   'Arrêter le guidage': 'Stop guidance',
-  'Avec Waze ou Google Maps, revenez sur Parkoala en arrivant pour confirmer.': 'With Waze or Google Maps, come back to Parkoala when you arrive to confirm.',
+  'Avec Waze ou Google Maps, revenez sur Parkoom en arrivant pour confirmer.': 'With Waze or Google Maps, come back to Parkoom when you arrive to confirm.',
   Plans: 'Apple Maps',
   'Itinéraire sur la carte :': 'Route on the map:',
   'par la route': 'by road',

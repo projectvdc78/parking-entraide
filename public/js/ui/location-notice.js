@@ -10,7 +10,7 @@ function Steps() {
   if (isIos() && standalone()) {
     return html`<ol class="loc-steps">
       <li>Réglages de l'iPhone › Confidentialité et sécurité › <b>Service de localisation</b> : activé.</li>
-      <li>Dans cette liste, ouvrez <b>Parkoala</b> (ou « Sites web Safari ») › <b>Lorsque l'app est active</b>, avec « Position exacte ».</li>
+      <li>Dans cette liste, ouvrez <b>Parkoom</b> (ou « Sites web Safari ») › <b>Lorsque l'app est active</b>, avec « Position exacte ».</li>
       <li>Revenez ici et touchez <b>Réessayer</b>.</li>
     </ol>`;
   }
@@ -28,7 +28,7 @@ function Steps() {
   if (standalone()) {
     return html`<ol class="loc-steps">
       <li>Paramètres du téléphone › Localisation : activée.</li>
-      <li>Appui long sur l'icône Parkoala › Infos sur l'appli › Autorisations › <b>Position</b> › Autoriser.</li>
+      <li>Appui long sur l'icône Parkoom › Infos sur l'appli › Autorisations › <b>Position</b> › Autoriser.</li>
       <li>Revenez ici et touchez <b>Réessayer</b>.</li>
     </ol>`;
   }
@@ -46,7 +46,7 @@ export function LocationNotice({ ctx, waiting = false }) {
   if (st === 'denied') {
     const again = ctx.position.stillDenied?.();
     return html`<${Banner} tone="warn" icon="📍">
-      <b>Localisation bloquée.</b> Parkoala en a besoin pour trouver les places autour de vous et guider l'échange.
+      <b>Localisation bloquée.</b> Parkoom en a besoin pour trouver les places autour de vous et guider l'échange.
       ${again
         ? html`<p class="loc-again" role="alert">
             Toujours refusée par le téléphone${isIos() && !standalone() ? ' : c’est sûrement le réglage de ce site dans Safari (étape 1)' : ''}.
@@ -60,7 +60,7 @@ export function LocationNotice({ ctx, waiting = false }) {
     </${Banner}>`;
   }
   if (st === 'unavailable') {
-    return html`<${Banner} tone="warn" icon="📍">Ce navigateur ne donne pas accès à votre position : ouvrez Parkoala dans Safari ou Chrome.</${Banner}>`;
+    return html`<${Banner} tone="warn" icon="📍">Ce navigateur ne donne pas accès à votre position : ouvrez Parkoom dans Safari ou Chrome.</${Banner}>`;
   }
   if (st === 'error') {
     return html`<${Banner} tone="info" icon="📍">
@@ -69,7 +69,7 @@ export function LocationNotice({ ctx, waiting = false }) {
     </${Banner}>`;
   }
   if (waiting && (st === 'pending' || st === 'idle')) {
-    return html`<${Banner} tone="info" icon="📍">Votre téléphone va vous demander d'autoriser la localisation : acceptez, Parkoala en a besoin pour fonctionner.</${Banner}>`;
+    return html`<${Banner} tone="info" icon="📍">Votre téléphone va vous demander d'autoriser la localisation : acceptez, Parkoom en a besoin pour fonctionner.</${Banner}>`;
   }
   return null;
 }

@@ -1,4 +1,4 @@
-// Installer Parkoala sur le téléphone sans passer par l'App Store / Play Store :
+// Installer Parkoom sur le téléphone sans passer par l'App Store / Play Store :
 // l'appli web s'ajoute à l'écran d'accueil (icône, plein écran, notifications).
 //   Android, ordinateur (Chrome, Edge…) : le navigateur propose l'installation -> bouton « Installer ».
 //   iPhone : Safari › Partager › « Sur l'écran d'accueil » (Apple n'autorise pas de bouton direct).

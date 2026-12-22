@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
 	<key>CFBundleDisplayName</key>
-	<string>Parkoala</string>
+	<string>Parkoom</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -38,7 +38,7 @@
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Parkoala utilise votre position pour vous proposer les places qui se libèrent près de vous, et pendant un échange pour guider l’autre conducteur jusqu’à la place.</string>
+	<string>Parkoom utilise votre position pour vous proposer les places qui se libèrent près de vous, et pendant un échange pour guider l’autre conducteur jusqu’à la place.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

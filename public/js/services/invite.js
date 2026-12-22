@@ -59,10 +59,10 @@ export function inviteLink(code) {
 /** Partage (menu du téléphone) ou, à défaut, copie du lien. Renvoie 'shared' | 'copied' | 'cancelled' | 'failed'. */
 export async function shareInvite(code) {
   const url = inviteLink(code);
-  const text = `Je t'invite sur Parkoala, l'appli d'entraide entre conducteurs pour se passer les places de stationnement. Mon code de parrainage : ${code}`;
+  const text = `Je t'invite sur Parkoom, l'appli d'entraide entre conducteurs pour se passer les places de stationnement. Mon code de parrainage : ${code}`;
   if (navigator.share) {
     try {
-      await navigator.share({ title: 'Parkoala', text, url });
+      await navigator.share({ title: 'Parkoom', text, url });
       return 'shared';
     } catch (e) {
       if (e?.name === 'AbortError') return 'cancelled';

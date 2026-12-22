@@ -1,4 +1,4 @@
-// Nom et logo : le même partout, et plus aucune trace visible de l'ancien nom.
+// Nom et logo : le même partout, et plus aucune trace visible des anciens noms.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -13,24 +13,25 @@ const walk = (dir) =>
   });
 const read = (p) => readFileSync(join(root, p), 'utf8');
 
-test("l'ancien nom n'apparaît plus dans l'appli ni sur le site (hors adresses et clés techniques)", () => {
+test("les anciens noms n'apparaissent plus dans l'appli ni sur le site (hors adresses et clés techniques)", () => {
   for (const p of [...walk('public'), ...walk('site')].filter((f) => /\.(html|js|css|webmanifest|xml|txt|svg)$/.test(f))) {
     const left = read(p).replaceAll('parklib.workers.dev', '').replaceAll('parklib-site-lang-hint', '');
-    assert.doesNotMatch(left, /parklib/i, p);
+    assert.doesNotMatch(left, /parklib|parkoala/i, p);
   }
 });
 
-test('le nom et le logo koala sont en place partout', () => {
+test('le nom et le logo sont en place partout', () => {
   const manifest = JSON.parse(read('public/manifest.webmanifest'));
-  assert.equal(manifest.name, 'Parkoala');
-  assert.equal(manifest.short_name, 'Parkoala');
-  assert.equal(read('site/img/koala.svg'), read('public/icons/icon.svg'));
-  for (const css of ['public/css/app.css', 'public/css/pages.css', 'site/style.css']) {
-    assert.match(read(css), /\n\.logo \{[^}]*background: url\('[^']+\.svg'\)/, css);
+  assert.equal(manifest.name, 'Parkoom');
+  assert.equal(manifest.short_name, 'Parkoom');
+  assert.equal(read('site/img/logo.svg'), read('public/icons/favicon.svg'));
+  // le logo est le nom écrit « Park∞m » : l'infini remplace les deux « o », qui restent lisibles comme texte
+  for (const p of ['public/js/ui/app.js', 'public/js/ui/screens/onboarding.js', 'public/index.html', 'public/conditions.html', 'site/index.html', 'site/en/index.html']) {
+    assert.match(read(p), /Park<i class="oo">oo<\/i>m/, p);
   }
-  // plus de « P » écrit à la place du logo
-  for (const p of [...walk('public'), ...walk('site')].filter((f) => /\.(html|js)$/.test(f))) {
-    assert.doesNotMatch(read(p), /class="(hero-)?logo"[^>]*>P</, p);
+  // plus de carré à côté du nom
+  for (const p of [...walk('public'), ...walk('site')].filter((f) => /\.(html|js|css)$/.test(f))) {
+    assert.doesNotMatch(read(p), /class="(hero-)?logo"|\n\.(hero-)?logo \{/, p);
   }
 });
 
