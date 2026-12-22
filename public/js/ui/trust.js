@@ -87,7 +87,7 @@ export function RateCard({ ctx, item, onStart, onSent, onDone, inModal = false }
   return inModal ? body : html`<${Card} tone="highlight" class="rate-card">${body}</${Card}>`;
 }
 
-/** Signaler un conducteur (avec qui on a eu une réservation). data : { resId, pseudo } */
+/** Signaler un conducteur (avec qui on a eu un échange). data : { resId, pseudo } */
 export function FlagModal({ ctx, data, onClose }) {
   const [reason, setReason] = useState(null);
   const [details, setDetails] = useState('');

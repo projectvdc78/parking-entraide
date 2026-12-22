@@ -111,7 +111,7 @@ export function Searching({ ctx }) {
       ? html`<div class="nav-report">
           <div class="report-tag">PLACE SIGNALÉE – DISPONIBILITÉ NON GARANTIE</div>
           <${NavPanel} nav=${ctx.nav} onStop=${() => ctx.setUi({ nav: null })} />
-          <p class="muted small">Votre recherche continue : si une place réservée se libère, elle s'affichera aussitôt.</p>
+          <p class="muted small">Votre recherche continue : si un conducteur vous propose sa place, elle s'affichera aussitôt.</p>
         </div>`
       : null}
     <div class="status-line">
@@ -150,7 +150,7 @@ export function Proposal({ ctx }) {
         <h2>Demande envoyée</h2>
         <p>Le conducteur qui libère la place confirme votre arrivée…</p>
         <${Countdown} until=${p.giverExpiresAt} from=${p.giverExpiresAt - RULES.giverResponseTimeoutS * 1000} now=${ctx.now} label="Temps de réponse du donneur" />
-        <p class="muted small">Sans réponse de sa part, la réservation sera confirmée automatiquement.</p>
+        <p class="muted small">Sans réponse de sa part, l'échange sera confirmé automatiquement.</p>
       </${Card}>
     </div>`;
   }

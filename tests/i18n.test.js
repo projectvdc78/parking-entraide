@@ -23,7 +23,7 @@ describe('Traduction anglaise', () => {
       "Let's go: 4 min to the spot. In 950 metres, turn left onto Rue de la Place.",
     );
     assert.equal(en('Dans 1,2 kilomètre, au rond-point, prenez la 2e sortie, Avenue Foch.'), 'In 1.2 kilometre, at the roundabout, take the 2nd exit onto Avenue Foch.');
-    assert.equal(en('Place réservée ! Repérez la Renault Clio grise de Paul. Arrivée prévue 18 h 25.'), "Spot reserved! Look for Paul's grey Renault Clio. Expected arrival 18:25.");
+    assert.equal(en('Place trouvée ! Repérez la Renault Clio grise de Paul. Arrivée prévue 18 h 25.'), "Spot found! Look for Paul's grey Renault Clio. Expected arrival 18:25.");
     assert.equal(
       en('Une place va se libérer à 110 m de « Maison » (dans 10 min). Lancez une recherche pour qu’elle vous soit proposée.'),
       'A spot will become free 110 m from “Home” (in 10 min). Start a search so that it can be offered to you.',

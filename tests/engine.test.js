@@ -308,7 +308,7 @@ describe('§25 / §31 — annulations, absences et fiabilité', () => {
     w.act(s.id, 'cancelReservation');
     assert.equal(w.state.users[s.id].reliability, 100);
     assert.equal(w.view(g.id).giving.status !== 'reserved', true);
-    assert.match(w.inbox(g.id).at(-1), /a annulé sa réservation/);
+    assert.match(w.inbox(g.id).at(-1), /a annulé l'échange/);
   });
 
   test('annulation suffisamment tôt : faible impact ; annulation tardive : malus', () => {
@@ -517,7 +517,7 @@ describe('§28 / §29 / §30 — transmission, points et anti-triche', () => {
     w.act(s.id, 'respondOffer', { offerId: offerOf(w, s.id).offerId, accept: true });
     w.advance(RULES.giverResponseTimeoutS * SEC + SEC);
     assert.ok(w.view(s.id).reservation);
-    assert.ok(w.inbox(g.id).some((t) => /réservée automatiquement/.test(t)));
+    assert.ok(w.inbox(g.id).some((t) => /confirmé automatiquement/.test(t)));
   });
 });
 

@@ -282,8 +282,11 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
 
 - **Notes** : après un échange réussi, chacun note l'autre de 1 à 5 étoiles (fenêtre de fin d'échange,
   carte sur l'accueil, ou « Mon profil › Mes derniers échanges »), dans les 7 jours. Notes anonymes ; la
-  moyenne n'est montrée qu'à partir de 3 avis (proposition, demande, réservation).
-- **Signaler** : seulement quelqu'un avec qui on a eu une réservation (en cours, ou dans les 30 derniers
+  moyenne n'est montrée qu'à partir de 3 avis (proposition, demande, échange). Une même personne ne compte
+  qu'une fois : sa dernière note remplace la précédente (échanges des 30 derniers jours).
+- **Deux mêmes personnes** : 3 échanges récompensés par mois au plus (`pairRewardMaxPerMonth`). Au-delà,
+  l'échange reste possible, sans points, ni fiabilité, ni classement ; le donneur est prévenu à l'avance.
+- **Signaler** : seulement quelqu'un avec qui on a eu un échange (en cours, ou dans les 30 derniers
   jours) ; motif obligatoire (absent, place inexistante, véhicule différent, agressif, conduite dangereuse,
   triche, autre avec précisions). Un signalement par personne et par compte signalé.
 - **Bloquer** : la personne ne vous est plus jamais proposée, dans les deux sens (débloquer dans
@@ -379,7 +382,7 @@ confidentialité, aucune publicité, chiffrement standard uniquement (déclaré 
 | §23–§24 Retard | Tolérance 2 min, avertissement, puis le donneur choisit : attendre +2 / +5 / +10 min / personnalisé, ou **réattribution urgente** (le plus rapide, puis points, puis fiabilité) |
 | §25, §31 Annulations et fiabilité | Annulation rapide sans impact, tôt = faible impact, tard = malus, absence = malus fort ; retards et signalements faux **répétés** pénalisés ; fiabilité distincte des points |
 | §26–§27 « Je ne peux pas me garer » | Sans malus seulement si le GPS confirme la présence sur place ; raisons ; la place est reproposée **uniquement à un véhicule plus petit** |
-| §28–§30 Transmission | Double confirmation **PLACE TRANSMISE / JE SUIS GARÉ** avec cohérence GPS ; **+10 points au donneur seulement** ; anti-triche : pas de nouveaux points pendant 30 min, même paire bloquée 24 h |
+| §28–§30 Transmission | Double confirmation **PLACE TRANSMISE / JE SUIS GARÉ** avec cohérence GPS ; **+10 points au donneur seulement** ; anti-triche : pas de nouveaux points pendant 30 min, mêmes deux personnes : une récompense par 24 h et 3 par mois au plus (remise à zéro le 1er, heure de Paris) |
 | §32–§33 Signalements | « Place signalée – disponibilité non garantie », expiration 5 min, « Merci », contestation (déjà prise / introuvable), limite anti-spam ; « partir sans attendre » = simple signalement + Merci |
 | §34 Sécurité | Gros boutons, très peu de saisie, alertes sonores et vibrations, réglages à l'arrêt |
 | §36 | Le scénario complet Paul / Léa est un test automatisé |

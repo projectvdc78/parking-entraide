@@ -4,7 +4,7 @@ import { Btn, Card, Banner } from '../components.js';
 import { AddressLine } from '../place-picker.js';
 import { DonateLink } from '../donate.js';
 import { SPACE_OPTIONS } from '../options.js';
-import { clockText, pluralize } from '../../core/format.js';
+import { whenText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
 import { LocationNotice } from '../location-notice.js';
 import { PushCard } from '../push-card.js';
@@ -99,7 +99,7 @@ export function Home({ ctx }) {
             <div>
               <b>${pk.vehicle?.label || 'Ma voiture'}</b>
               <div><${AddressLine} p=${pk} /></div>
-              <div class="muted">Garée depuis ${clockText(pk.since)}${pk.quality ? ` · espace ${COMFORT_LABELS[pk.quality].toLowerCase()}` : ''}</div>
+              <div class="muted">Garée depuis ${whenText(pk.since, ctx.now())}${pk.quality ? ` · espace ${COMFORT_LABELS[pk.quality].toLowerCase()}` : ''}</div>
             </div>
           </div>
           <${FindCarButton} ctx=${ctx} />
@@ -122,7 +122,7 @@ export function Home({ ctx }) {
     ${!installCard && (!pk || pk.quality || pk.deferredAt) ? html`<${PushCard} ctx=${ctx} place="home" />` : null}
     <${InviteCard} ctx=${ctx} />
 
-    ${view.nearby
+    ${view.nearby && (view.nearby.searchers || view.nearby.departures)
       ? html`<p class="muted center small">
           ${pluralize(view.nearby.searchers, 'conducteur cherche', 'conducteurs cherchent')} · ${pluralize(view.nearby.departures, 'départ annoncé', 'départs annoncés')} à moins de 2 km
         </p>`

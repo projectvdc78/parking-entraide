@@ -308,12 +308,12 @@ async function scenarioOnline(browser) {
   await shot(paul, 'demande');
   await click(paul, /^Accepter$/, 1500);
 
-  await until(lea, 'réservation côté conducteur', async () => /Place réservée/.test(await text(lea)), 20);
+  await until(lea, 'réservation côté conducteur', async () => /Place trouvée/i.test(await text(lea)), 20);
   assert.match(await text(lea), /Renault Captur rouge/);
   assert.match(await text(lea), /••-•82-KL/, 'fin de la plaque de Paul (§17)');
   assert.doesNotMatch(await text(lea), /GH-482/);
   await until(lea, '« Paul rejoint son véhicule » (§18)', async () => /Paul rejoint son véhicule – environ \d+ min/.test(await text(lea)), 10);
-  await until(paul, 'réservation côté donneur', async () => /Place réservée par Léa/.test(await text(paul)), 20);
+  await until(paul, 'réservation côté donneur', async () => /Léa vient prendre votre place/i.test(await text(paul)), 20);
 
   // Guidage de Léa jusqu'à la place : prochaine consigne, voix, trajet, liens Waze / Google Maps
   // (le point de départ simulé est tiré au hasard : virage à droite ou à gauche)

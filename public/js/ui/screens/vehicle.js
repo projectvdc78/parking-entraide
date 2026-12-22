@@ -187,7 +187,7 @@ export function VehicleWizard({ ctx, onDone, first = false }) {
     <${Section} title="Votre plaque d'immatriculation">
       <p class="muted">${vehicleLabel(choice)}</p>
       <${PlateInput} value=${plate} onInput=${setPlate} />
-      <p class="muted small">Elle sert à reconnaître la bonne voiture au moment de l'échange. L'autre conducteur n'en voit que la fin (par exemple ••-•23-CD), et seulement une fois la place réservée.</p>
+      <p class="muted small">Elle sert à reconnaître la bonne voiture au moment de l'échange. L'autre conducteur n'en voit que la fin (par exemple ••-•23-CD), et seulement pendant l'échange.</p>
     </${Section}>
     <${Section} title="Pour vous garer, vous préférez…">
       <${Chips} options=${COMFORT_OPTIONS} value=${comfort} onChange=${setComfort} columns=${1} label="Préférence de stationnement" />

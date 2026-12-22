@@ -473,6 +473,12 @@ p {
   min-height: 72px;
   font-size: 1.15rem;
   padding-left: 14px;
+  text-align: left;
+}
+@media (max-width: 400px) {
+  .actions .btn-big {
+    font-size: 1rem; /* « Je signale une place libre » tient sur une ligne */
+  }
 }
 .act-icon {
   width: 40px;
@@ -1147,6 +1153,9 @@ p {
 }
 .request-text {
   font-size: 1.25rem;
+}
+.request-text::first-letter {
+  text-transform: uppercase; /* anglais : « White Peugeot 208 would like your spot » */
 }
 .request-eta {
   font-size: 1.1rem;
@@ -2046,7 +2055,7 @@ textarea:focus {
 }
 .lang-picker.compact {
   justify-content: flex-end;
-  margin-bottom: -8px;
+  margin-bottom: 4px;
 }
 .lang {
   border: 1px solid var(--line, #e2e8f0);

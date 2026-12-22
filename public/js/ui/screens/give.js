@@ -3,7 +3,7 @@ import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Chips, Section, Stepper, Banner, Countdown, Card, Modal } from '../components.js';
 import { LocationNotice } from '../location-notice.js';
 import { SPACE_OPTIONS, DELAY_OPTIONS } from '../options.js';
-import { clockText, minutesText, meters, pluralize } from '../../core/format.js';
+import { clockText, whenText, minutesText, meters, pluralize } from '../../core/format.js';
 import { destinationPoint } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { RatingBadge } from '../trust.js';
@@ -44,7 +44,7 @@ export function GiveForm({ ctx }) {
         ? html`<div class="place-chosen">
             <span class="place-ico" aria-hidden="true">🚗</span>
             <span class="place-text">
-              <b>${pk.vehicle?.label || 'Ma voiture'} · garée depuis ${clockText(pk.since)}</b>
+              <b>${pk.vehicle?.label || 'Ma voiture'} · garée depuis ${whenText(pk.since, ctx.now())}</b>
               <${AddressLine} p=${pk} />
             </span>
           </div>`
@@ -139,7 +139,7 @@ export function Giving({ ctx }) {
               <${Btn} big kind="give" busy=${ctx.busy === 'giverRespond'} onClick=${() => ctx.act('giverRespond', { offerId: g.request.offerId, accept: true })}>Accepter</${Btn}>
               <${Btn} big kind="danger" onClick=${() => ctx.act('giverRespond', { offerId: g.request.offerId, accept: false })}>Refuser</${Btn}>
             </div>
-            <p class="muted small">Sans réponse, la réservation sera confirmée automatiquement.</p>
+            <p class="muted small">Sans réponse, l'échange sera confirmé automatiquement.</p>
           </div>
         </${Modal}>`
       : null}

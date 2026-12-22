@@ -183,8 +183,8 @@ export default {
   "Votre plaque d'immatriculation": 'Your number plate',
   'Pour vous garer, vous préférez…': 'When parking, you prefer…',
   'Préférence de stationnement': 'Parking preference',
-  "Elle sert à reconnaître la bonne voiture au moment de l'échange. L'autre conducteur n'en voit que la fin (par exemple ••-•23-CD), et seulement une fois la place réservée.":
-    'It is used to recognise the right car during the exchange. The other driver only sees the end of it (for example ••-•23-CD), and only once the spot is reserved.',
+  "Elle sert à reconnaître la bonne voiture au moment de l'échange. L'autre conducteur n'en voit que la fin (par exemple ••-•23-CD), et seulement pendant l'échange.":
+    'It is used to recognise the right car during the exchange. The other driver only sees the end of it (for example ••-•23-CD), and only during the exchange.',
   'Votre voiture': 'Your car',
   'cm de marge = besoin estimé de': 'cm margin = estimated need of',
   'cm = besoin estimé de': 'cm = estimated need of',

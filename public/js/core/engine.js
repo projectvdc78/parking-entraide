@@ -44,6 +44,8 @@ const fail = (code, message) => {
 };
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+/** Heure écrite dans un message : celle du téléphone de la personne qui le lit, pas celle du serveur. */
+const clockFor = (u, ts) => clockText(ts, u?.settings?.tz || DEFAULT_TZ);
 const pushUnique = (arr, v) => {
   if (!arr.includes(v)) arr.push(v);
 };
@@ -249,7 +251,7 @@ export function activeReservationOf(state, userId) {
 }
 
 function assertFree(state, userId) {
-  if (activeReservationOf(state, userId)) fail('busy_reservation', 'Vous avez déjà une réservation en cours.');
+  if (activeReservationOf(state, userId)) fail('busy_reservation', 'Vous avez déjà un échange en cours.');
   if (activeSearchOf(state, userId)) fail('busy_search', 'Vous avez déjà une recherche en cours.');
   if (activeSpotOf(state, userId)) fail('busy_spot', 'Vous avez déjà annoncé votre départ.');
 }
@@ -325,6 +327,7 @@ function updateProfile(state, userId, { pseudo, settings } = {}) {
     if (typeof settings.reminders === 'boolean') u.settings.reminders = settings.reminders;
     if (typeof settings.leaderboard === 'boolean') u.settings.leaderboard = settings.leaderboard;
     if (['fr', 'en'].includes(settings.lang)) u.settings.lang = settings.lang; // langue des notifications push
+    if (settings.tz && validTz(settings.tz) === settings.tz) u.settings.tz = settings.tz; // heure écrite dans les messages
   }
 }
 
@@ -461,7 +464,7 @@ export function spotLengthCm(vehicle, quality, customCm) {
 function setParking(state, userId, { lat, lng, vehicleId, quality = null, customCm = null } = {}, now) {
   getUser(state, userId);
   if (activeSpotOf(state, userId)) fail('busy_spot', 'Vous avez déjà annoncé votre départ.');
-  if (activeReservationOf(state, userId)) fail('busy_reservation', 'Vous avez une réservation en cours.');
+  if (activeReservationOf(state, userId)) fail('busy_reservation', 'Vous avez un échange en cours.');
   const p = { lat: Number(lat), lng: Number(lng) };
   if (!isValidPoint(p)) fail('position_required', 'Position de la voiture inconnue.');
   const v = ownVehicle(state, userId, vehicleId);
@@ -546,7 +549,7 @@ function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfor
 function cancelSearch(state, userId, _p, now) {
   const s = activeSearchOf(state, userId);
   if (!s) fail('no_search', 'Aucune recherche en cours.');
-  if (s.status === 'reserved') fail('use_cancel_reservation', 'Vous avez une réservation : utilisez « Annuler ma réservation ».');
+  if (s.status === 'reserved') fail('use_cancel_reservation', "Vous avez un échange en cours : utilisez « Annuler l'échange ».");
   if (s.currentOfferId) {
     const o = state.offers[s.currentOfferId];
     if (o) releaseOffer(state, o, 'cancelled', now, { exclude: false });
@@ -825,7 +828,7 @@ function createReservation(state, offer, now, auto) {
     now,
     seeker.id,
     'reserved',
-    `Place réservée ! Repérez la ${vehicleLabel(gv)} de ${giver.pseudo}. Arrivée prévue ${clockText(expectedAt)}.`,
+    `Place trouvée ! Repérez la ${vehicleLabel(gv)} de ${giver.pseudo}. Arrivée prévue ${clockFor(seeker, expectedAt)}.`,
     'success',
   );
   notify(
@@ -834,8 +837,8 @@ function createReservation(state, offer, now, auto) {
     giver.id,
     'reserved',
     auto
-      ? `Sans réponse de votre part, la place a été réservée automatiquement pour ${seeker.pseudo} (${vehicleLabel(sv)}).`
-      : `Place réservée pour ${seeker.pseudo} (${vehicleLabel(sv)}). Arrivée prévue ${clockText(expectedAt)}.`,
+      ? `Sans réponse de votre part, l'échange avec ${seeker.pseudo} (${vehicleLabel(sv)}) a été confirmé automatiquement.`
+      : `${seeker.pseudo} vient prendre votre place (${vehicleLabel(sv)}). Arrivée prévue ${clockFor(giver, expectedAt)}.`,
     'success',
   );
   return id;
@@ -879,7 +882,7 @@ function convertToReport(state, spot, now, origin) {
 
 function myReservation(state, userId, role) {
   const r = activeReservationOf(state, userId);
-  if (!r) fail('no_reservation', 'Aucune réservation en cours.');
+  if (!r) fail('no_reservation', 'Aucun échange en cours.');
   if (role === 'giver' && r.giverId !== userId) fail('not_giver', 'Action réservée à celui qui libère la place.');
   if (role === 'seeker' && r.seekerId !== userId) fail('not_seeker', 'Action réservée à celui qui arrive.');
   return r;
@@ -934,7 +937,7 @@ function giverStopWaiting(state, userId, _p, now) {
   r.outcome = absent ? 'no_show' : 'late';
   if (absent) {
     seeker.marks.noShow.push(now);
-    applyReliability(state, now, seeker.id, R.noShow, 'Absence sans prévenir à une réservation');
+    applyReliability(state, now, seeker.id, R.noShow, 'Absence sans prévenir à un échange');
   } else {
     seeker.marks.late.push(now);
     const d = repeatPenalty(R.lateRepeat, recentCount(seeker.marks.late, now));
@@ -973,7 +976,7 @@ function cancelReservation(state, userId, _p, now) {
   search.status = 'cancelled';
   search.endedAt = now;
   reopenSpot(state, spot, now, { urgent: r.giverReady, excludeSearchId: search.id });
-  notify(state, now, r.giverId, 'cancelled', `${seeker.pseudo} a annulé sa réservation. Nous cherchons un autre conducteur.`, 'warn');
+  notify(state, now, r.giverId, 'cancelled', `${seeker.pseudo} a annulé l'échange. Nous cherchons un autre conducteur.`, 'warn');
   runMatching(state, now);
 }
 
@@ -1007,7 +1010,7 @@ function giverCancel(state, userId, { leave = true } = {}, now) {
       r.seekerId,
       'cancelled',
       leave
-        ? `${giver.pseudo} a dû partir sans attendre : la place n'est plus réservée (signalement non garanti). La recherche continue.`
+        ? `${giver.pseudo} a dû partir sans attendre : sa place devient un simple signalement, non garanti. La recherche continue.`
         : `${giver.pseudo} a annulé son départ : la place n'est plus disponible. La recherche continue.`,
       'warn',
     );
@@ -1041,7 +1044,7 @@ function cantPark(state, userId, { reason, sizeHint } = {}, now) {
   if (!pos || distanceM(pos, spot) > proximityLimitM(pos)) {
     fail(
       'too_far',
-      "Le GPS ne vous détecte pas à proximité de la place : ce motif n'est pas accepté. Si vous souhaitez abandonner, utilisez « Annuler ma réservation ».",
+      "Le GPS ne vous détecte pas à proximité de la place : ce motif n'est pas accepté. Si vous souhaitez abandonner, utilisez « Annuler l'échange ».",
     );
   }
   const search = state.searches[r.searchId];
@@ -1111,20 +1114,45 @@ function confirmTransmission(state, userId, _p, now) {
   if (r.giverConfirmedAt && r.seekerConfirmedAt) finalizeTransmission(state, r, now);
 }
 
+const monthFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' });
+
+/** Mois en cours à l'heure de Paris (« 2026-12 ») : les compteurs du mois repartent à zéro le 1er. */
+export function monthKey(now) {
+  const p = Object.fromEntries(monthFormat.formatToParts(new Date(now)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}`;
+}
+
+/** Récompenses obtenues ce mois-ci entre `u` et `otherId`, dans un sens ou dans l'autre. */
+function pairCountThisMonth(u, otherId, now) {
+  return u?.pairMonth?.key === monthKey(now) ? u.pairMonth.n[otherId] || 0 : 0;
+}
+
+function countPair(u, otherId, now) {
+  const key = monthKey(now);
+  if (u.pairMonth?.key !== key) u.pairMonth = { key, n: {} };
+  u.pairMonth.n[otherId] = (u.pairMonth.n[otherId] || 0) + 1;
+}
+
+/** Deux personnes qui font trop d'échanges ensemble : l'échange ne compte plus (ou null). */
+export function pairLimitReason(state, a, b, now) {
+  const max = RULES.pairRewardMaxPerMonth;
+  if (pairCountThisMonth(state.users[a], b, now) >= max) {
+    return `vous avez déjà été récompensés ${max} fois ensemble ce mois-ci (remise à zéro le 1er)`;
+  }
+  const pairWindow = RULES.pairRewardCooldownH * 60 * MIN;
+  const recent = state.rewards.some(
+    (x) => now - x.at < pairWindow && ((x.giverId === a && x.seekerId === b) || (x.giverId === b && x.seekerId === a)),
+  );
+  return recent ? `vous avez déjà été récompensés ensemble ces dernières ${RULES.pairRewardCooldownH} h` : null;
+}
+
 /** Raison pour laquelle une transmission ne rapporterait pas de points (ou null). */
 export function noRewardReason(state, giverId, seekerId, now) {
   const g = state.users[giverId];
   if (g.lastRewardAt && now - g.lastRewardAt < RULES.giverRewardCooldownMin * MIN) {
     return `vous avez déjà reçu des points il y a moins de ${RULES.giverRewardCooldownMin} min`;
   }
-  const pairWindow = RULES.pairRewardCooldownH * 60 * MIN;
-  const pair = state.rewards.some(
-    (x) =>
-      now - x.at < pairWindow &&
-      ((x.giverId === giverId && x.seekerId === seekerId) || (x.giverId === seekerId && x.seekerId === giverId)),
-  );
-  if (pair) return `vous avez déjà été récompensés ensemble ces dernières ${RULES.pairRewardCooldownH} h`;
-  return null;
+  return pairLimitReason(state, giverId, seekerId, now);
 }
 
 function finalizeTransmission(state, r, now, { noPointsReason = null, auto = false } = {}) {
@@ -1140,18 +1168,21 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
   search.status = 'done';
   search.endedAt = now;
 
+  const tooOften = pairLimitReason(state, giver.id, seeker.id, now); // toujours les deux mêmes : ne compte plus
   const reason = noPointsReason || noRewardReason(state, giver.id, seeker.id, now);
   const points = reason ? 0 : RULES.pointsPerTransmission;
   if (points) {
     giver.points += points;
     giver.lastRewardAt = now;
     state.rewards.push({ at: now, giverId: giver.id, seekerId: seeker.id });
+    countPair(giver, seeker.id, now);
+    countPair(seeker, giver.id, now);
     addHelp(giver, now, spot, 'give'); // classement du quartier (seulement les échanges qui rapportent des points)
   }
   r.pointsAwarded = points;
   r.noPointsReason = reason;
   counters(state).transmissions++;
-  const bonus = RULES.reliability.successBonus;
+  const bonus = tooOften ? 0 : RULES.reliability.successBonus;
   const gBefore = giver.reliability;
   giver.reliability = clamp(gBefore + bonus, 0, 100);
   addHistory(giver, now, points ? 'Place transmise' : `Place transmise, sans points (${reason})`, points, giver.reliability - gBefore);
@@ -1418,7 +1449,7 @@ function tickReservation(state, r, now) {
         now,
         r.seekerId,
         'dont_block',
-        `${giver.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. Votre réservation reste active.`,
+        `${giver.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. L'échange reste actif.`,
         'warn',
       );
     }
@@ -1448,7 +1479,7 @@ function tickReservation(state, r, now) {
       now,
       r.seekerId,
       'late',
-      `Vous avez du retard. Votre réservation risque d'être annulée si vous n'arrivez pas dans les ${RULES.lateToleranceMin} prochaines minutes.`,
+      `Vous avez du retard. L'échange risque d'être annulé si vous n'arrivez pas dans les ${RULES.lateToleranceMin} prochaines minutes.`,
       'warn',
     );
   }
@@ -1472,8 +1503,8 @@ function tickReservation(state, r, now) {
     spot.endedAt = now;
     if (state.parkings[spot.userId]) delete state.parkings[spot.userId];
     if (search) resumeSearch(search, spot.id);
-    notify(state, now, r.seekerId, 'expired', 'La réservation a expiré. La recherche continue.', 'warn');
-    notify(state, now, r.giverId, 'expired', 'La réservation a expiré faute de réponse.', 'warn');
+    notify(state, now, r.seekerId, 'expired', "L'échange a expiré. La recherche continue.", 'warn');
+    notify(state, now, r.giverId, 'expired', "L'échange a expiré faute de réponse.", 'warn');
   }
 }
 
@@ -1511,6 +1542,7 @@ function removeUserData(state, userId) {
     if (o.id === userId) continue;
     if (o.partners?.some((p) => p.id === userId)) o.partners = o.partners.filter((p) => p.id !== userId);
     if (o.blocked?.some((x) => x.id === userId)) o.blocked = o.blocked.filter((x) => x.id !== userId);
+    if (o.pairMonth?.n[userId]) delete o.pairMonth.n[userId];
     for (const f of o.flags || []) {
       if (f.by === userId) {
         f.by = `supprime-${f.resId}`;
@@ -1640,12 +1672,16 @@ function rateExchange(state, userId, { resId, stars } = {}, now) {
   if (now - p.at > RULES.rating.windowDays * DAY) fail('rating_expired', 'Il est trop tard pour noter cet échange.');
   const n = Number(stars);
   if (!Number.isInteger(n) || n < 1 || n > 5) fail('rating_invalid', 'Choisissez de 1 à 5 étoiles.');
+  // une même personne ne compte qu'une fois dans la moyenne : sa nouvelle note remplace la précédente
+  // (parmi ses échanges des 30 derniers jours), sinon deux amis pourraient se gonfler leur note
+  const before = u.partners.find((x) => x.resId !== p.resId && x.id === p.id && x.stars && x.inAverage !== false);
+  if (before) before.inAverage = false;
   p.rate = 'done';
   p.stars = n;
   const t = state.users[p.id];
   if (t) {
-    t.ratingSum = (t.ratingSum || 0) + n;
-    t.ratingCount = (t.ratingCount || 0) + 1;
+    t.ratingSum = (t.ratingSum || 0) + n - (before?.stars || 0);
+    t.ratingCount = (t.ratingCount || 0) + (before ? 0 : 1);
   }
   return { stars: n };
 }
@@ -1827,7 +1863,7 @@ export function moderate(state, op, { userId, days, id } = {}, now) {
     u.flags = [];
   } else if (op === 'delete') {
     // Même effacement que « Supprimer mon compte », jamais au milieu d'un échange
-    if (accountBusy(state, u.id)) fail('account_busy', `${u.pseudo} a une recherche, un départ ou une réservation en cours : réessayez plus tard.`);
+    if (accountBusy(state, u.id)) fail('account_busy', `${u.pseudo} a une recherche, un départ ou un échange en cours : réessayez plus tard.`);
     removeUserData(state, u.id);
   } else fail('op_unknown', 'Opération inconnue.');
   return { ok: true };
@@ -1871,7 +1907,7 @@ export function publicStats(state, now) {
 function deleteAccount(state, userId, { confirm } = {}) {
   if (confirm !== 'SUPPRIMER') fail('confirm_required', 'Confirmation manquante.');
   if (accountBusy(state, userId)) {
-    fail('account_busy', 'Terminez ou annulez d’abord votre recherche, votre départ ou votre réservation en cours.');
+    fail('account_busy', 'Terminez ou annulez d’abord votre recherche, votre départ ou votre échange en cours.');
   }
   removeUserData(state, userId);
   return { deleted: true };
@@ -1913,6 +1949,8 @@ function prune(state, now) {
   for (const u of Object.values(state.users)) {
     if (u.partners?.some((p) => now - p.at > keep)) u.partners = u.partners.filter((p) => now - p.at <= keep);
   }
+  const month = monthKey(now);
+  for (const u of Object.values(state.users)) if (u.pairMonth && u.pairMonth.key !== month) delete u.pairMonth;
   const win = RULES.reliability.windowDays * DAY;
   for (const u of Object.values(state.users)) {
     for (const k of Object.keys(u.marks)) {
@@ -2029,7 +2067,7 @@ function giverStatusView(state, r, spot, now) {
     const w = walkMin(pos, spot);
     return { code: 'rejoint', text: `${g.pseudo} rejoint son véhicule – environ ${minutesText(w)}`, walkMin: w };
   }
-  if (spot.readyBy > now) return { code: 'prevu', text: `${g.pseudo} libère la place d'ici ${clockText(spot.readyBy)}` };
+  if (spot.readyBy > now) return { code: 'prevu', text: `${g.pseudo} libère la place d'ici ${clockFor(state.users[r.seekerId], spot.readyBy)}` };
   return { code: 'inconnu', text: `${g.pseudo} doit rejoindre son véhicule` };
 }
 
@@ -2085,6 +2123,7 @@ function reservationView(state, r, userId, now) {
     lateMin,
     lateWarning: role === 'seeker' && !arrived && now >= r.expectedAt,
     latePrompt: role === 'giver' && r.latePromptOpen,
+    noPoints: role === 'giver' ? pairLimitReason(state, r.giverId, r.seekerId, now) : null,
     waitOptions: RULES.waitMoreOptionsMin,
     dontBlock: role === 'seeker' && arrived && !r.giverReady,
     giverReminder: role === 'giver' && !r.giverReady && !!r.giverRemindedAt,

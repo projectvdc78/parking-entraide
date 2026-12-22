@@ -75,12 +75,41 @@ export function minutesText(min) {
   return `${m} min`;
 }
 
-export function clockText(ts) {
+const clockFormats = new Map();
+
+/**
+ * « 18 h 25 ». Sans fuseau : l'heure du téléphone. Le serveur, lui, n'est pas à l'heure de la personne
+ * (il tourne en temps universel) : il doit toujours donner le fuseau (`tz`, ex. « Europe/Paris »).
+ */
+export function clockText(ts, tz) {
   if (!Number.isFinite(ts)) return '—';
+  if (tz) {
+    let f = clockFormats.get(tz);
+    if (!f) {
+      f = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      clockFormats.set(tz, f);
+    }
+    const p = Object.fromEntries(f.formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
+    return `${Number(p.hour) % 24} h ${p.minute}`;
+  }
   const d = new Date(ts);
   const h = d.getHours();
   const m = String(d.getMinutes()).padStart(2, '0');
   return `${h} h ${m}`;
+}
+
+/** Date et heure sur le téléphone : « 18 h 25 » aujourd'hui, sinon « hier à 18 h 25 », « le 20 déc. à 18 h 25 ». */
+export function whenText(ts, now = Date.now(), lang = globalThis.__peLang) {
+  if (!Number.isFinite(ts)) return '—';
+  const clock = clockText(ts);
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  if (ts >= midnight.getTime()) return clock;
+  midnight.setDate(midnight.getDate() - 1);
+  const en = lang === 'en';
+  if (ts >= midnight.getTime()) return en ? `yesterday at ${clock}` : `hier à ${clock}`;
+  const day = new Date(ts).toLocaleDateString(en ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'short' });
+  return en ? `${day} at ${clock}` : `le ${day} à ${clock}`;
 }
 
 export function reliabilityLabel(r) {

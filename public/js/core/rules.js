@@ -63,7 +63,11 @@ export const RULES = {
   // §29/§30 — points et anti-triche
   pointsPerTransmission: 10,
   giverRewardCooldownMin: 30,
+  // Deux mêmes personnes, dans un sens ou dans l'autre : une récompense par 24 h, et 3 par mois au plus.
+  // Au-delà, l'échange reste possible mais ne rapporte plus ni points, ni fiabilité, ni place au classement.
+  // Le compteur repart à zéro le 1er de chaque mois (heure de Paris).
   pairRewardCooldownH: 24,
+  pairRewardMaxPerMonth: 3,
 
   // §32 — signalements
   reportTtlMin: 5,

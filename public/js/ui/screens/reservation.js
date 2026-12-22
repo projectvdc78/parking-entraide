@@ -1,4 +1,4 @@
-// §17 à §28 — réservation en cours, côté donneur et côté conducteur qui arrive.
+// §17 à §28 — échange en cours, côté donneur et côté conducteur qui arrive.
 import { html, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Banner, Card, Modal, Swatch, Stepper, Plate } from '../components.js';
 import { COLOR_SWATCH, clockText, minutesText, distanceText } from '../../core/format.js';
@@ -20,7 +20,7 @@ function VehicleToSpot({ vehicle, pseudo, reliabilityLabel, rating }) {
   </div>`;
 }
 
-/** Signaler l'autre conducteur pendant la réservation (absent, agressif, véhicule différent…). */
+/** Signaler l'autre conducteur pendant l'échange (absent, agressif, véhicule différent…). */
 function FlagLink({ ctx, r }) {
   return html`<button type="button" class="link-btn flag-link" onClick=${() => ctx.setModal({ type: 'flag', data: { resId: r.id, pseudo: r.other.pseudo } })}>
     Signaler un problème avec ${r.other.pseudo}
@@ -74,7 +74,7 @@ function SeekerView({ ctx, r }) {
   const lateLeft = Math.max(0, Math.ceil((r.toleranceUntil - ctx.now()) / 1000));
   return html`<div class="reservation">
     <div class="res-head">
-      <span class="res-tag">Place réservée</span>
+      <span class="res-tag">Place trouvée</span>
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}</span>
     </div>
     ${ctx.nav && !r.myConfirmed ? html`<${NavPanel} nav=${ctx.nav} />` : null}
@@ -82,13 +82,15 @@ function SeekerView({ ctx, r }) {
     <div class=${`giver-status gs-${g.code}`}>
       <span class="gs-dot" aria-hidden="true"></span><b>${g.text}</b>
     </div>
-    <div class="eta-line">Vous : <b>${r.seeker.arrived ? 'à proximité de la place' : `environ ${minutesText(r.seeker.etaMin)}`}</b>${r.seeker.distM != null && !r.seeker.arrived ? html` <span class="muted">(${distanceText(r.seeker.distM)})</span>` : null}</div>
+    ${ctx.nav?.progress?.next && !ctx.nav.arrived && !r.seeker.arrived && !r.myConfirmed
+      ? null // le guidage affiche déjà la distance et le temps par la route : pas deux chiffres différents
+      : html`<div class="eta-line">Vous : <b>${r.seeker.arrived ? 'à proximité de la place' : `environ ${minutesText(r.seeker.etaMin)}`}</b>${r.seeker.distM != null && !r.seeker.arrived ? html` <span class="muted">(${distanceText(r.seeker.distM)})</span>` : null}</div>`}
 
     ${r.lateWarning
-      ? html`<${Banner} tone="danger" icon="!">Vous avez du retard. Votre réservation risque d'être annulée si vous n'arrivez pas dans les ${Math.ceil(lateLeft / 60)} prochaines minutes.</${Banner}>`
+      ? html`<${Banner} tone="danger" icon="!">Vous avez du retard. L'échange risque d'être annulé si vous n'arrivez pas dans les ${Math.ceil(lateLeft / 60)} prochaines minutes.</${Banner}>`
       : null}
     ${r.dontBlock
-      ? html`<${Banner} tone="warn" icon="↻">${r.other.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. Votre réservation reste active.</${Banner}>`
+      ? html`<${Banner} tone="warn" icon="↻">${r.other.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. L'échange reste actif.</${Banner}>`
       : null}
     ${r.otherConfirmed && !r.myConfirmed ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Place transmise ». Garez-vous puis confirmez.</${Banner}>` : null}
     ${r.other.position?.approx ? html`<p class="muted small">Position de ${r.other.pseudo} approximative tant qu'il n'est pas près de sa voiture (confidentialité).</p>` : null}
@@ -101,14 +103,14 @@ function SeekerView({ ctx, r }) {
     ${!r.nearSpot && !r.seeker.arrived && !r.myConfirmed ? html`<p class="muted small center">Disponible quand le GPS vous détecte à proximité de la place.</p>` : null}
     <div class="row">
       <${Btn} kind="ghost" onClick=${() => setSheet('cant')}>Je ne peux pas me garer</${Btn}>
-      <${Btn} kind="ghost" onClick=${() => setSheet('cancel')}>Annuler ma réservation</${Btn}>
+      <${Btn} kind="ghost" onClick=${() => setSheet('cancel')}>Annuler l'échange</${Btn}>
     </div>
     <${FlagLink} ctx=${ctx} r=${r} />
     <${SimControls} ctx=${ctx} />
     ${sheet === 'cant' ? html`<${CantParkSheet} ctx=${ctx} onClose=${() => setSheet(null)} />` : null}
     ${sheet === 'cancel'
       ? html`<${Modal} onClose=${() => setSheet(null)}>
-          <h2>Annuler ma réservation ?</h2>
+          <h2>Annuler l'échange ?</h2>
           <p>${r.other.pseudo} vous attend peut-être. Une annulation très rapide n'a pas d'impact ; une annulation tardive fait baisser votre fiabilité.</p>
           <div class="row">
             <${Btn} kind="ghost" onClick=${() => setSheet(null)}>Garder</${Btn}>
@@ -127,7 +129,7 @@ function GiverView({ ctx, r }) {
   const farFromCar = carDist != null && carDist > RULES.giverPreciseWithinM + Math.min(ctx.pos.acc || 0, RULES.maxAccuracyBonusM);
   return html`<div class="reservation">
     <div class="res-head">
-      <span class="res-tag green">Place réservée par ${r.other.pseudo}</span>
+      <span class="res-tag green">${`${r.other.pseudo} vient prendre votre place`}</span>
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)}</span>
     </div>
     <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} />
@@ -147,6 +149,7 @@ function GiverView({ ctx, r }) {
       ? html`<${Banner} tone="info" icon="…">En attente de la confirmation de ${r.other.pseudo} (« Je suis garé »). Vous pouvez reprendre la route : la transmission sera validée automatiquement dans ${RULES.singleConfirmCloseMin} min.</${Banner}>`
       : html`<${Btn} big kind="primary" disabled=${!r.seeker.arrived} busy=${ctx.busy === 'confirmTransmission'} onClick=${() => ctx.act('confirmTransmission')}>Place transmise</${Btn}>`}
     ${!r.seeker.arrived ? html`<p class="muted small center">« Place transmise » sera disponible quand ${r.other.pseudo} sera à proximité.</p>` : null}
+    ${r.noPoints && !r.myConfirmed ? html`<${Banner} tone="info" icon="★">${`Cet échange ne rapportera pas de points : ${r.noPoints}. Merci de continuer à aider !`}</${Banner}>` : null}
     <div class="row">
       <${Btn} kind="ghost" onClick=${() => setSheet('leave')}>Je dois partir</${Btn}>
     </div>

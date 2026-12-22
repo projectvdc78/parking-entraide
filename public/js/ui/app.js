@@ -249,10 +249,13 @@ export function App({ backend, position, modeInfo }) {
     [backend, toast],
   );
 
-  // Langue des notifications envoyées par le serveur : celle de l'appli sur ce téléphone
+  // Messages envoyés par le serveur : dans la langue de l'appli, et à l'heure de ce téléphone
   const serverLang = view?.me?.settings?.lang || 'fr';
+  const serverTz = view?.me?.settings?.tz || 'Europe/Paris';
   useEffect(() => {
-    if (view?.me && serverLang !== getLang()) backend.call('updateProfile', { settings: { lang: getLang() } }).catch(() => {});
+    if (!view?.me) return;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || serverTz;
+    if (serverLang !== getLang() || serverTz !== tz) backend.call('updateProfile', { settings: { lang: getLang(), tz } }).catch(() => {});
   }, [!!view?.me, serverLang]);
 
   useEffect(() => {

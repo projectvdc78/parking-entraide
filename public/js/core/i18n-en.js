@@ -111,7 +111,7 @@ export default {
   // ----- Engine: profile and vehicles -----
   'Compte introuvable. Créez un nouveau profil.': 'Account not found. Create a new profile.',
   "Enregistrez d'abord votre véhicule.": 'Save your vehicle first.',
-  'Vous avez déjà une réservation en cours.': 'You already have a reservation in progress.',
+  'Vous avez déjà un échange en cours.': 'You already have an exchange in progress.',
   'Vous avez déjà une recherche en cours.': 'You already have a search in progress.',
   'Vous avez déjà annoncé votre départ.': 'You have already announced your departure.',
   "Choisissez un pseudonyme d'au moins 2 caractères.": 'Choose a username of at least 2 characters.',
@@ -127,20 +127,20 @@ export default {
   'Vous pouvez enregistrer 5 véhicules au maximum.': 'You can save up to 5 vehicles.',
   'Véhicule manquant.': 'Vehicle missing.',
   'Ce véhicule est utilisé par une recherche ou une annonce en cours.': 'This vehicle is used by a search or an announcement in progress.',
-  'Vous avez une réservation en cours.': 'You have a reservation in progress.',
+  'Vous avez un échange en cours.': 'You have an exchange in progress.',
   'Position de la voiture inconnue.': 'Car position unknown.',
   'Réponse inconnue.': 'Unknown answer.',
   'Aucune place enregistrée.': 'No saved parking spot.',
   "Votre départ est annoncé : utilisez les boutons de l'annonce.": 'Your departure is announced: use the announcement buttons.',
   'Confirmation manquante.': 'Confirmation missing.',
-  "Terminez ou annulez d'abord votre recherche, votre départ ou votre réservation en cours.": 'First finish or cancel your current search, departure or reservation.',
+  "Terminez ou annulez d'abord votre recherche, votre départ ou votre échange en cours.": 'First finish or cancel your current search, departure or exchange.',
   'Abonnement aux notifications invalide.': 'Invalid notification subscription.',
 
   // ----- Engine: search and matching -----
   'Indiquez votre destination.': 'Enter your destination.',
   'Activez la localisation (ou la position simulée) pour lancer la recherche.': 'Turn on location (or the simulated position) to start the search.',
   'Aucune recherche en cours.': 'No search in progress.',
-  'Vous avez une réservation : utilisez « Annuler ma réservation ».': 'You have a reservation: use “Cancel my reservation”.',
+  "Vous avez un échange en cours : utilisez « Annuler l'échange ».": 'You have an exchange in progress: use “Cancel the exchange”.',
   'Une place compatible va se libérer à {a} de votre destination. Vous aviez demandé {b}. Voulez-vous quand même la voir ?':
     'A suitable spot will become free {a} from your destination. You asked for {b}. Do you still want to see it?',
   'Une place compatible va se libérer à {a} de votre destination.': 'A suitable spot will become free {a} from your destination.',
@@ -150,16 +150,16 @@ export default {
   "Cette demande n'existe plus.": 'This request no longer exists.',
   "Cette demande n'est plus d'actualité.": 'This request is no longer current.',
   "Le conducteur qui libère la place n'a pas pu accepter. La recherche continue.": 'The driver leaving the spot could not accept. The search continues.',
-  'Place réservée ! Repérez la {a} de {b}. Arrivée prévue {c}.': "Spot reserved! Look for {b}'s {a}. Expected arrival {c}.",
-  'Sans réponse de votre part, la place a été réservée automatiquement pour {a} ({b}).': 'As you did not answer, the spot was reserved automatically for {a} ({b}).',
-  'Place réservée pour {a} ({b}). Arrivée prévue {c}.': 'Spot reserved for {a} ({b}). Expected arrival {c}.',
+  'Place trouvée ! Repérez la {a} de {b}. Arrivée prévue {c}.': "Spot found! Look for {b}'s {a}. Expected arrival {c}.",
+  "Sans réponse de votre part, l'échange avec {a} ({b}) a été confirmé automatiquement.": 'As you did not answer, the exchange with {a} ({b}) was confirmed automatically.',
+  '{a} vient prendre votre place ({b}). Arrivée prévue {c}.': '{a} is coming to take your spot ({b}). Expected arrival {c}.',
   'Proposition expirée : sans réponse, la place a été proposée à quelqu\'un d\'autre.': 'Offer expired: without an answer, the spot was offered to someone else.',
   'Recherche arrêtée automatiquement après {a} min. Relancez-la si besoin.': 'Search stopped automatically after {a} min. Start it again if needed.',
   "Aucun conducteur de l'application n'a pu venir à temps. Votre place reste visible quelques minutes comme signalement. Merci !":
     'No driver on the app could make it in time. Your spot stays visible for a few minutes as a report. Thank you!',
 
-  // ----- Engine: reservation -----
-  'Aucune réservation en cours.': 'No reservation in progress.',
+  // ----- Engine: exchange -----
+  'Aucun échange en cours.': 'No exchange in progress.',
   'Action réservée à celui qui libère la place.': 'Only the driver leaving the spot can do this.',
   'Action réservée à celui qui arrive.': 'Only the arriving driver can do this.',
   'Vous semblez encore à {a} de votre voiture. Appuyez quand vous y êtes installé.': 'You still seem to be {a} from your car. Tap once you are inside it.',
@@ -167,7 +167,7 @@ export default {
   'Le conducteur est déjà arrivé à proximité.': 'The driver has already arrived nearby.',
   "Le conducteur n'est pas encore en retard.": 'The driver is not late yet.',
   '{a} accepte de vous attendre encore {b} min.': '{a} agrees to wait {b} more min for you.',
-  'Absence sans prévenir à une réservation': 'No-show at a reservation without notice',
+  'Absence sans prévenir à un échange': 'No-show at an exchange without notice',
   'Retards répétés': 'Repeated delays',
   'Retard ponctuel (sans sanction)': 'One-off delay (no penalty)',
   'Vous aviez trop de retard : la place a été réattribuée à un autre conducteur. La recherche continue.':
@@ -176,21 +176,21 @@ export default {
   'Annulation très rapide (sans impact)': 'Very quick cancellation (no impact)',
   'Annulation suffisamment tôt (faible impact)': 'Early enough cancellation (low impact)',
   'Annulation tardive': 'Late cancellation',
-  '{a} a annulé sa réservation. Nous cherchons un autre conducteur.': '{a} cancelled their reservation. We are looking for another driver.',
+  "{a} a annulé l'échange. Nous cherchons un autre conducteur.": '{a} cancelled the exchange. We are looking for another driver.',
   'Aucune annonce en cours.': 'No announcement in progress.',
   Annulation: 'Cancellation',
   'Annulation du départ': 'Departure cancelled',
   'Départ sans attendre alors que le conducteur arrivait': 'Left without waiting while the driver was coming',
-  '{a} a dû partir sans attendre : la place n\'est plus réservée (signalement non garanti). La recherche continue.':
-    '{a} had to leave without waiting: the spot is no longer reserved (report not guaranteed). The search continues.',
+  '{a} a dû partir sans attendre : sa place devient un simple signalement, non garanti. La recherche continue.':
+    '{a} had to leave without waiting: their spot becomes a simple report, not guaranteed. The search continues.',
   "{a} a annulé son départ : la place n'est plus disponible. La recherche continue.": '{a} cancelled their departure: the spot is no longer available. The search continues.',
   "La place proposée n'est plus disponible. La recherche continue.": 'The offered spot is no longer available. The search continues.',
   'Place signalée en partant (merci !)': 'Spot reported when leaving (thank you!)',
   "Merci d'avoir alerté la communauté ! Pas de transmission confirmée = pas de points.": 'Thanks for alerting the community! No confirmed handover = no points.',
   'Annonce annulée.': 'Announcement cancelled.',
   'Choisissez un motif.': 'Choose a reason.',
-  'Le GPS ne vous détecte pas à proximité de la place : ce motif n\'est pas accepté. Si vous souhaitez abandonner, utilisez « Annuler ma réservation ».':
-    'GPS does not detect you near the spot: this reason is not accepted. If you want to give up, use “Cancel my reservation”.',
+  'Le GPS ne vous détecte pas à proximité de la place : ce motif n\'est pas accepté. Si vous souhaitez abandonner, utilisez « Annuler l\'échange ».':
+    'GPS does not detect you near the spot: this reason is not accepted. If you want to give up, use “Cancel the exchange”.',
   'Places régulièrement mal décrites': 'Spots often badly described',
   'Place inadaptée signalée sur place (sans malus)': 'Unsuitable spot reported on site (no penalty)',
   'Merci, aucun malus. Nous cherchons une autre place pour vous.': 'Thanks, no penalty. We are looking for another spot for you.',
@@ -204,6 +204,7 @@ export default {
   'Votre position GPS est trop loin de la place pour confirmer.': 'Your GPS position is too far from the spot to confirm.',
   '{a} confirme « Je suis garé ». Confirmez « Place transmise » pour valider.': '{a} confirms “I have parked”. Confirm “Spot handed over” to complete.',
   'vous avez déjà reçu des points il y a moins de {a} min': 'you already received points less than {a} min ago',
+  'vous avez déjà été récompensés {a} fois ensemble ce mois-ci (remise à zéro le 1er)': 'you have already been rewarded together {a} times this month (resets on the 1st)',
   'vous avez déjà été récompensés ensemble ces dernières {a} h': 'you have already been rewarded together in the last {a} hours',
   'Place transmise': 'Spot handed over',
   'Place transmise !': 'Spot handed over!',
@@ -219,14 +220,14 @@ export default {
   '{a} n\'a confirmé ni son départ ni la transmission': '{a} confirmed neither their departure nor the handover',
   "{a} n'a pas confirmé « Je suis garé »": '{a} did not confirm “I have parked”',
   '{a} est à proximité de votre place.': '{a} is near your spot.',
-  "{a} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. Votre réservation reste active.":
-    "{a} is not ready yet. Don't block the street: drive on and go around again if needed. Your reservation stays active.",
+  "{a} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. L'échange reste actif.":
+    "{a} is not ready yet. Don't block the street: drive on and go around again if needed. The exchange stays active.",
   'Votre conducteur arrive dans environ {a} min. Pensez à rejoindre votre voiture.': 'Your driver arrives in about {a} min. Remember to go back to your car.',
-  "Vous avez du retard. Votre réservation risque d'être annulée si vous n'arrivez pas dans les {a} prochaines minutes.":
-    'You are late. Your reservation may be cancelled if you do not arrive within the next {a} minutes.',
+  "Vous avez du retard. L'échange risque d'être annulé si vous n'arrivez pas dans les {a} prochaines minutes.":
+    'You are late. The exchange may be cancelled if you do not arrive within the next {a} minutes.',
   'Votre conducteur a {a} min de retard. Voulez-vous continuer à l\'attendre ?': 'Your driver is {a} min late. Do you want to keep waiting?',
-  'La réservation a expiré. La recherche continue.': 'The reservation has expired. The search continues.',
-  'La réservation a expiré faute de réponse.': 'The reservation expired without an answer.',
+  "L'échange a expiré. La recherche continue.": 'The exchange has expired. The search continues.',
+  "L'échange a expiré faute de réponse.": 'The exchange expired without an answer.',
   '{a} a confirmé « Place transmise »': '{a} confirmed “Spot handed over”',
   '{a} est prêt': '{a} is ready',
   '{a} est bientôt à son véhicule': '{a} is almost at their vehicle',
@@ -308,8 +309,8 @@ export default {
   'Votre conducteur est en retard': 'Your driver is late',
   'La place va se libérer': 'The spot is about to be free',
   'Transmission de la place': 'Spot handover',
-  'Réservation annulée': 'Reservation cancelled',
+  'Échange annulé': 'Exchange cancelled',
   'Place réattribuée': 'Spot given to someone else',
-  'Réservation expirée': 'Reservation expired',
+  'Échange expiré': 'Exchange expired',
   'Alerte : une place se libère': 'Alert: a spot is becoming free',
 };

@@ -4,7 +4,7 @@ import { Btn, Chips, Section, Card, Banner, Plate } from '../components.js';
 import { PlateInput } from './vehicle.js';
 import { normalizePlate } from '../../core/plate.js';
 import { COMFORT_OPTIONS, comfortChoice } from '../options.js';
-import { meters, clockText } from '../../core/format.js';
+import { meters, whenText } from '../../core/format.js';
 import { COMFORT_LABELS, RULES } from '../../core/rules.js';
 import { soundEnabled, setSoundEnabled, systemNotificationsState, askSystemNotifications } from '../../services/notify.js';
 import { GoogleButton } from '../google-button.js';
@@ -145,6 +145,7 @@ export function Profile({ ctx, onClose }) {
       Les <b>points</b> récompensent les places réellement transmises (+${RULES.pointsPerTransmission}) et vous rendent prioritaire. La <b>fiabilité</b> baisse
       en cas d'annulations tardives, d'absences ou de retards répétés. Ce sont deux choses différentes.
     </p>
+    <p class="muted small">${`Avec une même personne, vous gagnez des points ${RULES.pairRewardMaxPerMonth} fois par mois au maximum. Le compteur repart à zéro le 1er de chaque mois.`}</p>
 
     <${Section} title="Pseudonyme">
       <div class="row nowrap">
@@ -211,8 +212,8 @@ export function Profile({ ctx, onClose }) {
         : null}
       <p class="muted small">
         ${position.mode === 'sim'
-          ? 'Simulation : déplacez-vous sur la carte, et le trajet vers la place se fait tout seul pendant une réservation.'
-          : `GPS : ${ { ok: 'actif', pending: 'en attente…', denied: 'refusé — autorisez la localisation pour ce site', error: 'erreur', idle: 'pas encore demandé', unavailable: 'indisponible' }[position.status()] }. La position n'est partagée que pendant une réservation, puis ne l'est plus.`}
+          ? 'Simulation : déplacez-vous sur la carte, et le trajet vers la place se fait tout seul pendant un échange.'
+          : `GPS : ${ { ok: 'actif', pending: 'en attente…', denied: 'refusé — autorisez la localisation pour ce site', error: 'erreur', idle: 'pas encore demandé', unavailable: 'indisponible' }[position.status()] }. La position n'est partagée que pendant un échange, puis ne l'est plus.`}
       </p>
       ${position.mode === 'sim'
         ? html`<${Btn}
@@ -230,7 +231,7 @@ export function Profile({ ctx, onClose }) {
         ? html`<ul class="history">
             ${view.history.map(
               (h) => html`<li>
-                <span class="muted small">${clockText(h.at)}</span>
+                <span class="muted small">${whenText(h.at, ctx.now())}</span>
                 <span>${h.label}</span>
                 ${h.points ? html`<b class="plus">+${h.points}</b>` : null}
                 ${h.reliability ? html`<b class=${h.reliability > 0 ? 'plus' : 'minus'}>${h.reliability > 0 ? '+' : ''}${h.reliability}%</b>` : null}
@@ -262,7 +263,7 @@ export function Profile({ ctx, onClose }) {
         : null}
       <${DeleteAccount} ctx=${ctx} />
       <${InfoLinks} />
-      <p class="muted small">Parklib — prototype. Fond de carte © OpenStreetMap.</p>
+      <p class="muted small">Parklib · Fond de carte © OpenStreetMap.</p>
     </${Section}>
   </div>`;
 }
