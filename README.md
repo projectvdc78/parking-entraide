@@ -255,6 +255,12 @@ les balises `og:url` / `og:image` de `site/index.html` (aperçu des liens partag
 utilisée par le site est dans `site/site.js` (`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à
 `https://app.parklib.workers.dev/?installer=1`.
 
+**Animations** (`site/style.css`, `site/site.js`, sans bibliothèque) : scène de rue en haut, téléphone fixe qui
+change d'écran pendant « Comment ça marche », cartes qui se superposent, petite voiture qui avance avec la
+page. Elles dépendent de la classe `anim`, posée dans `<head>` seulement si le navigateur sait les faire et si
+le visiteur n'a pas demandé à réduire les animations : sans elle, toute la page reste lisible. Les versions
+française et anglaise gardent les mêmes parties dans le même ordre (vérifié par `tests/site.test.js`).
+
 **Chiffres réels** : le site lit `https://app.parklib.workers.dev/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
 bande « Ils utilisent déjà Parklib », la partie installation et l'appel final. Rien n'est écrit en dur.

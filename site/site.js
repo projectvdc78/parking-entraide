@@ -1,5 +1,5 @@
 // Site de présentation : liens vers l'application (avec le code de parrainage s'il y en a un)
-// et mise en avant des étapes d'installation du téléphone du visiteur.
+// étapes d'installation du téléphone du visiteur, chiffres en direct et animations.
 (function () {
   // Adresse de l'application : à changer ici si elle déménage (nom de domaine…).
   var APP_URL = 'https://app.parklib.workers.dev/';
@@ -74,9 +74,9 @@
         rating: ['avis', 'avis'],
         avg: function (r, n) { return 'note moyenne des conducteurs (' + n + ')'; },
         on: ' sur ',
-        noRating: 'note des conducteurs : pas encore d’avis',
+        noRating: 'note des conducteurs\u00a0: pas encore d’avis',
         likes: function (l, n) { return 'des membres aiment Parklib (' + l + ' sur ' + n + ')'; },
-        noLikes: 'membres qui aiment Parklib : pas encore d’avis',
+        noLikes: 'membres qui aiment Parklib\u00a0: pas encore d’avis',
         dec: ',',
       };
   var word = function (n, pair) {
@@ -91,6 +91,22 @@
       var l = el.querySelector('[data-label]');
       if (l && label) l.textContent = label;
       el.hidden = false;
+    });
+  }
+  // le chiffre monte de 0 à sa vraie valeur quand on le voit
+  function countUp(sel, n) {
+    if (!document.documentElement.classList.contains('anim') || !(n > 0)) return;
+    document.querySelectorAll(sel + ' [data-value]').forEach(function (el) {
+      new IntersectionObserver(function (e, me) {
+        if (!e[0].isIntersecting) return;
+        me.disconnect();
+        var t0 = performance.now();
+        (function step(t) {
+          var k = Math.min(1, Math.max(0, (t - t0) / 900));
+          el.textContent = nb(Math.round(n * (1 - Math.pow(1 - k, 3))));
+          if (k < 1) requestAnimationFrame(step);
+        })(t0);
+      }).observe(el);
     });
   }
   function showStats(s) {
@@ -109,6 +125,9 @@
     if (s.installs > 0) fill('[data-stat-installs]', plural(s.installs, T.installs[0], T.installs[1]));
     if (s.members > 1) fill('[data-stat-join]', nb(s.members));
     document.getElementById('chiffres').hidden = false;
+    countUp('[data-stat="members"]', s.members);
+    countUp('[data-stat="installs"]', s.installs);
+    countUp('[data-stat="exchanges"]', s.exchanges);
     var hero = document.querySelector('[data-stats-line]');
     if (hero) {
       hero.textContent = line.join(' · ');
@@ -165,12 +184,97 @@
     });
   });
 
-  // Téléphone du visiteur : ses étapes d'installation passent en premier
+  // Installation : seulement les étapes du téléphone du visiteur, les autres en un appui
   var ua = navigator.userAgent || '';
   var device = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop';
-  var card = document.querySelector('.install-card[data-device="' + device + '"]');
-  if (card) {
-    card.classList.add('mine');
-    card.parentNode.insertBefore(card, card.parentNode.firstChild);
+  var box = document.querySelector('.install');
+  if (box) {
+    var cards = box.querySelectorAll('.install-card');
+    var tabs = document.createElement('div');
+    tabs.className = 'tabs';
+    tabs.setAttribute('role', 'group');
+    tabs.setAttribute('aria-label', EN ? 'Your device' : 'Votre appareil');
+    var show = function (d) {
+      cards.forEach(function (c) {
+        c.classList.toggle('mine', c.getAttribute('data-device') === d);
+      });
+      tabs.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.getAttribute('data-for') === d));
+      });
+    };
+    cards.forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-for', c.getAttribute('data-device'));
+      b.textContent = c.querySelector('h3').textContent;
+      b.onclick = function () {
+        show(c.getAttribute('data-device'));
+      };
+      tabs.appendChild(b);
+    });
+    box.parentNode.insertBefore(tabs, box);
+    box.classList.add('one');
+    box.parentNode.classList.add('inst');
+    show(device);
   }
+
+  // ----- Animations quand on descend (aucune si le visiteur a demandé à les réduire) -----
+  var root = document.documentElement;
+  if (!root.classList.contains('anim')) return;
+
+  // blocs qui montent en douceur, une seule fois
+  var seen = new IntersectionObserver(
+    function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        seen.unobserve(e.target);
+      });
+    },
+    { rootMargin: '0px 0px -8% 0px', threshold: 0.12 },
+  );
+  document.querySelectorAll('[data-reveal], .card').forEach(function (el) {
+    seen.observe(el);
+  });
+
+  // la scène de rue s'arrête quand on ne la voit plus
+  var hero = document.querySelector('.hero');
+  new IntersectionObserver(function (e) {
+    hero.classList.toggle('off', !e[0].isIntersecting);
+  }).observe(hero);
+
+  // petite voiture de l'en-tête, et téléphone qui change d'écran
+  var story = document.querySelector('.story');
+  var steps = story.querySelectorAll('.steps li');
+  var screens = story.querySelectorAll('.screens img');
+  var current = 0;
+  var waiting = false;
+  screens.forEach(function (i) {
+    i.loading = 'eager'; // le prochain écran est prêt avant qu'on y arrive
+  });
+  function onScroll() {
+    waiting = false;
+    var max = root.scrollHeight - innerHeight;
+    root.style.setProperty('--p', max > 0 ? Math.min(1, Math.max(0, scrollY / max)).toFixed(4) : 0);
+    var r = story.getBoundingClientRect();
+    var p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+    story.style.setProperty('--sp', p.toFixed(3));
+    var n = Math.min(steps.length - 1, Math.floor(p * steps.length));
+    if (n === current) return;
+    current = n;
+    steps.forEach(function (li, k) {
+      li.classList.toggle('on', k === n);
+    });
+    screens.forEach(function (img, k) {
+      img.classList.toggle('on', k === n);
+    });
+  }
+  function ask() {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(onScroll);
+  }
+  addEventListener('scroll', ask, { passive: true });
+  addEventListener('resize', ask);
+  onScroll();
 })();

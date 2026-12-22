@@ -107,3 +107,28 @@ describe('Version anglaise du site (site/en/)', () => {
 test('Google Search Console : balise de vérification sur la page d’accueil', () => {
   assert.match(html, /<meta name="google-site-verification" content="[\w-]{20,}" \/>/);
 });
+
+test('animations : jamais nécessaires pour lire la page, coupées si le visiteur les réduit', () => {
+  const css = readFileSync(`${dir}style.css`, 'utf8');
+  const js = readFileSync(`${dir}site.js`, 'utf8');
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  for (const page of [html, en]) {
+    assert.match(page, /prefers-reduced-motion: reduce\)'\)\.matches\) document\.documentElement\.classList\.add\('anim'\)/);
+    // si le script ne se charge pas, les blocs cachés réapparaissent
+    assert.match(page, /site\.js" onerror="document\.documentElement\.classList\.remove\('anim'\)"/);
+  }
+  // un bloc n'est caché que sous « .anim »
+  assert.match(css, /\n\.anim \[data-reveal\] \{\s+opacity: 0;/);
+  assert.doesNotMatch(css, /\n\[data-reveal\] \{/);
+  assert.match(js, /if \(!root\.classList\.contains\('anim'\)\) return;/);
+});
+
+test('français et anglais : mêmes parties, dans le même ordre, et une page courte', () => {
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  const shape = (page) => [...page.matchAll(/<(section|article|details|li|img|svg)\b(?: class="([^"]*)")?/g)].map((m) => `${m[1]}.${m[2] || ''}`);
+  assert.deepEqual(shape(en), shape(html));
+  for (const page of [html, en]) {
+    const words = page.slice(page.indexOf('<main>'), page.indexOf('</main>')).replace(/<[^>]+>/g, ' ').split(/\s+/).length;
+    assert.ok(words < 700, `${words} mots : la page doit rester courte`);
+  }
+});
