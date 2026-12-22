@@ -307,6 +307,16 @@ export function registerUser(state, { pseudo, bot = false, points = 0, reliabili
   return id;
 }
 
+/** Acceptation des conditions d'utilisation (version en vigueur seulement). */
+export function acceptTerms(state, userId, { version } = {}, now) {
+  const u = getUser(state, userId);
+  if (version !== RULES.termsVersion) fail('terms_outdated', "Les conditions d'utilisation ont changé : relisez-les puis acceptez-les.");
+  u.termsVersion = RULES.termsVersion;
+  u.termsAt = now;
+}
+
+export const termsAccepted = (u) => !!u && (u.bot || u.termsVersion === RULES.termsVersion);
+
 function updateProfile(state, userId, { pseudo, settings } = {}) {
   const u = getUser(state, userId);
   const p = pseudo !== undefined ? cleanPseudo(pseudo) : u.pseudo;
@@ -1867,6 +1877,8 @@ function deleteAccount(state, userId, { confirm } = {}) {
   return { deleted: true };
 }
 
+const SLOW_PRUNE_MS = 10 * MIN;
+
 function prune(state, now) {
   const cutoff = now - RULES.pruneEndedAfterMin * MIN;
   const ended = (x) => x.endedAt != null && x.endedAt < cutoff;
@@ -1878,6 +1890,11 @@ function prune(state, now) {
   for (const [id, s] of Object.entries(state.spots)) {
     if ((s.status === 'transmitted' || s.status === 'cancelled' || s.status === 'expired') && ended(s)) delete state.spots[id];
   }
+  for (const [uid, p] of Object.entries(state.positions || {})) if (now - p.at > 30 * MIN) delete state.positions[uid];
+  // Le reste parcourt tous les comptes : toutes les 10 min seulement, pas à chaque requête. Sans effet
+  // visible : les durées ci-dessous vont de 3 h à 2 ans, et les calculs vérifient eux-mêmes les dates.
+  if (state.prunedAt && now >= state.prunedAt && now - state.prunedAt < SLOW_PRUNE_MS) return;
+  state.prunedAt = now;
   for (const [uid, box] of Object.entries(state.inbox)) {
     const keep = box.filter((n) => now - n.at <= RULES.inboxMaxAgeMin * MIN);
     if (keep.length !== box.length) {
@@ -1887,7 +1904,6 @@ function prune(state, now) {
   }
   const pairWindow = RULES.pairRewardCooldownH * 60 * MIN;
   if (state.rewards.some((x) => now - x.at >= pairWindow)) state.rewards = state.rewards.filter((x) => now - x.at < pairWindow);
-  for (const [uid, p] of Object.entries(state.positions || {})) if (now - p.at > 30 * MIN) delete state.positions[uid];
   // comptes inactifs depuis trop longtemps : supprimés (RGPD)
   const idle = RULES.inactiveAccountDays * DAY;
   for (const u of Object.values(state.users)) {
@@ -2078,6 +2094,15 @@ function reservationView(state, r, userId, now) {
   };
 }
 
+/**
+ * À appeler avant buildView : crée le code de parrainage s'il manque. Ensuite buildView ne fait que lire,
+ * le serveur peut donc l'appeler sur l'état réel, sans suivi des modifications (beaucoup plus rapide).
+ */
+export function prepareView(state, userId) {
+  const u = state.users[userId];
+  if (u && !u.bot) ensureRefCode(state, u);
+}
+
 export function buildView(state, userId, now) {
   const u = state.users[userId];
   if (!u) return { now, me: null };
@@ -2101,6 +2126,7 @@ export function buildView(state, userId, now) {
       referral: referralView(state, u, now),
       rating: { ...publicRating(u), minToShow: RULES.rating.minToShow },
       suspendedUntil: isSuspended(u, now) ? u.suspendedUntil : null,
+      terms: { version: RULES.termsVersion, accepted: termsAccepted(u) },
       appLike: u.appLike ?? null,
       installed: !!u.installedAt,
       favorites: (u.favorites || []).map((f) => ({ ...f })),
@@ -2505,6 +2531,7 @@ function sendFeedback(state, userId, { kind, message, contact, context } = {}, n
 // ---------------------------------------------------------------------------
 
 export const ACTIONS = {
+  acceptTerms,
   sync: () => {},
   updateProfile,
   addVehicle,

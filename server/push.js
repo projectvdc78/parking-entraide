@@ -30,6 +30,7 @@ export async function loadVapidKeys(store, env = {}) {
  */
 export function collectPushes(state, seqBefore, actorId, actorHidden = false) {
   const out = [];
+  if ((state.noteSeq || 0) <= seqBefore) return out; // aucun nouveau message
   for (const [uid, box] of Object.entries(state.inbox || {})) {
     if (uid === actorId && !actorHidden) continue; // l'appli est à l'écran : le message s'y affiche déjà
     const subs = state.users[uid]?.pushSubs;

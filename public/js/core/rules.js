@@ -3,6 +3,8 @@
 // au même endroit, pour pouvoir les ajuster sans toucher au moteur.
 
 export const RULES = {
+  // Conditions d'utilisation (public/conditions.html) : changer la date demande à chacun de les accepter à nouveau
+  termsVersion: '2026-12-22',
   // §5 — marge demandée par celui qui cherche (ajoutée à la longueur de son véhicule).
   // Deux choix seulement (« Serré » retiré à la demande de l'équipe).
   comfortMarginCm: { normal: 50, aise: 100 },

@@ -121,8 +121,9 @@ export class RemoteBackend {
     }
   }
 
-  async register(pseudo) {
-    const j = await this.request('/register', { pseudo });
+  /** terms : version des conditions d'utilisation acceptées (case cochée à l'inscription). */
+  async register(pseudo, { terms } = {}) {
+    const j = await this.request('/register', { pseudo, terms });
     this.token = j.token;
     localStorage.setItem(TOKEN_KEY, j.token);
     this.emit(j.view);
@@ -135,8 +136,8 @@ export class RemoteBackend {
    * sinon enregistre la session sur ce téléphone et renvoie { view, linked }.
    * link : rattacher Google au profil actuel de ce téléphone.
    */
-  async loginGoogle(credential, { pseudo, link = false } = {}) {
-    const j = await this.request('/login', { credential, pseudo, link }, { logoutOn401: false });
+  async loginGoogle(credential, { pseudo, link = false, terms } = {}) {
+    const j = await this.request('/login', { credential, pseudo, link, terms }, { logoutOn401: false });
     if (j.needPseudo) return { needPseudo: true, suggestion: j.suggestion || '' };
     this.token = j.token;
     localStorage.setItem(TOKEN_KEY, j.token);

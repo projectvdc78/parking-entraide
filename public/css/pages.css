@@ -117,18 +117,6 @@ td {
   border-bottom: 1px solid var(--line);
   padding: 8px 6px;
 }
-.ad {
-  margin: 28px 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-.ad-label {
-  display: block;
-  font-size: 0.68rem;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
 footer {
   border-top: 1px solid var(--line);
   margin-top: 32px;

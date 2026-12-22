@@ -12,7 +12,6 @@
 //     pendant une réservation, et effacées dès qu'elle se termine (§19).
 //
 // Routes :
-//   GET  /ads.txt                            -> ligne AdSense (si un identifiant éditeur est configuré)
 //   GET  /api/health                         -> { ok: true, google }
 //   POST /api/register { pseudo }            -> { token, view }   (compte lié à ce téléphone)
 //   POST /api/login { credential, pseudo?, link? } -> connexion Google :
@@ -26,12 +25,13 @@
 //        pour le site de présentation ; totaux seulement, lisibles depuis n'importe quel site
 //   POST /api/admin { code, op, userId?, days? } -> modération (page admin.html), si ADMIN_CODE est défini
 
-import { createState, dispatch, tick, buildView, updatePosition, registerUser, EngineError, dropPushEndpoints, publicStats, moderate } from '../public/js/core/engine.js';
+import { createState, dispatch, tick, buildView, prepareView, updatePosition, registerUser, EngineError, dropPushEndpoints, publicStats, moderate, termsAccepted } from '../public/js/core/engine.js';
+import { RULES } from '../public/js/core/rules.js';
 import { verifyGoogleIdToken, googleKeys, GoogleAuthError } from './google.js';
 import { loadVapidKeys, collectPushes, deliverPushes } from './push.js';
 
 const MAX_BODY = 20000;
-const MAX_USERS = 20000;
+const MAX_USERS = 12000; // l'état tient en mémoire (128 Mo au plus sur Cloudflare, ~6 Ko par compte très actif)
 const MAX_DEVICES = 10; // nombre de téléphones connectés en même temps à un même compte
 
 const enc = new TextEncoder();
@@ -69,13 +69,9 @@ export class HttpError extends Error {
  * @param {object} [o.push]  notifications push : { subject, env?, fetchImpl? } (subject : adresse https du site)
  * @param {string} [o.adminCode]  code de la page de modération (variable ADMIN_CODE, 12 caractères au moins) ; vide = désactivée
  */
-/** Ligne ads.txt d'AdSense à partir de l'identifiant éditeur (« ca-pub-123… » ou « pub-123… »). */
-export function adsTxt(client) {
-  const m = /^(?:ca-)?(pub-\d{10,20})$/.exec(String(client || '').trim());
-  return m ? `google.com, ${m[1]}, DIRECT, f08c47fec0942fa0\n` : null;
-}
+const TERMS_REQUIRED_ACTIONS = new Set(['startSearch', 'announceDeparture', 'reportSpot', 'saveWatch', 'useReferral', 'sendFeedback']);
 
-export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, failDelayMs = 800, google = null, adsense = null, push = null, adminCode = '' } = {}) {
+export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', maxRetries = 10, failDelayMs = 800, google = null, push = null, adminCode = '' } = {}) {
   const adminCodeHash = String(adminCode || '').trim().length >= 12 ? sha256(String(adminCode).trim()) : null;
   // Notifications push : seulement si le stockage sait garder les clés (toujours vrai en production)
   const pushOn = !!(push && store.getMeta && store.setMetaIfNew);
@@ -103,7 +99,6 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       console.warn('[push]', e.message);
     }
   }
-  const adsTxtBody = adsTxt(adsense?.client);
   const googleClientId = google?.clientId || null;
   const googleGetKey = googleClientId ? google.getKey || googleKeys() : null;
   const cors = {
@@ -118,8 +113,30 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors },
     });
 
-  /** Boucle lecture -> calcul -> écriture conditionnelle. */
+  /**
+   * Une transaction : work(state, tx) modifie l'état ; tx.savepoint() / tx.rollback(sp) annulent une
+   * partie du travail (action refusée par le moteur).
+   * - stockage « live » (Cloudflare Durable Object) : état en mémoire, seules les parties modifiées sont écrites ;
+   * - autres stockages : lecture -> calcul -> écriture conditionnelle de tout l'état, recommencée en cas de conflit.
+   */
   async function transact(work) {
+    if (store.transaction) {
+      return store.transaction(async (state, tx) => {
+        const raw = tx.raw;
+        const sharingBefore = { ...(raw.sharing || {}) };
+        raw.positions = await store.getPositions(Object.keys(raw.sharing || {}));
+        let out;
+        let positions = {};
+        try {
+          out = await work(state, tx);
+        } finally {
+          positions = raw.positions || {};
+          delete raw.positions;
+        }
+        await savePositions(out, sharingBefore, raw.sharing || {}, positions);
+        return out;
+      });
+    }
     for (let attempt = 0; attempt < maxRetries; attempt++) {
       const cur = await store.getState();
       const state = cur ? cur.data : createState(clock());
@@ -129,7 +146,16 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       const sharingBefore = { ...(state.sharing || {}) };
       state.positions = await store.getPositions(Object.keys(state.sharing || {}));
 
-      const out = await work(state);
+      const tx = {
+        raw: state,
+        savepoint: () => JSON.stringify(state),
+        rollback(snapshot) {
+          const restored = JSON.parse(snapshot);
+          for (const k of Object.keys(state)) delete state[k];
+          Object.assign(state, restored);
+        },
+      };
+      const out = await work(state, tx);
 
       const sharingAfter = state.sharing || {};
       const positions = state.positions;
@@ -142,16 +168,20 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
           continue;
         }
       }
-      // Positions en direct : uniquement pendant une réservation (§18, §19)
-      const tasks = [];
-      if (out.uid && out.position && sharingAfter[out.uid] && positions[out.uid]) {
-        tasks.push(store.setPosition(out.uid, positions[out.uid]));
-      }
-      for (const id of Object.keys(sharingBefore)) if (!sharingAfter[id]) tasks.push(store.deletePosition(id));
-      await Promise.all(tasks);
+      await savePositions(out, sharingBefore, sharingAfter, positions);
       return out;
     }
     throw new HttpError(503, 'busy', 'Serveur très sollicité, réessayez.');
+  }
+
+  /** Positions en direct : uniquement pendant une réservation (§18, §19), gardées à part de l'état. */
+  async function savePositions(out, sharingBefore, sharingAfter, positions) {
+    const tasks = [];
+    if (out?.uid && out.position && sharingAfter[out.uid] && positions[out.uid]) {
+      tasks.push(store.setPosition(out.uid, positions[out.uid]));
+    }
+    for (const id of Object.keys(sharingBefore)) if (!sharingAfter[id]) tasks.push(store.deletePosition(id));
+    await Promise.all(tasks);
   }
 
   async function readBody(request) {
@@ -162,6 +192,12 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     } catch {
       throw new HttpError(400, 'bad_json', 'JSON invalide.');
     }
+  }
+
+  /** Ce que voit un utilisateur : lecture seule, faite sur l'état réel (sans suivi des modifications). */
+  function viewOf(state, tx, uid, now) {
+    prepareView(state, uid);
+    return buildView(tx.raw, uid, now);
   }
 
   async function authenticate(state, request, { optional = false } = {}) {
@@ -199,11 +235,13 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     }
     const secret = randomSecret();
     const hash = await sha256(secret);
-    return transact(async (state) => {
+    return transact(async (state, tx) => {
       const now = clock();
       const seqBefore = state.noteSeq || 0;
       const current = await authenticate(state, request, { optional: true });
-      const owner = Object.values(state.users).find((u) => u.googleSub === g.sub && !u.bot);
+      // recherche sur l'état réel (lecture seule, rapide), puis accès suivi pour les modifications
+      const found = Object.values(tx.raw.users).find((u) => u.googleSub === g.sub && !u.bot);
+      const owner = found && state.users[found.id];
       if (owner) {
         if (body.link && current && current !== owner.id) {
           throw new HttpError(409, 'google_used', 'Ce compte Google est déjà lié à un autre profil. Déconnectez-vous puis reconnectez-vous avec Google pour le retrouver.');
@@ -211,7 +249,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         addDevice(owner, hash);
         owner.lastSeenAt = now;
         tick(state, now);
-        return { uid: owner.id, token: `${owner.id}.${secret}`, view: buildView(state, owner.id, now), pushes: collectPushes(state, seqBefore, owner.id) };
+        return { uid: owner.id, token: `${owner.id}.${secret}`, view: viewOf(state, tx, owner.id, now), pushes: collectPushes(tx.raw, seqBefore, owner.id) };
       }
       if (body.link && current) {
         // le profil de ce téléphone (points, véhicules…) est rattaché au compte Google
@@ -219,11 +257,12 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         u.googleSub = g.sub;
         addDevice(u, hash);
         tick(state, now);
-        return { uid: current, token: `${current}.${secret}`, view: buildView(state, current, now), linked: true };
+        return { uid: current, token: `${current}.${secret}`, view: viewOf(state, tx, current, now), linked: true };
       }
       if (typeof body.pseudo !== 'string' || !body.pseudo.trim()) {
         return { needPseudo: true, suggestion: (g.givenName || '').slice(0, 24) };
       }
+      requireTerms(body);
       if (Object.keys(state.users).length >= MAX_USERS) throw new HttpError(503, 'full', 'Nombre maximal de comptes atteint.');
       let uid;
       try {
@@ -235,17 +274,27 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       const u = state.users[uid];
       u.googleSub = g.sub;
       u.lastSeenAt = now;
+      u.termsVersion = RULES.termsVersion;
+      u.termsAt = now;
       addDevice(u, hash);
       tick(state, now);
-      return { uid, token: `${uid}.${secret}`, view: buildView(state, uid, now) };
+      return { uid, token: `${uid}.${secret}`, view: viewOf(state, tx, uid, now) };
     });
+  }
+
+  /** Création de profil : les conditions d'utilisation en vigueur doivent avoir été acceptées. */
+  function requireTerms(body) {
+    if (body.terms !== RULES.termsVersion) {
+      throw new HttpError(400, 'terms_required', "Cochez la case pour accepter les conditions d'utilisation.");
+    }
   }
 
   async function register(request) {
     const body = await readBody(request);
     const secret = randomSecret();
     const hash = await sha256(secret);
-    return transact(async (state) => {
+    requireTerms(body);
+    return transact(async (state, tx) => {
       if (Object.keys(state.users).length >= MAX_USERS) throw new HttpError(503, 'full', 'Nombre maximal de comptes atteint.');
       const now = clock();
       let uid;
@@ -257,8 +306,10 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       }
       state.users[uid].secretHash = hash;
       state.users[uid].lastSeenAt = now;
+      state.users[uid].termsVersion = RULES.termsVersion;
+      state.users[uid].termsAt = now;
       tick(state, now);
-      return { uid, token: `${uid}.${secret}`, view: buildView(state, uid, now) };
+      return { uid, token: `${uid}.${secret}`, view: viewOf(state, tx, uid, now) };
     });
   }
 
@@ -267,7 +318,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     const action = typeof body.action === 'string' ? body.action : 'sync';
     const payload = body.payload && typeof body.payload === 'object' ? body.payload : {};
     const position = body.position && typeof body.position === 'object' ? body.position : null;
-    return transact(async (state) => {
+    return transact(async (state, tx) => {
       const uid = await authenticate(state, request);
       const now = clock();
       const seqBefore = state.noteSeq || 0;
@@ -275,21 +326,24 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       if (!u.lastSeenAt || now - u.lastSeenAt > 3600000) u.lastSeenAt = now;
       if (position) updatePosition(state, uid, position, now);
       tick(state, now);
-      const snapshot = JSON.stringify(state);
+      const snapshot = tx.savepoint();
       let result = null;
       let error = null;
       try {
+        // profil créé avant les conditions (ou version changée) : on ne lance rien de nouveau avant de les
+        // accepter ; un échange déjà en cours se termine normalement (jamais bloquer quelqu'un au volant)
+        if (!termsAccepted(u) && TERMS_REQUIRED_ACTIONS.has(action)) {
+          throw new EngineError('terms_required', "Acceptez d'abord les conditions d'utilisation.");
+        }
         result = dispatch(state, uid, action, payload, now) ?? null;
       } catch (e) {
         if (!(e instanceof EngineError)) throw e;
         error = { code: e.code, message: e.message };
-        const restored = JSON.parse(snapshot);
-        for (const k of Object.keys(state)) delete state[k];
-        Object.assign(state, restored);
+        tx.rollback(snapshot);
       }
       // notifications push pour les autres conducteurs concernés (proposition, demande, arrivée…)
-      const pushes = collectPushes(state, seqBefore, uid, body.hidden === true);
-      return { uid, position, view: buildView(state, uid, now), result, error, pushes };
+      const pushes = collectPushes(tx.raw, seqBefore, uid, body.hidden === true);
+      return { uid, position, view: viewOf(state, tx, uid, now), result, error, pushes };
     });
   }
 
@@ -304,12 +358,6 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
   return async function handle(request, { waitUntil = null } = {}) {
     const url = new URL(request.url);
     const route = (/\/api\/([a-z]+)\/?$/.exec(url.pathname) || [])[1];
-    if (url.pathname === '/ads.txt') {
-      return new Response(adsTxtBody || '# Aucun identifiant AdSense configuré (public/config.js > adsense.client)\n', {
-        status: adsTxtBody ? 200 : 404,
-        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
-      });
-    }
     try {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
       if (route === 'health' && request.method === 'GET') {

@@ -54,12 +54,10 @@ test('dons : partie « Soutenir Parklib » cachée tant que le lien est vide', (
   assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var DONATION_URL = '(https:\/\/\S+)?';/);
 });
 
-test('Google AdSense sur le site de présentation : code de vérification et ads.txt', () => {
-  assert.match(html, /<meta name="google-adsense-account" content="ca-pub-\d{16}" \/>/);
-  assert.match(html, /adsbygoogle\.js\?client=ca-pub-\d{16}" crossorigin="anonymous"><\/script>/);
-  const ads = readFileSync(`${dir}ads.txt`, 'utf8');
-  assert.match(ads, /^google\.com, pub-\d{16}, DIRECT, f08c47fec0942fa0\n$/);
-  assert.ok(html.includes(ads.split(', ')[1].replace('pub-', 'ca-pub-')), 'même identifiant éditeur');
+test('sans publicité : ni code AdSense ni ads.txt sur le site', () => {
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  for (const page of [html, en]) assert.doesNotMatch(page, /adsbygoogle|google-adsense-account|googlesyndication/);
+  assert.ok(!existsSync(`${dir}ads.txt`));
 });
 
 describe('Version anglaise du site (site/en/)', () => {
@@ -97,7 +95,6 @@ describe('Version anglaise du site (site/en/)', () => {
     for (const hook of ['data-stat="members"', 'data-stat="likes"', 'data-stats-line', 'data-stat-installs', 'data-stat-join', 'data-donate-box', 'id="invite"', 'data-device="ios"']) {
       assert.ok(html.includes(hook) && en.includes(hook), `bloc ${hook} présent dans les deux versions`);
     }
-    assert.match(en, /<meta name="google-adsense-account" content="ca-pub-5640171592773109" \/>/);
     assert.doesNotMatch(en, /Ouvrir l'appli|Comment ça marche|Questions fréquentes/, 'pas de français oublié');
   });
 

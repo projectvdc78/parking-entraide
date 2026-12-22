@@ -2,7 +2,8 @@
 //
 //   npm run dev                 -> http://localhost:8888
 //   npm run dev -- --static     -> pages seules, sans API (comme dans l'application iPhone)
-//   npm run dev -- --memory     -> état en mémoire (effacé à l'arrêt)
+//   npm run dev -- --memory     -> état en mémoire (effacé à l'arrêt), avec le stockage de Cloudflare
+//                                  (Durable Object : seules les parties modifiées sont écrites, vérifiées à chaque fois)
 //   PORT=3000 npm run dev
 //   ADMIN_CODE=monCodeDe12+ npm run dev  -> page de modération /admin.html active
 import { createServer } from 'node:http';
@@ -11,7 +12,8 @@ import { join, extname, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { networkInterfaces } from 'node:os';
 import { createApi } from './handler.js';
-import { fileStore, memoryStore } from './stores.js';
+import { fileStore } from './stores.js';
+import { liveStore, memoryBacking } from './live-store.js';
 import CONFIG from '../public/config.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -19,7 +21,7 @@ const pub = join(root, 'public');
 const args = process.argv.slice(2);
 const port = Number(process.env.PORT || 8888);
 const staticOnly = args.includes('--static');
-const store = args.includes('--memory') ? memoryStore() : fileStore(join(root, '.data', 'dev-state.json'));
+const store = args.includes('--memory') ? liveStore(memoryBacking(), { verify: true }) : fileStore(join(root, '.data', 'dev-state.json'));
 // Connexion Google : même ID client que le site. GOOGLE_TEST_JWKS_FILE (tests E2E uniquement) remplace
 // les clés publiques de Google par des clés de test.
 async function googleOptions() {
@@ -36,7 +38,6 @@ const api = staticOnly
       store,
       adminCode: process.env.ADMIN_CODE || '',
       google: await googleOptions(),
-      adsense: CONFIG.adsense,
       // notifications push (les tests remplacent les services d'Apple / Google par un faux serveur local)
       push: { subject: 'https://parklib.netlify.app', env: process.env },
     });
@@ -70,7 +71,7 @@ async function toRequest(req) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname.startsWith('/api/') || url.pathname === '/ads.txt') {
+    if (url.pathname.startsWith('/api/')) {
       if (!api) {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         return res.end('Pas d’API en mode statique');

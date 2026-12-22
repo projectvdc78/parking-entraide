@@ -44,7 +44,6 @@ export default {
   Demander: 'Ask',
   Effacer: 'Clear',
   'Recherche…': 'Searching…',
-  Publicité: 'Advertisement',
   Carte: 'Map',
   Informations: 'Information',
   'Comment ça marche': 'How it works',

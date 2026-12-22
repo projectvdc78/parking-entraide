@@ -5,9 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApi } from '../server/handler.js';
 import { memoryStore, netlifyBlobsStore } from '../server/stores.js';
+import { liveStore, memoryBacking } from '../server/live-store.js';
 import { CENTER, CAPTUR, P208, metersForEta } from './helpers.js';
 import { destinationPoint } from '../public/js/core/geo.js';
 import { fakeGoogle, TEST_CLIENT_ID } from './google-fake.js';
+import { RULES } from '../public/js/core/rules.js';
+const TERMS = RULES.termsVersion;
 
 function client(api, base = 'https://app.test') {
   const call = async (path, body, token) => {
@@ -23,7 +26,7 @@ function client(api, base = 'https://app.test') {
   return {
     call,
     async register(pseudo) {
-      const r = await call('/api/register', { pseudo });
+      const r = await call('/api/register', { pseudo, terms: TERMS });
       assert.equal(r.status, 200, `register: ${JSON.stringify(r.body)}`);
       const token = r.body.token;
       const rpc = async (action, payload, position) => {
@@ -71,18 +74,9 @@ async function fullFlow(api, clock) {
 }
 
 describe('API — stockage mémoire', () => {
-  test('ads.txt : produit à partir de l’identifiant éditeur AdSense', async () => {
-    const get = async (adsense) => {
-      const res = await createApi({ store: memoryStore(), adsense })(new Request('https://app.test/ads.txt'));
-      return { status: res.status, text: await res.text(), type: res.headers.get('content-type') };
-    };
-    const on = await get({ client: 'ca-pub-1234567890123456' });
-    assert.equal(on.status, 200);
-    assert.equal(on.text, 'google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n');
-    assert.match(on.type, /text\/plain/);
-    assert.equal((await get({ client: '' })).status, 404);
-    assert.equal((await get({ client: 'n’importe quoi' })).status, 404);
-    assert.equal((await get(null)).status, 404);
+  test('sans publicité : plus de fichier ads.txt', async () => {
+    const res = await createApi({ store: memoryStore() })(new Request('https://app.test/ads.txt'));
+    assert.equal(res.status, 404);
   });
 
   test('plus de mode démo : la route n’existe plus', async () => {
@@ -97,7 +91,7 @@ describe('API — stockage mémoire', () => {
     const api = createApi({ store: memoryStore() });
     const c = client(api);
     assert.equal((await c.call('/api/health')).body.ok, true);
-    assert.equal((await c.call('/api/register', { pseudo: 'x' })).status, 400);
+    assert.equal((await c.call('/api/register', { pseudo: 'x', terms: TERMS })).status, 400);
     assert.equal((await c.call('/api/rpc', { action: 'sync' })).status, 401);
     assert.equal((await c.call('/api/rpc', { action: 'sync' }, 'u1abcd.' + 'a'.repeat(32))).status, 401);
     const me = await c.register('Paul');
@@ -210,7 +204,7 @@ describe('API — connexion Google', () => {
     const first = await c.call('/api/login', { credential: await g.token() });
     assert.equal(first.status, 200);
     assert.deepEqual(first.body, { needPseudo: true, suggestion: 'Paul' });
-    const created = await c.call('/api/login', { credential: await g.token(), pseudo: 'Paulo' });
+    const created = await c.call('/api/login', { credential: await g.token(), pseudo: 'Paulo', terms: TERMS });
     assert.equal(created.status, 200);
     assert.equal(created.body.view.me.pseudo, 'Paulo');
     assert.equal(created.body.view.me.account, 'google');
@@ -231,7 +225,7 @@ describe('API — connexion Google', () => {
 
   test('supprimer son compte : tous ses téléphones sont déconnectés, Google repart de zéro', async () => {
     const { g, c } = await setup();
-    const a = await c.call('/api/login', { credential: await g.token(), pseudo: 'Paulo' });
+    const a = await c.call('/api/login', { credential: await g.token(), pseudo: 'Paulo', terms: TERMS });
     await c.call('/api/rpc', { action: 'addVehicle', payload: CAPTUR }, a.body.token);
     const b = await c.call('/api/login', { credential: await g.token() });
     const del = await c.call('/api/rpc', { action: 'deleteAccount', payload: { confirm: 'SUPPRIMER' } }, a.body.token);
@@ -246,7 +240,7 @@ describe('API — connexion Google', () => {
 
   test('lier Google à un profil existant garde ses points et véhicules', async () => {
     const { g, c } = await setup();
-    const reg = await c.call('/api/register', { pseudo: 'Léa' });
+    const reg = await c.call('/api/register', { pseudo: 'Léa', terms: TERMS });
     const token = reg.body.token;
     await c.call('/api/rpc', { action: 'addVehicle', payload: P208 }, token);
     assert.equal(reg.body.view.me.account, 'device');
@@ -260,7 +254,7 @@ describe('API — connexion Google', () => {
     assert.equal(other.body.view.me.pseudo, 'Léa');
     assert.equal(other.body.view.vehicles.length, 1);
     // un compte Google déjà utilisé ne peut pas être lié à un autre profil
-    const reg2 = await c.call('/api/register', { pseudo: 'Karim' });
+    const reg2 = await c.call('/api/register', { pseudo: 'Karim', terms: TERMS });
     const clash = await c.call('/api/login', { credential: await g.token({ sub: '2002' }), link: true }, reg2.body.token);
     assert.equal(clash.status, 409);
   });
@@ -329,5 +323,92 @@ describe('API — Netlify Blobs (serveur local officiel)', () => {
     assert.equal(Object.values(data.vehicles).length, 10);
     const { blobs: list } = await blobs.list({ prefix: 'pos/' });
     assert.equal(list.length, 0, 'aucune position conservée hors réservation');
+  });
+});
+
+describe('API — stockage « live » (Cloudflare Durable Object : mémoire + lignes modifiées)', () => {
+  // verify : après chaque écriture, tout est relu et comparé à l'état en mémoire
+  const live = () => {
+    const backing = memoryBacking();
+    return { backing, store: liveStore(backing, { verify: true }) };
+  };
+
+  test('parcours complet entre deux téléphones, puis redémarrage : rien de perdu', async () => {
+    const clock = { t: Date.UTC(2026, 5, 1, 16) };
+    const { store, backing } = live();
+    const api = createApi({ store, clock: () => clock.t });
+    const { paul } = await fullFlow(api, clock);
+    const before = JSON.stringify((await store.getState()).data);
+    store._forget(); // le serveur redémarre : l'état est relu depuis les lignes enregistrées
+    assert.equal(JSON.stringify((await store.getState()).data), before);
+    assert.equal((await paul.rpc('sync')).view.me.points, 10, 'session toujours valide après redémarrage');
+    assert.deepEqual(await backing.getPositions(Object.keys((await store.getState()).data.users)), {}, 'positions effacées (§19)');
+  });
+
+  test('une requête n’écrit que ce qu’elle a changé', async () => {
+    const { store, backing } = live();
+    const api = createApi({ store });
+    const c = client(api);
+    const users = await Promise.all(Array.from({ length: 30 }, (_, i) => c.register(`Conducteur ${i}`)));
+    await Promise.all(users.map((u) => u.rpc('addVehicle', P208)));
+    const writes = [];
+    const orig = backing.writeRows;
+    backing.writeRows = async (puts, deletes) => {
+      writes.push([...puts.keys(), ...deletes]);
+      return orig.call(backing, puts, deletes);
+    };
+    await users[3].rpc('sync');
+    await users[3].rpc('updateProfile', { pseudo: 'Nouveau nom' });
+    const rows = writes.flat();
+    assert.ok(rows.length <= 3, `quelques lignes seulement : ${rows.join(', ')}`);
+    assert.ok(rows.some((k) => k.startsWith('c/users/')));
+    assert.ok(!rows.some((k) => k.startsWith('c/vehicles/')), 'les véhicules ne sont pas réécrits');
+  });
+
+  test('action refusée par le moteur : rien n’est modifié ni écrit', async () => {
+    const { store } = live();
+    const api = createApi({ store });
+    const me = await client(api).register('Zoé');
+    const before = JSON.stringify((await store.getState()).data);
+    const bad = await me.rpc('startSearch', {});
+    assert.equal(bad.error.code, 'vehicle_required');
+    const after = JSON.parse(JSON.stringify((await store.getState()).data));
+    const prev = JSON.parse(before);
+    // seule la date de dernière visite peut avoir bougé
+    for (const u of Object.values(after.users)) delete u.lastSeenAt;
+    for (const u of Object.values(prev.users)) delete u.lastSeenAt;
+    assert.deepEqual(after, prev);
+  });
+
+  test('requêtes concurrentes : traitées l’une après l’autre, aucune écriture perdue', async () => {
+    const { store } = live();
+    const api = createApi({ store });
+    const c = client(api);
+    const users = await Promise.all(Array.from({ length: 20 }, (_, i) => c.register(`Conducteur ${i}`)));
+    await Promise.all(users.map((u) => u.rpc('addVehicle', P208)));
+    const { data } = await store.getState();
+    assert.equal(Object.keys(data.users).length, 20);
+    assert.equal(Object.keys(data.vehicles).length, 20);
+  });
+
+  test('premier démarrage : reprise de l’ancien stockage (D1), clés des notifications comprises', async () => {
+    const old = memoryStore();
+    const oldApi = createApi({ store: old });
+    const paul = await client(oldApi).register('Paul');
+    await paul.rpc('addVehicle', CAPTUR);
+    const { data } = await old.getState();
+    const backing = memoryBacking();
+    const store = liveStore(backing, { verify: true, importFrom: async () => ({ data: structuredClone(data), metas: { vapid: { publicKey: 'P', privateKey: 'K' } } }) });
+    const api = createApi({ store });
+    // même jeton, même profil, même véhicule
+    const res = await api(new Request('https://app.test/api/rpc', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${paul.token}` }, body: JSON.stringify({ action: 'sync' }) }));
+    const v = (await res.json()).view;
+    assert.equal(v.me.pseudo, 'Paul');
+    assert.equal(v.vehicles.length, 1);
+    assert.deepEqual(await backing.getMeta('vapid'), { publicKey: 'P', privateKey: 'K' });
+    // l'import n'a lieu qu'une fois
+    store._forget();
+    const again = liveStore(backing, { importFrom: async () => assert.fail('pas de second import') });
+    assert.equal(Object.keys((await again.getState()).data.users).length, 1);
   });
 });

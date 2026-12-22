@@ -23,17 +23,6 @@ export default {
   // Laisser '' pour ne proposer que les comptes liés au téléphone.
   googleClientId: '242900296128-prmb34vfl99nvrnubes05qk0uq35i8e4.apps.googleusercontent.com',
 
-  // Publicité Google AdSense (facultatif). Laissez vide tant que le site n'est pas validé par AdSense.
-  //   client : votre identifiant éditeur, ex. 'ca-pub-1234567890123456'
-  //            (AdSense > Compte > Paramètres > Informations sur le compte). Il est public.
-  //   slot   : l'ID d'un bloc d'annonces « Display » (AdSense > Annonces > Par bloc d'annonces).
-  // Le fichier /ads.txt est produit automatiquement à partir de « client ».
-  // Les annonces ne s'affichent jamais pendant une recherche, un départ ou une réservation (conduite).
-  adsense: {
-    client: 'ca-pub-5640171592773109',
-    slot: '',
-  },
-
   // Dons pour soutenir Parklib (facultatif) : adresse de votre page de dons (Ko-fi, PayPal, Tipeee…),
   // ex. 'https://ko-fi.com/parklib'. Laissez '' pour masquer les boutons « Soutenir Parklib ».
   // Un don ne donne ni points ni priorité (une place sur la voie publique ne se vend pas).

@@ -1,4 +1,4 @@
-// Fonction Netlify : sert l'API en ligne sur /api/* et le fichier /ads.txt (voir server/handler.js).
+// Fonction Netlify : sert l'API en ligne sur /api/* (voir server/handler.js).
 // Le stockage Netlify Blobs est fourni automatiquement par Netlify : aucune configuration.
 import { getStore } from '@netlify/blobs';
 import { createApi } from '../../server/handler.js';
@@ -19,8 +19,6 @@ export default async (request, context) => {
       adminCode: process.env.ADMIN_CODE || '',
       // Connexion Google : ID client de public/config.js (ou variable GOOGLE_CLIENT_ID)
       google: { clientId: process.env.GOOGLE_CLIENT_ID || CONFIG.googleClientId || '' },
-      // Publicité : /ads.txt est produit à partir de public/config.js (adsense.client)
-      adsense: CONFIG.adsense,
       // Notifications push : clés créées automatiquement et gardées dans le stockage (rien à configurer).
       // URL : adresse du site fournie par Netlify (sert d'identité de l'expéditeur auprès d'Apple / Google).
       push: { subject: process.env.URL || 'https://parklib.netlify.app', env: process.env },
@@ -30,4 +28,4 @@ export default async (request, context) => {
   return api(request, { waitUntil: typeof context?.waitUntil === 'function' ? (p) => context.waitUntil(p) : null });
 };
 
-export const config = { path: ['/api/*', '/ads.txt'] };
+export const config = { path: ['/api/*'] };

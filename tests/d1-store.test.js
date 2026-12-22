@@ -5,6 +5,8 @@ import { d1Store } from '../server/d1-store.js';
 import { createApi } from '../server/handler.js';
 import { fakeD1 } from './d1-fake.js';
 import { P208 } from './helpers.js';
+import { RULES } from '../public/js/core/rules.js';
+const TERMS = RULES.termsVersion;
 
 test('D1 : lecture, écriture conditionnelle, gros état découpé en morceaux', async () => {
   const store = d1Store(fakeD1(), { chunkSize: 10 });
@@ -43,7 +45,7 @@ test('D1 : l’API complète tourne dessus, sans écriture perdue', async () => 
     const res = await api(new Request(`https://app.test${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }));
     return res.json();
   };
-  const users = await Promise.all(Array.from({ length: 8 }, (_, i) => call('/api/register', { pseudo: `Conducteur ${i}` })));
+  const users = await Promise.all(Array.from({ length: 8 }, (_, i) => call('/api/register', { pseudo: `Conducteur ${i}`, terms: TERMS })));
   await Promise.all(users.map((u) => call('/api/rpc', { action: 'addVehicle', payload: P208 }, u.token)));
   const { data } = await store.getState();
   assert.equal(Object.keys(data.users).length, 8);

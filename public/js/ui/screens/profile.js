@@ -9,7 +9,6 @@ import { COMFORT_LABELS, RULES } from '../../core/rules.js';
 import { soundEnabled, setSoundEnabled, systemNotificationsState, askSystemNotifications } from '../../services/notify.js';
 import { GoogleButton } from '../google-button.js';
 import { googleSignedOut } from '../../services/google.js';
-import { AdSlot } from '../ad-slot.js';
 import { InfoLinks } from '../info-links.js';
 import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
@@ -42,7 +41,7 @@ function AccountSection({ ctx }) {
 }
 
 /** « Supprimer mon compte » : deux étapes, et refusé par le serveur pendant une activité en cours. */
-function DeleteAccount({ ctx }) {
+export function DeleteAccount({ ctx }) {
   const [open, setOpen] = useState(false);
   const { backend, view } = ctx;
   if (!open) {
@@ -241,7 +240,6 @@ export function Profile({ ctx, onClose }) {
         : html`<p class="muted small">Rien pour l'instant.</p>`}
     </${Section}>
 
-    <${AdSlot} ctx=${ctx} />
 
     ${donationUrl(ctx.config)
       ? html`<${Section} title="Soutenir Parklib">

@@ -8,6 +8,7 @@ import { COLOR_SWATCH } from '../core/format.js';
 import { DRIVE_M_PER_MIN, WALK_M_PER_MIN } from './options.js';
 import { beep, vibrate, systemNotify, unlockAudio } from '../services/notify.js';
 import { Onboarding } from './screens/onboarding.js';
+import { TermsGate } from './terms.js';
 import { Home } from './screens/home.js';
 import { SearchForm, Searching, Proposal } from './screens/search.js';
 import { GiveForm, Giving } from './screens/give.js';
@@ -36,6 +37,9 @@ const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en ple
 function pickScreen(view, ui, hasAccount = false) {
   // compte connu mais écran pas encore reçu du serveur : on patiente, sans repasser par l'inscription
   if (!view || !view.me) return hasAccount ? 'loading' : 'onboarding';
+  // conditions d'utilisation pas encore acceptées (profil plus ancien, ou nouvelle version) :
+  // demandé seulement quand rien n'est en cours
+  if (view.me.terms && !view.me.terms.accepted && !view.reservation && !view.proposal && !view.giving && !view.search) return 'terms';
   if (!view.vehicles.length) return 'onboarding';
   if (view.reservation) return 'reservation';
   if (view.proposal) return 'proposal';
@@ -471,6 +475,7 @@ export function App({ backend, position, modeInfo }) {
 
   let body;
   if (screen === 'onboarding') body = html`<${Onboarding} ctx=${ctx} />`;
+  else if (screen === 'terms') body = html`<${TermsGate} ctx=${ctx} />`;
   else if (screen === 'loading') body = html`<${Loading} ctx=${ctx} />`;
   else if (screen === 'reservation') body = html`<${Reservation} ctx=${ctx} />`;
   else if (screen === 'proposal') body = html`<${Proposal} ctx=${ctx} />`;

@@ -1,6 +1,6 @@
 // Service worker : l'application s'ouvre même sans réseau (le mode en ligne a besoin du réseau).
 // Stratégie « réseau d'abord » pour toujours servir la dernière version publiée.
-const CACHE = 'pe-v9';
+const CACHE = 'pe-v10';
 const SHELL = [
   './',
   'index.html',

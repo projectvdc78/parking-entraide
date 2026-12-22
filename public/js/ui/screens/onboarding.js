@@ -7,6 +7,8 @@ import { GoogleButton } from '../google-button.js';
 import { LocationNotice } from '../location-notice.js';
 import { pendingReferral } from '../../services/invite.js';
 import { LangPicker } from '../lang-picker.js';
+import { TermsCheck } from '../terms.js';
+import { RULES } from '../../core/rules.js';
 
 export function Onboarding({ ctx }) {
   const { view, backend, modeInfo } = ctx;
@@ -14,6 +16,7 @@ export function Onboarding({ ctx }) {
   const [busy, setBusy] = useState(false);
   const [google, setGoogle] = useState(null); // nouveau compte Google : { credential } en attente du pseudo
   const [noGoogle, setNoGoogle] = useState(false);
+  const [terms, setTerms] = useState(false);
   const googleId = backend.mode === 'online' ? modeInfo.googleClientId : null;
 
   if (view?.me && !view.vehicles.length) {
@@ -26,8 +29,9 @@ export function Onboarding({ ctx }) {
   const create = async () => {
     setBusy(true);
     try {
-      if (google) await backend.loginGoogle(google.credential, { pseudo: pseudo.trim() });
-      else await backend.register(pseudo.trim());
+      const opts = { terms: RULES.termsVersion };
+      if (google) await backend.loginGoogle(google.credential, { pseudo: pseudo.trim(), ...opts });
+      else await backend.register(pseudo.trim(), opts);
     } catch (e) {
       ctx.toast(e.message, 'warn');
       if (google && /expir|invalide/i.test(e.message)) setGoogle(null); // reconnexion Google nécessaire
@@ -45,11 +49,13 @@ export function Onboarding({ ctx }) {
     }
   };
 
+  const ready = pseudo.trim().length >= 2 && terms;
   const pseudoForm = (title) => html`<${Section} title=${title}>
     <${Field} label="Pseudonyme" hint="Visible par les conducteurs avec qui vous échangez une place. Pas de nom complet ni de téléphone.">
-      <input class="input" maxlength="24" value=${pseudo} placeholder="ex. Paul" onInput=${(e) => setPseudo(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && pseudo.trim().length >= 2 && create()} />
+      <input class="input" maxlength="24" value=${pseudo} placeholder="ex. Paul" onInput=${(e) => setPseudo(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && ready && create()} />
     </${Field}>
-    <${Btn} big kind="primary" disabled=${pseudo.trim().length < 2} busy=${busy} onClick=${create}>Créer mon profil</${Btn}>
+    <${TermsCheck} checked=${terms} onChange=${setTerms} />
+    <${Btn} big kind="primary" disabled=${!ready} busy=${busy} onClick=${create}>Créer mon profil</${Btn}>
   </${Section}>`;
 
   let account;

@@ -10,8 +10,8 @@
 //   2. Plus aucun mode démo : ni lien, ni mention, ni route /api/demo.
 //   3. Comptes Google : création, même compte retrouvé sur un 2e téléphone, rattachement d'un profil,
 //      suppression du compte.
-//   4. Publicité : affichée sur l'accueil et les pages d'information, jamais pendant une recherche.
-//   5. Application iPhone simulée : API sur un autre domaine, sans Google web ni AdSense.
+//   4. Sans publicité : aucune annonce ni aucun appel à une régie publicitaire.
+//   5. Application iPhone simulée : API sur un autre domaine, sans Google web.
 //   6. Notifications, rafraîchissement, carte : la proposition part en notification chiffrée vers
 //      le téléphone (faux service de notification local) ; un rafraîchissement garde l'écran et le
 //      formulaire en cours ; la carte s'agrandit en plein écran.
@@ -97,12 +97,6 @@ const FAKE_GIS = `window.google = { accounts: { id: {
   disableAutoSelect() {},
 } } };`;
 
-const TEST_AD_CLIENT = 'ca-pub-0000000000000000';
-const FAKE_ADSENSE = `(() => {
-  const fill = () => document.querySelectorAll('ins.adsbygoogle:not([data-done])').forEach((i) => { i.dataset.done = '1'; i.textContent = 'ANNONCE TEST'; });
-  window.adsbygoogle = { push: () => setTimeout(fill) };
-  fill();
-})();`;
 
 const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8+P9/PQAJYgO7Q1VxAQAAAABJRU5ErkJggg==', 'base64');
 const IGNORED_ERRORS = [/Failed to load resource/]; // 403 attendu quand on teste un mauvais code démo
@@ -138,7 +132,8 @@ const FAKE_PUSH = (endpoint) => `(() => {
   };
 })();`;
 
-async function phone(browser, base, name, { mode, pos, forceSim = true, ads = false, nativeApi = null, pushEndpoint = null, userAgent, url, gps = false }) {
+const adRequests = [];
+async function phone(browser, base, name, { mode, pos, forceSim = true, nativeApi = null, pushEndpoint = null, userAgent, url, gps = false }) {
   // service worker seulement quand le scénario en a besoin (notifications)
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, locale: 'fr-FR', serviceWorkers: pushEndpoint ? 'allow' : 'block', ...(userAgent ? { userAgent } : {}) });
   if (pushEndpoint) await ctx.addInitScript({ content: FAKE_PUSH(pushEndpoint) });
@@ -173,16 +168,18 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, ads = fa
   // Les tests roulent en « position simulée », même si config.js la désactive pour les vrais utilisateurs.
   // Application iPhone simulée : Capacitor présent, API sur un autre domaine (comme capacitor://localhost)
   if (nativeApi) await ctx.addInitScript(() => (window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }));
-  if (forceSim || ads || nativeApi) await ctx.route(/\/config\.js$/, async (r) => {
+  if (forceSim || nativeApi) await ctx.route(/\/config\.js$/, async (r) => {
     const res = await r.fetch();
     let body = await res.text();
     if (nativeApi) body = body.replace(/appApiBase:\s*'[^']*'/, `appApiBase: '${nativeApi}'`);
     if (forceSim) body = body.replace(/allowSimulatedPosition:\s*false/, 'allowSimulatedPosition: true');
-    if (ads) body = body.replace(/adsense:\s*\{[^}]*\}/, `adsense: { client: '${TEST_AD_CLIENT}', slot: '1234567890' }`);
     await r.fulfill({ response: res, body });
   });
-  // Faux AdSense : chaque bloc d'annonces reçoit le texte « ANNONCE TEST ».
-  await ctx.route(/pagead2\.googlesyndication\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_ADSENSE }));
+  // Aucune publicité : le moindre appel à une régie publicitaire fait échouer les tests
+  await ctx.route(/googlesyndication\.com|doubleclick\.net|adservice\.google/, (r) => {
+    adRequests.push(r.request().url());
+    return r.abort();
+  });
   await ctx.addInitScript(
     ([m, p, g]) => {
       if (localStorage.getItem('pe-e2e')) return;
@@ -237,8 +234,16 @@ async function onboard(page, pseudo, vehicle, { viaGoogle = null, plate } = {}) 
     if (await noGoogle.isVisible()) await click(page, 'Continuer sans compte Google', 300);
   }
   await page.getByPlaceholder('ex. Paul').fill(pseudo);
+  await acceptTerms(page);
   await click(page, 'Créer mon profil', 600);
   await finishVehicle(page, vehicle, plate);
+}
+
+/** Case « J'ai 18 ans ou plus et j'accepte les conditions d'utilisation » : obligatoire pour créer le profil. */
+async function acceptTerms(page) {
+  const btn = page.getByRole('button', { name: 'Créer mon profil' });
+  assert.ok(await btn.isDisabled(), 'profil impossible à créer sans accepter les conditions');
+  await page.locator('.terms-check input').check();
 }
 
 async function googleClick(page, credential) {
@@ -419,6 +424,7 @@ async function scenarioGoogle(browser) {
   await until(a, 'pseudo demandé', async () => /Choisissez votre pseudonyme/.test(await text(a)), 10);
   assert.equal(await a.getByPlaceholder('ex. Paul').inputValue(), 'Paul');
   await a.getByPlaceholder('ex. Paul').fill('PaulG');
+  await acceptTerms(a);
   await click(a, 'Créer mon profil', 600);
   await finishVehicle(a, 'Renault Captur 2023 rouge');
   await a.locator('button.me').click();
@@ -454,23 +460,19 @@ async function scenarioGoogle(browser) {
   return [a, b, c];
 }
 
-async function scenarioAds(browser) {
+async function scenarioNoAds(browser) {
   const base = `http://localhost:${ONLINE_PORT}/`;
-  const p = await phone(browser, base, 'pub', { mode: 'online', pos: { lat: 48.8606, lng: 2.3376 }, ads: true });
+  const p = await phone(browser, base, 'pub', { mode: 'online', pos: { lat: 48.8606, lng: 2.3376 } });
   await p.getByPlaceholder('ex. Paul').or(p.getByRole('button', { name: 'Continuer sans compte Google' })).first().waitFor({ timeout: 10000 });
-  assert.equal(await p.locator('.ad').count(), 0, 'pas de publicité pendant l’inscription');
   await onboard(p, 'Pub', 'Peugeot 208 2021 blanche');
-  await until(p, 'annonce sur l’accueil', async () => (await p.locator('.ad').textContent())?.includes('ANNONCE TEST'), 5);
   await shot(p, 'accueil');
-  await searchHere(p);
-  await until(p, 'recherche lancée', async () => /Recherche en cours/.test(await text(p)), 5);
-  assert.equal(await p.locator('.ad').count(), 0, 'jamais de publicité pendant une recherche (conduite)');
-  await click(p, 'Arrêter la recherche', 500);
-  await p.goto(`${base}a-propos.html`);
-  await until(p, 'annonce sur la page d’information', async () => (await p.locator('.ad').textContent())?.includes('ANNONCE TEST'), 5);
-  assert.ok(await p.locator('.ad').isVisible());
-  const adsTxt = await (await fetch(`${base}ads.txt`)).text();
-  assert.match(adsTxt, /^google\.com, pub-\d+, DIRECT, f08c47fec0942fa0/, 'ads.txt produit à partir de l’identifiant éditeur');
+  assert.equal(await p.locator('.ad, ins.adsbygoogle').count(), 0, 'pas de publicité sur l’accueil');
+  for (const page of ['a-propos.html', 'about.html', 'confidentialite.html', 'conditions.html', 'terms.html']) {
+    await p.goto(`${base}${page}`);
+    assert.equal(await p.locator('.ad, ins.adsbygoogle').count(), 0, `pas de publicité sur ${page}`);
+  }
+  assert.equal((await fetch(`${base}ads.txt`)).status, 404, 'plus de fichier ads.txt');
+  assert.deepEqual(adRequests, [], 'aucun appel à une régie publicitaire');
   return [p];
 }
 
@@ -479,14 +481,12 @@ async function scenarioNativeApp(browser) {
   const p = await phone(browser, `http://localhost:${APP_PORT}/`, 'app-ios', {
     mode: 'online',
     pos: { lat: 48.8606, lng: 2.3376 },
-    ads: true,
     nativeApi: `http://localhost:${ONLINE_PORT}/api`,
   });
   await p.getByPlaceholder('ex. Paul').waitFor({ timeout: 10000 });
   assert.equal(await p.getByRole('button', { name: 'Google (test)' }).count(), 0, 'pas de bouton Google web dans l’application');
   await onboard(p, 'Iphone', 'Toyota Yaris 2022 grise');
   assert.match(await text(p), /Je cherche une place/i);
-  assert.equal(await p.locator('.ad').count(), 0, 'pas d’AdSense dans l’application');
   assert.equal(await p.evaluate(() => navigator.serviceWorker?.controller ?? null), null);
   return [p];
 }
@@ -824,7 +824,7 @@ try {
     ['En ligne : transmission entre deux téléphones', scenarioOnline],
     ['Plus de mode démo', scenarioNoDemo],
     ['Comptes Google', scenarioGoogle],
-    ['Publicité', scenarioAds],
+    ['Sans publicité', scenarioNoAds],
     ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],
     ['Notifications, rafraîchissement et grande carte', scenarioPushRefreshMap],
     ['Guidage vers une place signalée', scenarioReportGuidance],

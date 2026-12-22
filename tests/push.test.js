@@ -10,6 +10,8 @@ import { memoryStore } from '../server/stores.js';
 import { CENTER, CAPTUR, P208, metersForEta } from './helpers.js';
 import { destinationPoint } from '../public/js/core/geo.js';
 import { createState, registerUser, dispatch } from '../public/js/core/engine.js';
+import { RULES } from '../public/js/core/rules.js';
+const TERMS = RULES.termsVersion;
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url');
 
@@ -43,7 +45,7 @@ function setup({ status = 201 } = {}) {
     return { status: res.status, body: await res.json() };
   };
   const register = async (pseudo) => {
-    const { body } = await call('/api/register', { pseudo });
+    const { body } = await call('/api/register', { pseudo, terms: TERMS });
     const rpc = async (action, payload, position, extra = {}) => (await call('/api/rpc', { action, payload, position, ...extra }, body.token)).body;
     return { token: body.token, rpc };
   };
@@ -150,7 +152,7 @@ describe('Notifications push', () => {
     const t = { register: null };
     const call = async (path, body, token) => (await api(new Request(`https://app.test${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }))).json();
     t.register = async (pseudo) => {
-      const { token } = await call('/api/register', { pseudo });
+      const { token } = await call('/api/register', { pseudo, terms: TERMS });
       return { rpc: async (action, payload, position) => call('/api/rpc', { action, payload, position }, token) };
     };
     const { paul } = await proposalFlowWith(t);
@@ -168,7 +170,7 @@ describe('Notifications push', () => {
       (await api(new Request(`https://app.test${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) }), { waitUntil: (p) => pending.push(p) })).json();
     const t = {
       register: async (pseudo) => {
-        const { token } = await call('/api/register', { pseudo });
+        const { token } = await call('/api/register', { pseudo, terms: TERMS });
         return { rpc: async (action, payload, position) => call('/api/rpc', { action, payload, position }, token) };
       },
     };

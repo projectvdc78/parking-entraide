@@ -6,7 +6,6 @@ import { DonateLink } from '../donate.js';
 import { SPACE_OPTIONS } from '../options.js';
 import { clockText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
-import { AdSlot } from '../ad-slot.js';
 import { LocationNotice } from '../location-notice.js';
 import { PushCard } from '../push-card.js';
 import { InviteCard } from '../referral.js';
@@ -129,7 +128,6 @@ export function Home({ ctx }) {
         </p>`
       : null}
     <p class="safety">Au volant : réglages à l'arrêt, jamais en double file. Les propositions arrivent avec un son.</p>
-    <${AdSlot} ctx=${ctx} />
     <p class="center small"><button type="button" class="link-btn" onClick=${() => go('feedback')}>💬 Une idée ? Un problème ? Donnez-nous votre avis</button></p>
     <${DonateLink} ctx=${ctx} />
   </div>`;

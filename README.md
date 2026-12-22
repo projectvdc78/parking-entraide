@@ -57,8 +57,8 @@ Elle n'est proposée qu'en local (`localhost`) ou si `allowSimulatedPosition: tr
 
 ### Cloudflare — gratuit, recommandé
 
-Cloudflare héberge les pages (`public/`), l'API et les données (base **D1**). Offre gratuite : les mises en
-ligne ne coûtent rien, les pages sont servies sans limite, et l'API a environ 100 000 appels par jour
+Cloudflare héberge les pages (`public/`), l'API et les données (un **Durable Object**, voir
+« Stockage » dans Architecture). Offre gratuite : les mises en ligne ne coûtent rien, les pages sont servies sans limite, et l'API a environ 100 000 appels par jour
 (au-delà, elle répond en erreur jusqu'à minuit UTC, sans rien facturer ni couper le site pour le mois).
 Chaque envoi sur GitHub met le site à jour tout seul.
 
@@ -71,8 +71,9 @@ Deux façons, le même code :
 **Workers (ce que Cloudflare propose par défaut)** — réglages dans `wrangler.jsonc` (application) et
 `site/wrangler.jsonc` (site de présentation), entrée `server/worker.js`.
 
-1. <https://dash.cloudflare.com> : créer un compte. *Storage & Databases → D1 → Create* : base `parklib`
-   (les tables se créent toutes seules ; la liaison `DB` est faite par `wrangler.jsonc`, d'après le nom).
+1. <https://dash.cloudflare.com> : créer un compte. Le stockage (Durable Object `ParklibState`) est créé tout
+   seul à la première mise en ligne. L'ancienne base D1 `parklib` (liaison `DB`) n'est relue qu'une fois, à
+   ce moment-là ; elle reste comme copie de secours de l'état d'avant.
 2. *Workers & Pages → Create → Import a repository* → le dépôt GitHub. Nom du Worker : `app`.
    Commande de mise en ligne : `npx wrangler deploy` (proposée par défaut).
 3. Site de présentation : un 2ᵉ Worker sur le même dépôt (`site`), avec la commande
@@ -91,7 +92,7 @@ En cas de changement d'adresse : `site/site.js` (`APP_URL`), `site/index.html` (
 `og:image`, `canonical`), `site/img/qr-installer.svg` et `public/config.js` (`siteUrl`, `publicUrl`,
 `appApiBase`).
 
-En local, la version Cloudflare se lance avec `npx wrangler dev` (base D1 locale) ;
+En local, la version Cloudflare se lance avec `npx wrangler dev` (stockage local) ;
 `E2E_EXTERNAL=1 E2E_ONLINE_PORT=8787 npm run test:e2e` y passe les scénarios navigateur.
 
 ### Netlify (ancienne solution)
@@ -298,32 +299,25 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
 - « Vous aimez Parklib ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
   l'écran d'accueil alimentent les chiffres du site de présentation.
 
-### Publicité (Google AdSense)
+### Conditions d'utilisation
 
-Les annonces ne s'affichent que sur l'**accueil**, le **profil** et la page **« Comment ça marche »**,
-jamais pendant une recherche, un départ ou une réservation (la personne conduit), ni à l'inscription.
-Identifiant éditeur : **`ca-pub-5640171592773109`** (`adsense.client` de `public/config.js` ; l'appli produit
-`/ads.txt` à partir de lui). Les blocs d'annonces de l'appli n'apparaissent qu'une fois `adsense.slot`
-rempli (ID d'un bloc « Display »). Le site de présentation a le code AdSense dans `<head>` de
-`site/index.html` (vérification du site et annonces automatiques) et son propre `site/ads.txt`.
+`public/conditions.html` (français, fait foi) et `public/terms.html` (anglais) : 18 ans ou plus, aucune place
+vendue ni garantie, code de la route, engagements, modération, responsabilité, données. À relire par un
+professionnel du droit avant un lancement à grande échelle.
 
-1. **Un nom de domaine** (ex. `parklib.fr`, environ 10 € par an), branché sur Cloudflare (onglet
-   *Domains* du Worker → *Add custom domain*). AdSense demande un site que vous contrôlez : une adresse en
-   `.workers.dev` est en général refusée.
-2. Sur <https://adsense.google.com> : créez le compte et ajoutez le site. Pour l'**associer**, choisissez la
-   méthode **« Extrait ads.txt »** après l'étape 3 : le fichier `/ads.txt` est produit automatiquement.
-3. Dans `public/config.js`, renseignez `adsense.client` avec votre identifiant éditeur (`ca-pub-…`,
-   *Compte → Paramètres → Informations sur le compte*). Envoyez la modification sur GitHub : Netlify
-   republie le site, et `https://votre-domaine/ads.txt` contient la bonne ligne.
-4. *Confidentialité et messages* → **Message RGPD (réglementations européennes)** : créez et publiez-le.
-   Google l'affiche lui-même aux visiteurs européens avant toute annonce personnalisée (obligatoire en Europe).
-5. Une fois le site **approuvé** (quelques jours à quelques semaines) : *Annonces → Par bloc d'annonces →
-   Annonces display*, copiez l'**ID du bloc** (`data-ad-slot`, des chiffres) dans `adsense.slot`.
-6. Laissez les **annonces automatiques désactivées** : elles pourraient se placer sur la carte ou sur les
-   boutons, y compris pendant la conduite.
+- La case « J'ai 18 ans ou plus et j'accepte… » est obligatoire à l'inscription ; le serveur la vérifie
+  (`terms_required`) et garde la version acceptée et la date.
+- Comptes créés avant : l'écran « Conditions d'utilisation » s'affiche une fois. Un échange en cours se
+  termine normalement.
+- **Pour changer les conditions** : modifier les deux pages (dont la date), puis `termsVersion` dans
+  `public/js/core/rules.js`. Tout le monde devra accepter la nouvelle version.
 
-Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent à la validation AdSense
-et à l'écran de consentement Google. Elles sont complètes (éditeur Fabien Vandecandelaere, e-mail de
+### Pas de publicité
+
+Parklib n'affiche aucune publicité et n'utilise aucun traceur publicitaire (AdSense a été retiré).
+
+Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent
+aussi à l'écran de consentement Google. Elles sont complètes (éditeur Fabien Vandecandelaere, e-mail de
 contact, hébergeur, durées de conservation) ; à relire si l'éditeur change (association, société).
 
 ### GitHub
@@ -350,7 +344,7 @@ en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
   `npm run ios:sync` puis `npm run ios:open` (Xcode).
 - L'application appelle le serveur à l'adresse `appApiBase` de `public/config.js`
   (`https://app.parklib.workers.dev/api`).
-- Dans l'application : pas d'AdSense (réservé aux sites web ; ce sera AdMob), pas de bouton Google web
+- Dans l'application : pas de bouton Google web
   (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
 
 ### Feuille de route vers l'App Store
@@ -360,14 +354,12 @@ en ligne. Identifiant : `fr.parklib.app` (iPhone seul, portrait, en français).
 | 1 | Nom Parklib, projet iOS, icône, compilation automatique sur Mac | ✅ fait |
 | 2 | Compte **Apple Developer** (99 € par an), fiche de l'app dans App Store Connect, clé d'API App Store Connect dans les secrets GitHub | vous |
 | 3 | Envoi automatique de chaque version vers **TestFlight** (installation sur vos iPhone) | Claude |
-| 4 | Fonctions natives : **Se connecter avec Apple** (obligatoire si Google est proposé, règle 4.8), Google natif, GPS en arrière-plan pendant un échange, **notifications push**, écran maintenu allumé, vibrations | Claude (+ clés Apple dans Netlify) |
-| 5 | Publicité dans l'app avec **AdMob** (et la demande d'autorisation de suivi d'Apple si annonces personnalisées) | vous + Claude |
-| 6 | Base de données temps réel (Supabase) quand les utilisateurs se comptent en centaines | vous + Claude |
-| 7 | Fiche App Store : captures d'écran 6,9 pouces, description, mots-clés, « confidentialité de l'app », âge, URL de support et de confidentialité, notes pour les vérificateurs (comment tester à deux) | Claude prépare, vous validez |
-| 8 | Soumission, vérification par Apple (1 à 3 jours en général), corrections éventuelles, publication | vous |
+| 4 | Fonctions natives : **Se connecter avec Apple** (obligatoire si Google est proposé, règle 4.8), Google natif, GPS en arrière-plan pendant un échange, **notifications push**, écran maintenu allumé, vibrations | Claude (+ clés Apple dans Cloudflare) |
+| 5 | Fiche App Store : captures d'écran 6,9 pouces, description, mots-clés, « confidentialité de l'app », âge, URL de support et de confidentialité, notes pour les vérificateurs (comment tester à deux) | Claude prépare, vous validez |
+| 6 | Soumission, vérification par Apple (1 à 3 jours en général), corrections éventuelles, publication | vous |
 
 Règles d'Apple déjà respectées : suppression du compte dans l'application (5.1.1), politique de
-confidentialité, aucune publicité pendant la conduite, chiffrement standard uniquement (déclaré dans
+confidentialité, aucune publicité, chiffrement standard uniquement (déclaré dans
 `Info.plist`).
 
 ## Ce qui est implémenté
@@ -421,7 +413,7 @@ Toutes ces valeurs sont dans **`public/js/core/rules.js`**, commentées, pour ê
 site/                        site de présentation (page unique, captures d'écran, QR code d'installation)
 public/                      application (aucune étape de build)
   index.html, sw.js, manifest.webmanifest, icons/
-  config.js                  adresse de l'API, fond de carte, Google, publicité… (à adapter)
+  config.js                  adresse de l'API, fond de carte, Google, dons… (à adapter)
   js/core/                   ⚙ moteur métier pur, partagé serveur / tests
     rules.js                 toutes les règles calibrables
     engine.js                état, actions, priorités, réservations, points, fiabilité
@@ -440,13 +432,15 @@ server/
                              écriture concurrente sûre
   google.js                  vérification des jetons Google (signature RS256, destinataire, date)
   stores.js                  stockage : Netlify Blobs, mémoire, fichier
-  d1-store.js                stockage Cloudflare D1 (écritures concurrentes sûres)
-  cloudflare.js              API sur Cloudflare (base D1 reliée)
+  live-store.js              stockage en mémoire, seules les parties modifiées sont écrites
+  durable.js                 Durable Object Cloudflare « ParklibState » (utilise live-store.js)
+  d1-store.js                ancien stockage Cloudflare D1 (reprise des données, secours)
+  cloudflare.js              API sur Cloudflare (envoie les requêtes au Durable Object)
   worker.js                  point d'entrée Cloudflare Workers (pages statiques + API)
   webpush.js                 notifications push (chiffrement et signature VAPID, WebCrypto)
   dev-server.mjs             serveur local
-netlify/functions/api.mjs    fonction Netlify → /api/* et /ads.txt
-functions/                   fonctions Cloudflare Pages → /api/* et /ads.txt
+netlify/functions/api.mjs    fonction Netlify → /api/*
+functions/                   fonctions Cloudflare Pages → /api/*
 wrangler.jsonc               Cloudflare Workers : application ; site/wrangler.jsonc : site de présentation
 ios/                         application iPhone (Capacitor, Xcode)
 capacitor.config.json        identifiant et nom de l'application
@@ -467,9 +461,16 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
   véhicules, plaques, points, historique et place enregistrée (refusé pendant une recherche, un départ ou
   une réservation en cours). Un compte sans connexion depuis 2 ans est supprimé automatiquement
   (`inactiveAccountDays`).
-- **Stockage** : l'état est un document JSON dans Netlify Blobs, écrit avec contrôle de version (ETag) :
-  deux téléphones qui agissent en même temps ne s'écrasent pas. Les positions en direct sont stockées à
-  part, **seulement pendant une réservation**, puis supprimées.
+- **Stockage** (`server/live-store.js`) : sur Cloudflare, une seule instance (Durable Object) garde tout
+  l'état en mémoire et traite les requêtes l'une après l'autre : pas d'écriture perdue. Pendant une requête,
+  le moteur travaille sur un *Proxy* qui note ce qui change ; seules ces lignes sont écrites
+  (`c/users/<id>`, `c/searches/<id>`, `t/<compteur>`…), et une action refusée est annulée sans rien relire.
+  Mesures locales, par requête : 2 000 comptes très actifs, 212 ms avant → 1,4 ms ; 10 000 comptes, 6 ms ;
+  450 conducteurs en recherche ou en départ en même temps, 6 ms. Le parcours de tous les comptes (nettoyage)
+  ne se fait que toutes les 10 minutes. `npm run dev -- --memory` et les tests navigateur utilisent ce
+  stockage, avec une vérification complète après chaque requête. Netlify et le serveur local par défaut
+  gardent l'ancien principe (un document JSON relu et réécrit, contrôle de version).
+  Les positions en direct sont stockées à part, **seulement pendant une réservation**, puis supprimées.
 - **Vie privée** : chaque utilisateur ne reçoit que sa propre vue (pseudonyme, modèle et couleur de
   l'autre véhicule et fin de sa plaque pendant une réservation, position approximative puis précise près
   de la place) ; jamais la plaque complète, ni nom, ni e-mail.
@@ -482,13 +483,13 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-129 tests (moteur, traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+152 tests (moteur, conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
 (signature falsifiée, mauvaise clé, jeton expiré, mauvais destinataire… sont refusés), les plaques
 (format, masquage, jamais transmises en entier), la suppression du compte (rien ne reste), le rythme
-d'actualisation et le fichier `ads.txt`.
+d'actualisation et l'absence de publicité.
 
 ```bash
 npm run test:e2e
@@ -499,9 +500,8 @@ Onze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retou
 puis les notes en étoiles, « Vous aimez Parklib ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
-avec un faux Google de test, et la publicité (présente sur l'accueil et les pages d'information,
-absente pendant une recherche) avec un faux AdSense, et l'application iPhone simulée (pages embarquées,
-API sur un autre domaine, sans Google web ni AdSense), et les notifications (la proposition arrive chiffrée
+avec un faux Google de test, l'absence de publicité (aucune annonce, aucun appel aux régies), et l'application
+iPhone simulée (pages embarquées, API sur un autre domaine, sans Google web), et les notifications (la proposition arrive chiffrée
 sur le téléphone via un faux service de notification), le rafraîchissement de la page (même écran, même
 formulaire, jamais l'écran d'inscription), la carte en plein écran, et le guidage vers une place signalée
 (« Y aller », voix coupée, arrêt du guidage), le parrainage et l'installation (lien d'invitation partagé,
@@ -535,11 +535,12 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
 - **Notifications push sur iPhone** : seulement si Parklib est ajouté à l'écran d'accueil (Partager ›
   Sur l'écran d'accueil, iOS 16.4 ou plus récent) — règle d'Apple. L'appli l'explique à l'utilisateur.
   Android et ordinateur : directement dans Chrome, Edge ou Firefox.
-- **Échelle et coût** : l'état unique dans Netlify Blobs convient au MVP (quelques centaines d'utilisateurs
-  actifs). Chaque actualisation est un appel au serveur, compté par Netlify. Ordres de grandeur par
-  téléphone : 120 appels par heure sur l'accueil, 720 pendant une recherche, 1 200 pendant une
-  réservation, aucun quand l'appli est en arrière-plan sans rien en cours. Au-delà de l'offre gratuite :
-  forfait Netlify payant, ou une base avec mises à jour en temps réel (Supabase Realtime, PostGIS).
+- **Échelle et coût** : le calcul n'est plus la limite (voir « Stockage »), c'est le quota gratuit de
+  Cloudflare : 100 000 requêtes par jour. Ordres de grandeur par téléphone : 120 requêtes par heure sur
+  l'accueil, 720 pendant une recherche, 1 200 pendant une réservation, aucune quand l'appli est en
+  arrière-plan sans rien en cours ; soit environ 800 recherches de 10 minutes par jour. Au-delà : forfait
+  *Workers Paid* (5 $ par mois), sans changer le code. Plafond de 12 000 comptes (`MAX_USERS`) : l'état tient
+  en mémoire (128 Mo). Plus loin, il faudra un Durable Object par ville.
 - **Temps de trajet** : le guidage utilise le vrai itinéraire, mais l'heure d'arrivée annoncée au donneur
   et les priorités restent calculées à vol d'oiseau (même règle pour tous, sans appel extérieur côté serveur).
 - **Base véhicules** : environ 100 modèles courants, dimensions constructeurs **à vérifier** avant
@@ -547,8 +548,8 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
 - **Fond de carte** : les tuiles OpenStreetMap ont une politique d'usage limitée ; pour un lancement,
   prendre un fournisseur (IGN, MapTiler, Stadia…) dans `public/config.js`.
 - **Recherche d'adresse** : Géoplateforme IGN puis Nominatim (OpenStreetMap), sans clé.
-- **RGPD** : positions conservées seulement pendant la réservation ; prévoir mentions légales,
-  politique de confidentialité et suppression de compte.
+- **RGPD** : positions conservées seulement pendant la réservation ; mentions légales, politique de
+  confidentialité, conditions d'utilisation et suppression de compte sont en place.
 
 ## Licences des composants
 
