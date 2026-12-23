@@ -127,6 +127,10 @@ h3 {
   .top .lang-switch {
     padding: 4px 8px;
   }
+  .hero .kicker {
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+  }
 }
 
 /* en-tête */
@@ -160,6 +164,13 @@ h3 {
   color: transparent;
   margin-left: -0.01em;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4.5 -2.5 109 55'%3E%3Cg fill='none'%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%23fff' stroke-width='14.5'/%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%230f172a' stroke-width='1.7' pathLength='270' stroke-dasharray='5.6 4.4' stroke-dashoffset='-2.2'/%3E%3C/g%3E%3C/svg%3E") center calc(50% + 0.058em) / 1.12em auto no-repeat;
+}
+/* le « P » en bleu, comme le panneau d'un parking (plus clair sur fond sombre) */
+.wordmark {
+  display: inline-block; /* sans quoi ::first-letter ne s'applique pas */
+}
+.wordmark::first-letter {
+  color: #3b82f6;
 }
 .nav {
   display: flex;
@@ -544,7 +555,8 @@ details p {
 .anim .street .say-ok {
   animation: say-ok 11s linear infinite;
 }
-.anim .hero.off * {
+.anim .hero.off *,
+.anim .planet.off * {
   animation-play-state: paused; /* hors de l'écran : rien ne tourne pour rien */
 }
 @keyframes go {
@@ -807,6 +819,147 @@ html:not(.anim) .road {
   }
 }
 
+/* ---------- bienfaits : écologie, temps, budget, quartier ---------- */
+.planet {
+  background: linear-gradient(#ecfdf5, #f0fdf4);
+}
+.planet-in {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+}
+.planet h2 {
+  color: #14532d;
+}
+.trips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.trips figure {
+  margin: 0;
+}
+.trips svg {
+  display: block;
+  width: 100%;
+  border-radius: 20px;
+}
+.trips figcaption {
+  text-align: center;
+  font-weight: 800;
+  margin-top: 8px;
+}
+.lost figcaption {
+  color: #b91c1c;
+}
+.straight figcaption {
+  color: var(--green);
+}
+.way {
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+}
+.straight .way {
+  stroke: #22c55e;
+}
+.smoke {
+  opacity: 0.6;
+}
+/* même vitesse des deux côtés : l'une est garée pendant que l'autre tourne encore */
+@supports (offset-path: path('M0 0H1')) {
+  .anim .mini {
+    transform: none;
+    offset-path: path('M30 290V150H150V30H270V150H30V30H150V270H270V150');
+    animation: trip-lost 10s linear infinite;
+  }
+  .anim .straight .mini {
+    offset-path: path('M30 290V150H150V30H205');
+    animation-name: trip-straight;
+  }
+  .anim .way {
+    animation: way-lost 10s linear infinite;
+  }
+  .anim .straight .way {
+    animation-name: way-straight;
+  }
+  .anim .smoke circle {
+    animation: smoke 10s linear infinite backwards;
+  }
+  .anim .smoke circle:nth-child(1) { animation-delay: 1.1s; }
+  .anim .smoke circle:nth-child(2) { animation-delay: 1.8s; }
+  .anim .smoke circle:nth-child(3) { animation-delay: 2.6s; }
+  .anim .smoke circle:nth-child(4) { animation-delay: 4s; }
+  .anim .smoke circle:nth-child(5) { animation-delay: 5.4s; }
+  .anim .smoke circle:nth-child(6) { animation-delay: 7.3s; }
+  .anim .smoke circle:nth-child(7) { animation-delay: 8.1s; }
+}
+@keyframes trip-lost {
+  0% { offset-distance: 0%; }
+  92%, 100% { offset-distance: 100%; }
+}
+@keyframes trip-straight {
+  0% { offset-distance: 0%; }
+  25.3%, 100% { offset-distance: 100%; }
+}
+@keyframes way-lost {
+  0% { stroke-dashoffset: 100; }
+  92%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes way-straight {
+  0% { stroke-dashoffset: 100; }
+  25.3%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes smoke {
+  0% { opacity: 0; }
+  4%, 18% { opacity: 1; }
+  34%, 100% { opacity: 0; }
+}
+.gains {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.gains li {
+  background: #fff;
+  border-radius: 18px;
+  padding: 16px 18px;
+  color: var(--ink-2);
+  box-shadow: 0 1px 3px rgb(20 83 45 / 12%);
+}
+.gains b {
+  display: block;
+  color: var(--ink);
+  font-size: 1.08rem;
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .planet-in {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .trips {
+    max-width: 380px;
+    gap: 12px;
+  }
+  .gains {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .gains li {
+    padding: 12px 13px;
+    font-size: 0.95rem;
+  }
+}
+
 /* ---------- membres fondateurs ---------- */
 .hero-gold {
   margin: 10px 0 0;
@@ -871,6 +1024,9 @@ html:not(.anim) .road {
 .ticket .wordmark {
   font-size: 1.9rem;
   font-weight: 800;
+}
+.ticket .wordmark::first-letter {
+  color: var(--blue);
 }
 .ticket .oo {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4.5 -2.5 109 55'%3E%3Cg fill='none'%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%230f172a' stroke-width='14.5'/%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%23fff' stroke-width='1.7' pathLength='270' stroke-dasharray='5.6 4.4' stroke-dashoffset='-2.2'/%3E%3C/g%3E%3C/svg%3E");

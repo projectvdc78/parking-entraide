@@ -257,11 +257,11 @@
     seen.observe(el);
   });
 
-  // la scène de rue s'arrête quand on ne la voit plus
-  var hero = document.querySelector('.hero');
-  new IntersectionObserver(function (e) {
-    hero.classList.toggle('off', !e[0].isIntersecting);
-  }).observe(hero);
+  // les scènes animées s'arrêtent quand on ne les voit plus
+  var loops = new IntersectionObserver(function (e) {
+    e.forEach(function (x) { x.target.classList.toggle('off', !x.isIntersecting); });
+  });
+  document.querySelectorAll('.hero, .planet').forEach(function (el) { loops.observe(el); });
 
   // petite voiture de l'en-tête, et téléphone qui change d'écran
   var story = document.querySelector('.story');

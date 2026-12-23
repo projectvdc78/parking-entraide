@@ -30,6 +30,9 @@ test('le nom et le logo sont en place partout', () => {
   for (const p of ['public/js/ui/app.js', 'public/js/ui/screens/onboarding.js', 'public/index.html', 'public/conditions.html', 'site/index.html', 'site/en/index.html']) {
     assert.match(read(p), /Parkav<i class="oo">oo<\/i>/, p);
   }
+  // le « P » est bleu, comme le panneau d'un parking
+  for (const p of ['public/css/app.css', 'public/css/pages.css', 'site/style.css']) assert.match(read(p), /\.wordmark::first-letter \{\n  color: (#3b82f6|var\(--blue\));/, p);
+  for (const p of ['public/icons/icon.svg', 'public/icons/icon-maskable.svg']) assert.match(read(p), /fill="#3b82f6"/, p);
   // plus de carré à côté du nom
   for (const p of [...walk('public'), ...walk('site')].filter((f) => /\.(html|js|css)$/.test(f))) {
     assert.doesNotMatch(read(p), /class="(hero-)?logo"|\n\.(hero-)?logo \{/, p);

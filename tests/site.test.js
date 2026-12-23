@@ -49,7 +49,7 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=4" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=5" \/>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/parkavoo\.com\/" \/>/);
 });
 
@@ -103,7 +103,7 @@ describe('Version anglaise du site (site/en/)', () => {
   });
 
   test('aperçu des liens partagés : image en anglais', () => {
-    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=4" \/>/);
+    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=5" \/>/);
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });
@@ -137,8 +137,21 @@ test('français et anglais : mêmes parties, dans le même ordre, et une page co
     // (le bloc des dons, caché tant qu'il n'y a pas de lien, ne compte pas)
     const main = page.slice(page.indexOf('<main>'), page.indexOf('</main>')).replace(/<section id="[^"]*"[^>]*data-donate-box[\s\S]*?<\/section>/, '');
     const words = main.replace(/<[^>]+>/g, ' ').split(/\s+/).length;
-    assert.ok(words < 700, `${words} mots : la page doit rester courte`);
+    assert.ok(words < 780, `${words} mots : la page doit rester courte`);
   }
+});
+
+test("bienfaits : l'écologie est mise en avant, sans chiffre inventé", () => {
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  for (const [page, id, title, kicker] of [[html, 'bienfaits', "Chercher moins, c'est polluer moins", 'Moins de tours, moins de pollution'], [en, 'benefits', 'Less searching means less pollution', 'Fewer laps, less pollution']]) {
+    const part = new RegExp(`<section id="${id}"[\\s\\S]*?</section>`).exec(page)[0];
+    assert.ok(part.includes(title));
+    assert.ok(page.includes(`<p class="kicker">🌱 ${kicker}</p>`));
+    assert.ok(page.includes(`<a href="#${id}">`));
+    assert.equal((part.match(/<li /g) || []).length, 4);
+    assert.doesNotMatch(part.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, ''), /\d/, 'pas de chiffre sans source vérifiée');
+  }
+  assert.match(readFileSync(`${dir}style.css`, 'utf8'), /\.anim \.planet\.off \*/); // le dessin s'arrête quand on ne le voit plus
 });
 
 test('retrouver sa voiture garée : dit en haut de la page et dans une carte, dans les deux langues', () => {
