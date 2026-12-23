@@ -110,6 +110,8 @@ describe('Version anglaise du site (site/en/)', () => {
 
 test('Google Search Console : balise de vérification sur la page d’accueil', () => {
   assert.match(html, /<meta name="google-site-verification" content="[\w-]{20,}" \/>/);
+  // parkavoo.com : sans cette ligne, Google retire l'accès à la Search Console
+  assert.match(html, /google-site-verification" content="uNB6cF6N3IKvcG87NT362X4tbeyyp8L9hD4kQRory_E"/);
 });
 
 test('animations : jamais nécessaires pour lire la page, coupées si le visiteur les réduit', () => {
