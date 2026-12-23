@@ -67,9 +67,7 @@
         rating: ['rating', 'ratings'],
         avg: function (r, n) { return 'average driver rating (' + n + ')'; },
         on: ' from ',
-        noRating: 'driver rating: no ratings yet',
         likes: function (l, n) { return 'of members like Parkavoo (' + l + ' out of ' + n + ')'; },
-        noLikes: 'members who like Parkavoo: no answers yet',
         dec: '.',
       }
     : {
@@ -80,9 +78,7 @@
         rating: ['avis', 'avis'],
         avg: function (r, n) { return 'note moyenne des conducteurs (' + n + ')'; },
         on: ' sur ',
-        noRating: 'note des conducteurs\u00a0: pas encore d’avis',
         likes: function (l, n) { return 'des membres aiment Parkavoo (' + l + ' sur ' + n + ')'; },
-        noLikes: 'membres qui aiment Parkavoo\u00a0: pas encore d’avis',
         dec: ',',
       };
   var word = function (n, pair) {
@@ -115,6 +111,9 @@
       }).observe(el);
     });
   }
+  // Un chiffre n'apparaît sur le site que s'il est assez grand pour rassurer. Il reste toujours vrai.
+  var MIN_COUNT = 100; // membres, téléphones équipés, places transmises
+  var MIN_REVIEWS = 10; // note moyenne, part des « j'aime »
   // Membres fondateurs : vrai prochain numéro ; tout disparaît quand les 10 000 sont donnés
   function showFounders(s) {
     if (typeof s.founders !== 'number') return;
@@ -123,6 +122,7 @@
       document.querySelectorAll('[data-founders]').forEach(function (el) { el.hidden = true; });
       return;
     }
+    if (s.founders < MIN_COUNT) return; // la carte garde son « N° ? »
     document.querySelector('[data-founder-next]').textContent = s.founders + 1;
     var p = document.querySelector('[data-founders-left]');
     p.querySelector('b').textContent = nb(left);
@@ -130,26 +130,34 @@
   }
   function showStats(s) {
     showFounders(s);
-    var line = [plural(s.members, T.member[0], T.member[1]), plural(s.exchanges, T.exchange[0], T.exchange[1])];
-    fill('[data-stat="members"]', nb(s.members), word(s.members, T.membersLabel));
-    fill('[data-stat="installs"]', nb(s.installs), word(s.installs, T.installs));
-    fill('[data-stat="exchanges"]', nb(s.exchanges), word(s.exchanges, T.exchange));
-    if (s.ratings > 0 && s.rating != null) {
+    var line = [];
+    var shown = 0;
+    [['members', T.member, T.membersLabel], ['installs', T.installs, T.installs], ['exchanges', T.exchange, T.exchange]].forEach(function (c) {
+      var n = s[c[0]];
+      if (!(n >= MIN_COUNT)) return;
+      shown++;
+      fill('[data-stat="' + c[0] + '"]', nb(n), word(n, c[2]));
+      if (c[0] !== 'installs') line.push(plural(n, c[1][0], c[1][1]));
+    });
+    if (s.ratings >= MIN_REVIEWS && s.rating != null) {
+      shown++;
       var r = String(s.rating).replace('.', T.dec);
       fill('[data-stat="rating"]', '★ ' + r + '/5', T.avg(r, plural(s.ratings, T.rating[0], T.rating[1])));
       line.unshift('★ ' + r + '/5' + T.on + plural(s.ratings, T.rating[0], T.rating[1]));
-    } else fill('[data-stat="rating"]', '★ –', T.noRating);
-    if (s.votes > 0) {
+    }
+    if (s.votes >= MIN_REVIEWS) {
+      shown++;
       fill('[data-stat="likes"]', Math.round((s.likes / s.votes) * 100) + (EN ? '%' : ' %'), T.likes(nb(s.likes), plural(s.votes, T.rating[0], T.rating[1])));
-    } else fill('[data-stat="likes"]', '👍 –', T.noLikes);
-    if (s.installs > 0) fill('[data-stat-installs]', plural(s.installs, T.installs[0], T.installs[1]));
-    if (s.members > 1) fill('[data-stat-join]', nb(s.members));
+    }
+    if (s.installs >= MIN_COUNT) fill('[data-stat-installs]', plural(s.installs, T.installs[0], T.installs[1]));
+    if (s.members >= MIN_COUNT) fill('[data-stat-join]', nb(s.members));
+    if (!shown) return;
     document.getElementById('chiffres').hidden = false;
     countUp('[data-stat="members"]', s.members);
     countUp('[data-stat="installs"]', s.installs);
     countUp('[data-stat="exchanges"]', s.exchanges);
     var hero = document.querySelector('[data-stats-line]');
-    if (hero) {
+    if (hero && line.length) {
       hero.textContent = line.join(' · ');
       hero.hidden = false;
     }

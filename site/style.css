@@ -447,12 +447,14 @@ details p {
   margin-top: 0;
 }
 .stats {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center; /* de 1 à 5 chiffres visibles */
   gap: 14px;
   margin: 20px 0 10px;
 }
 .stat {
+  flex: 0 1 calc((100% - 56px) / 5);
   align-content: start;
   background: #fff;
   border-radius: 18px;
@@ -484,16 +486,15 @@ details p {
 @media (max-width: 760px) {
   /* téléphone : trois chiffres, puis deux */
   .stats {
-    grid-template-columns: repeat(6, 1fr);
     gap: 8px;
   }
   .stat {
-    grid-column: span 2;
+    flex-basis: calc((100% - 16px) / 3);
     padding: 10px 6px;
     border-radius: 14px;
   }
   .stat:nth-child(n + 4) {
-    grid-column: span 3;
+    flex-basis: calc((100% - 8px) / 2);
   }
   .stat b {
     font-size: 1.45rem;

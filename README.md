@@ -275,8 +275,8 @@ française et anglaise gardent les mêmes parties dans le même ordre (vérifié
 **Chiffres réels** : le site lit `https://app.parkavoo.com/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
 bande « Ils utilisent déjà Parkavoo », la partie installation et l'appel final. Rien n'est écrit en dur.
-Les chiffres sont toujours affichés, même petits ; tant qu'il n'y a pas d'avis, la note et les « j'aime »
-affichent « pas encore d'avis ». Les téléphones équipés sont comptés quand l'appli est ouverte depuis son
+Les petits chiffres restent cachés : chaque nombre apparaît tout seul à partir de 100, la note et les « j'aime » à partir
+de 10 avis (`MIN_COUNT` et `MIN_REVIEWS` dans `site/site.js`). Les téléphones équipés sont comptés quand l'appli est ouverte depuis son
 icône sur l'écran d'accueil. Le serveur garde ces totaux 5 minutes en cache.
 
 ### Installer l'appli sans App Store
@@ -357,8 +357,8 @@ Google n'est pas un secret).
 Les 10 000 premiers inscrits (`RULES.founders.max`) reçoivent un numéro, dans l'ordre d'inscription : badge visible par
 l'autre conducteur, voiture dorée sur la carte, carte (image) à partager. Ni points ni priorité. Le compteur
 `state.founders` ne redescend jamais : un numéro n'est donné qu'une fois, même si le compte est supprimé. Les comptes créés
-avant cette nouveauté ont été numérotés en premier. Le site et l'écran d'inscription affichent le prochain numéro, lu dans
-`/api/stats`, et n'en parlent plus quand tout est donné. Le serveur accepte 12 000 comptes (`MAX_USERS`).
+avant cette nouveauté ont été numérotés en premier. L'écran d'inscription affiche le prochain numéro, lu dans
+`/api/stats` ; le site aussi, à partir de 100 fondateurs. Ils n'en parlent plus quand tout est donné. Le serveur accepte 12 000 comptes (`MAX_USERS`).
 
 ## Vidéos de publicité
 
