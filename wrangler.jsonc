@@ -5,6 +5,8 @@
   "name": "app",
   "main": "server/worker.js",
   "compatibility_date": "2025-09-01",
+  // adresse principale ; l'adresse en workers.dev reste active pour les téléphones déjà installés
+  "routes": [{ "pattern": "app.parkavoo.com", "custom_domain": true }],
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

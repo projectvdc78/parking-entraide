@@ -4,6 +4,10 @@
 {
   "name": "site",
   "compatibility_date": "2025-09-01",
+  "routes": [
+    { "pattern": "parkavoo.com", "custom_domain": true },
+    { "pattern": "www.parkavoo.com", "custom_domain": true }
+  ],
   "workers_dev": true,
   "preview_urls": false,
   "assets": { "directory": "." }
