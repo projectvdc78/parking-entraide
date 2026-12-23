@@ -1,0 +1,14 @@
+// Vidéos de publicité (1080 × 1920, 30 images/s, sans son : la voix off s'ajoute ensuite).
+//   node videos/render.mjs <place|voiture|fondateur> <fichier.mp4>
+// Il faut Playwright (Chromium), ffmpeg et la police Inter. Textes, durées et adresse de fin : scenes.js.
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { once } from 'node:events';
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright');
+const [v, out] = process.argv.slice(2); const FPS = 30;
+const srv = createServer((q, a) => { try { const f = q.url.replace(/^\/+/, ''); if (!/^(page\.html|scenes\.js|shots\/\w+\.webp)$/.test(f)) throw 0; a.setHeader('Content-Type', f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'image/webp'); a.end(readFileSync(new URL(f, import.meta.url))); } catch { a.statusCode = 404; a.end(); } }).listen(0, '127.0.0.1');
+await once(srv, 'listening');
+const b = await chromium.launch(); const p = await b.newPage(); p.on('pageerror', (e) => { console.log('erreur', e.message); process.exitCode = 1; }); await p.goto(`http://127.0.0.1:${srv.address().port}/page.html`);
+await p.evaluate(() => load({ proposition: 'shots/proposition.webp', guidage: 'shots/guidage.webp', avant: 'shots/avant.webp', garee: 'shots/garee.webp', marche: 'shots/marche.webp' }));
+const n = Math.round((await p.evaluate((v) => durs[v], v)) * FPS);
+const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', '-', '-vf', 'scale=in_range=full:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-threads', '2', '-movflags', '+faststart', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+for (let i = 0; i < n; i += 5) { const l = await p.evaluate(([v, i, n, f]) => { const o = []; for (let k = i; k < Math.min(n, i + 5); k++) o.push(frame(v, k / f)); return o; }, [v, i, n, FPS]); for (const s of l) if (!ff.stdin.write(Buffer.from(s, 'base64'))) await once(ff.stdin, 'drain'); }
+ff.stdin.end(); const [code] = await once(ff, 'close'); await b.close(); srv.close(); console.log(v, n, 'images, code', code);

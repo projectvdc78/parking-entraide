@@ -357,6 +357,12 @@ l'autre conducteur, voiture dorée sur la carte, carte (image) à partager. Ni p
 avant cette nouveauté ont été numérotés en premier. Le site et l'écran d'inscription affichent le prochain numéro, lu dans
 `/api/stats`, et n'en parlent plus quand tout est donné. Le serveur accepte 12 000 comptes (`MAX_USERS`).
 
+## Vidéos de publicité
+
+`videos/` fabrique trois vidéos verticales sans son (« Encore un tour », « Ma voiture est où ? », « 10 000 numéros »), avec de
+vraies captures de l'appli : `node videos/render.mjs place sortie.mp4` (ou `voiture`, `fondateur`). L'adresse affichée à la
+fin est dans `videos/scenes.js`. Ce dossier n'est pas mis en ligne.
+
 ## Application iPhone (App Store)
 
 Le dossier `ios/` contient le projet Xcode de l'application, créé avec **Capacitor** : les écrans sont
