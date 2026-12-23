@@ -16,9 +16,10 @@
 - 18 à 25 secondes, une accroche dans les deux premières, une question à la fin quand c'est possible.
 - Varier dans un même lot : l'ambiance (`sky` : nuit, soir, jour), le format et l'accroche. Pas deux vidéos qui se ressemblent.
 - **Rien d'inventé** : aucun chiffre d'utilisateurs, aucun avis, aucune promesse de place garantie. Une règle du code de la route se vérifie sur au moins deux sources avant de l'utiliser.
-- On ne montre que des fonctions qui existent dans l'appli, avec de vraies captures (`shots/`). Les points n'achètent rien et ne donnent pas de priorité.
+- On ne montre que des fonctions qui existent dans l'appli, avec de vraies captures (`shots/`). Les points se gagnent en aidant et rendent prioritaire quand plusieurs conducteurs veulent la même place ; ils ne s'achètent pas. Un don ou la carte de fondateur, eux, ne donnent ni points ni priorité.
 - Personne ne touche son téléphone en conduisant : l'appli s'utilise à l'arrêt.
 - Pas de vraie personne, pas de marque, pas de musique (elle s'ajoute dans TikTok).
+- **Le style du premier lot (15 à 19) est validé : le garder.** Avec un peu d'humour de temps en temps : environ deux vidéos sur cinq vraiment drôles, et un petit clin d'œil possible dans les autres. Un humour gentil, sur les galères de tout le monde (jamais sur une personne, un quartier ou un handicap). La question du code et le principe de l'appli restent clairs.
 - Tutoiement, phrases courtes. « sur Parkavoo point com » se comprend mieux que « Parkavoo point com » tout seul.
 
 ## Règles du code déjà vérifiées
