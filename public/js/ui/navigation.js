@@ -140,7 +140,7 @@ export function NavPanel({ nav, voice = true, onStop = null }) {
       <${ExternalNav} target=${nav.target} mode=${nav.mode} />
       ${onStop ? html`<button type="button" class="btn btn-ghost btn-sm" onClick=${onStop}>Arrêter le guidage</button>` : null}
     </div>
-    ${foot ? null : html`<p class="muted small">Avec Waze ou Google Maps, revenez sur Parkoom en arrivant pour confirmer.</p>`}
+    ${foot ? null : html`<p class="muted small">Avec Waze ou Google Maps, revenez sur Parkavoo en arrivant pour confirmer.</p>`}
     ${CONFIG.routing?.attribution ? html`<p class="muted tiny">${CONFIG.routing.attribution}</p>` : null}
   </div>`;
 }

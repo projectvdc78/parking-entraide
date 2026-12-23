@@ -18,19 +18,18 @@ test("les boutons mènent à l'application (installation ou ouverture)", () => {
   assert.ok(app.length >= 6);
   for (const [, kind, href] of app) {
     assert.ok(['install', 'open'].includes(kind));
-    assert.equal(href, kind === 'install' ? 'https://app.parkoom.workers.dev/?installer=1' : 'https://app.parkoom.workers.dev/');
+    assert.equal(href, kind === 'install' ? 'https://app.parkavoo.com/?installer=1' : 'https://app.parkavoo.com/');
   }
-  assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var APP_URL = 'https:\/\/app\.parkoom\.workers\.dev\/';/);
+  assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var APP_URL = 'https:\/\/app\.parkavoo\.com\/';/);
 });
 
 test('éditeur, contact et pages légales présents ; rien à compléter', () => {
   // nom de l'éditeur : dans les pages légales de l'appli, pas sur le site de présentation
   assert.doesNotMatch(html, /Vandecandelaere/);
-  assert.match(html, /mailto:projectvdc78@gmail\.com/);
+  assert.match(html, /mailto:contact\.parkavoo@gmail\.com/);
   for (const p of ['mentions-legales', 'confidentialite', 'legal-notice', 'privacy']) {
     assert.match(readFileSync(new URL(`../public/${p}.html`, import.meta.url), 'utf8'), /Fabien Vandecandelaere/, p);
   }
-  assert.match(html, /mailto:projectvdc78@gmail\.com/);
   for (const p of ['mentions-legales.html', 'confidentialite.html']) assert.match(html, new RegExp(`data-app-page="${p}"`));
   assert.doesNotMatch(html, /COMPLÉTER|TODO|lorem/i);
 });
@@ -50,11 +49,11 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/site\.parkoom\.workers\.dev\/img\/partage\.jpg\?v=3" \/>/);
-  assert.match(html, /<meta property="og:url" content="https:\/\/site\.parkoom\.workers\.dev\/" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=4" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/parkavoo\.com\/" \/>/);
 });
 
-test('dons : partie « Soutenir Parkoom » cachée tant que le lien est vide', () => {
+test('dons : partie « Soutenir Parkavoo » cachée tant que le lien est vide', () => {
   assert.match(html, /<section id="soutenir" class="section alt" data-donate-box hidden>/);
   assert.match(readFileSync(`${dir}site.js`, 'utf8'), /var DONATION_URL = '(https:\/\/\S+)?';/);
 });
@@ -79,7 +78,7 @@ describe('Version anglaise du site (site/en/)', () => {
     const app = [...en.matchAll(/data-app="(\w+)" href="([^"]+)"/g)];
     assert.ok(app.length >= 6);
     for (const [, kind, href] of app) {
-      assert.equal(href, kind === 'install' ? 'https://app.parkoom.workers.dev/?installer=1&lang=en' : 'https://app.parkoom.workers.dev/?lang=en');
+      assert.equal(href, kind === 'install' ? 'https://app.parkavoo.com/?installer=1&lang=en' : 'https://app.parkavoo.com/?lang=en');
     }
   });
 
@@ -89,15 +88,14 @@ describe('Version anglaise du site (site/en/)', () => {
       assert.ok(existsSync(fileURLToPath(new URL(`../public/${p}`, import.meta.url))), `public/${p} manquant`);
     }
     assert.doesNotMatch(en, /Vandecandelaere/);
-    assert.match(en, /mailto:projectvdc78@gmail\.com/);
-    assert.match(en, /mailto:projectvdc78@gmail\.com/);
+    assert.match(en, /mailto:contact\.parkavoo@gmail\.com/);
   });
 
   test('liens de langue dans les deux sens, et mêmes blocs dynamiques', () => {
     assert.match(en, /<html lang="en">/);
-    assert.match(en, /hreflang="fr" href="https:\/\/site\.parkoom\.workers\.dev\/"/);
-    assert.match(html, /hreflang="en" href="https:\/\/site\.parkoom\.workers\.dev\/en\/"/);
-    assert.match(en, /<link rel="canonical" href="https:\/\/site\.parkoom\.workers\.dev\/en\/" \/>/);
+    assert.match(en, /hreflang="fr" href="https:\/\/parkavoo\.com\/"/);
+    assert.match(html, /hreflang="en" href="https:\/\/parkavoo\.com\/en\/"/);
+    assert.match(en, /<link rel="canonical" href="https:\/\/parkavoo\.com\/en\/" \/>/);
     for (const hook of ['data-stat="members"', 'data-stat="likes"', 'data-stats-line', 'data-stat-installs', 'data-stat-join', 'data-donate-box', 'id="invite"', 'data-device="ios"']) {
       assert.ok(html.includes(hook) && en.includes(hook), `bloc ${hook} présent dans les deux versions`);
     }
@@ -105,7 +103,7 @@ describe('Version anglaise du site (site/en/)', () => {
   });
 
   test('aperçu des liens partagés : image en anglais', () => {
-    assert.match(en, /<meta property="og:image" content="https:\/\/site\.parkoom\.workers\.dev\/img\/en\/share\.jpg\?v=3" \/>/);
+    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=4" \/>/);
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });

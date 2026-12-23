@@ -1,6 +1,6 @@
 // Service worker : l'application s'ouvre même sans réseau (le mode en ligne a besoin du réseau).
 // Stratégie « réseau d'abord » pour toujours servir la dernière version publiée.
-const CACHE = 'pe-v16';
+const CACHE = 'pe-v17';
 const SHELL = [
   './',
   'index.html',
@@ -63,7 +63,7 @@ self.addEventListener('push', (e) => {
       const ua = self.navigator.userAgent || '';
       const safari = /Safari/.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|Android/.test(ua);
       if (!safari && wins.some((c) => c.visibilityState === 'visible' && c.focused)) return;
-      await self.registration.showNotification(d.title || 'Parkoom', {
+      await self.registration.showNotification(d.title || 'Parkavoo', {
         body: d.body || '',
         tag: d.tag || 'pe',
         renotify: true,

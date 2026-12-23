@@ -1,4 +1,4 @@
-/* Parkoom — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
+/* Parkavoo — interface mobile : gros boutons, peu de texte, fort contraste (§34). */
 :root {
   --ink: #0f172a;
   --ink-2: #334155;
@@ -83,15 +83,15 @@ p {
   cursor: pointer;
   min-width: 0;
 }
-/* « Park∞m » : les deux « o » restent du vrai texte (lecteurs d'écran, copier-coller), l'infini est dessiné par-dessus */
+/* « Parkav∞ » : les deux « o » restent du vrai texte (lecteurs d'écran, copier-coller), l'infini est dessiné par-dessus */
 .oo {
   font-style: normal;
   color: transparent;
-  margin: 0 0.03em;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -2 108 54'%3E%3Cpath d='M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z' fill='none' stroke='%231d4ed8' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E") center calc(50% + 0.07em) / 100% auto no-repeat;
+  margin-left: -0.01em;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4.5 -2.5 109 55'%3E%3Cg fill='none'%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%230f172a' stroke-width='14.5'/%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%23fff' stroke-width='1.7' pathLength='270' stroke-dasharray='5.6 4.4' stroke-dashoffset='-2.2'/%3E%3C/g%3E%3C/svg%3E") center calc(50% + 0.058em) / 1.12em auto no-repeat;
 }
 .topbar .oo {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -2 108 54'%3E%3Cpath d='M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z' fill='none' stroke='%23fde68a' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4.5 -2.5 109 55'%3E%3Cg fill='none'%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%23fff' stroke-width='14.5'/%3E%3Cpath d='M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z' stroke='%230f172a' stroke-width='1.7' pathLength='270' stroke-dasharray='5.6 4.4' stroke-dashoffset='-2.2'/%3E%3C/g%3E%3C/svg%3E");
 }
 .brand-name {
   font-weight: 800;

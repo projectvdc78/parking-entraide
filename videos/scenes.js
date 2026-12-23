@@ -75,11 +75,13 @@ function bubble(text, x, y, k, color = '#fff', ink = INK) {
   if (k <= 0) return;
   at(x, y, back(cl(k)), () => { c.font = `800 60px ${F}`; const w = c.measureText(text).width + 76; c.fillStyle = color; rr(-w / 2, -150, w, 108, 34); c.fill(); c.beginPath(); c.moveTo(-24, -44); c.lineTo(24, -44); c.lineTo(0, -6); c.fill(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -94); });
 }
-function wordmark(cx, y, size, ink, inf) {
+const ROAD = new Path2D('M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z');
+/** Le nom : les deux « o » sont un infini de la couleur des lettres, avec un fin pointillé de route. */
+function wordmark(cx, y, size, ink, dash) {
   c.save(); c.font = `800 ${size}px ${F}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  const a = c.measureText('Park').width, o = c.measureText('oo').width, m = c.measureText('m').width, g = size * 0.04; let x = cx - (a + o + m + 2 * g) / 2;
-  c.fillStyle = ink; c.fillText('Park', x, y); c.fillText('m', x + a + o + 2 * g, y);
-  c.translate(x + a + g, y - size * 0.29 - o / 4); c.scale(o / 100, o / 100); c.lineWidth = 12; c.lineJoin = 'round'; c.strokeStyle = inf; c.stroke(INF); c.restore();
+  const a = c.measureText('Parkav').width, u = size * 0.01027; const x = cx - (a + size * 1.14) / 2;
+  c.fillStyle = ink; c.fillText('Parkav', x, y); c.translate(x + a + size * 0.075, y - size * 0.527); c.scale(u, u);
+  c.strokeStyle = ink; c.lineWidth = 14.5; c.stroke(ROAD); c.strokeStyle = dash; c.lineWidth = 1.7; c.setLineDash([5.52, 4.33]); c.lineDashOffset = -2.17; c.stroke(ROAD); c.restore();
 }
 /** Téléphone avec une vraie capture de l'appli. */
 function phone(img, cx, cy, w, { rot = 0, scroll = 0 } = {}) {
@@ -93,9 +95,9 @@ function navy() { const g = c.createRadialGradient(W * 0.75, 520, 60, W / 2, 900
 function endcard(t, a, line) {
   const k = seg(t, a, a + 0.35); if (k <= 0) return;
   alpha(k, () => {
-    navy(); const p = back(seg(t, a + 0.1, a + 0.6)); at(W / 2, 760, lerp(0.7, 1, p), () => wordmark(0, 0, 190, '#fff', GOLD));
+    navy(); const p = back(seg(t, a + 0.1, a + 0.6)); at(W / 2, 760, lerp(0.7, 1, p), () => wordmark(0, 0, 180, '#fff', INK));
     caption([line], 930, t, a + 0.35, 999, { size: 62, color: '#e2e8f0' });
-    alpha(seg(t, a + 0.7, a + 1), () => { c.font = `800 56px ${F}`; const s = 'site.parkoom.workers.dev', w = c.measureText(s).width + 90; c.fillStyle = '#15803d'; rr(W / 2 - w / 2, 1035, w, 128, 40); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, 1102); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', W / 2, 1230); });
+    alpha(seg(t, a + 0.7, a + 1), () => { c.font = `800 76px ${F}`; const s = 'parkavoo.com', w = c.measureText(s).width + 90; c.fillStyle = '#15803d'; rr(W / 2 - w / 2, 1035, w, 128, 40); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, 1102); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', W / 2, 1230); });
     const x = lerp(-260, W + 300, io(seg(t, a + 0.6, a + 4.2))); c.fillStyle = 'rgb(255 255 255 / 14%)'; c.fillRect(0, 1512, W, 5); car(x, 1514, 260, '#fff', { roll: x / 18, beam: 1 });
   });
 }
@@ -103,7 +105,7 @@ function ticket(cx, cy, s, num, rot = 0, flip = 1) {
   c.save(); c.translate(cx, cy); c.rotate(rot); c.scale(s * Math.max(0.02, Math.abs(flip)), s); const w = 860, h = 540;
   c.shadowColor = 'rgb(245 158 11 / 55%)'; c.shadowBlur = 80; const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#fef3c7'); g.addColorStop(0.45, '#fcd34d'); g.addColorStop(1, '#f59e0b'); c.fillStyle = g; rr(-w / 2, -h / 2, w, h, 44); c.fill(); c.shadowBlur = 0;
   c.save(); rr(-w / 2, -h / 2, w, h, 44); c.clip(); c.translate(-40, -140); c.scale(5.8, 5.8); c.lineWidth = 12; c.strokeStyle = 'rgb(255 255 255 / 30%)'; c.stroke(INF); c.restore();
-  c.save(); c.translate(-w / 2 + 52 + 150, 0); wordmark(0, -165, 72, INK, '#1d4ed8'); c.restore();
+  c.save(); c.translate(-w / 2 + 52 + 175, 0); wordmark(0, -165, 72, INK, '#fff'); c.restore();
   c.fillStyle = INK; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = `800 38px ${F}`; c.fillText('MEMBRE FONDATEUR', -w / 2 + 52, -32); c.font = `900 168px ${F}`; c.fillText(num, -w / 2 + 46, 124);
   c.font = `600 32px ${F}`; c.textAlign = 'right'; c.fillText('parmi les 10 000 premiers', w / 2 - 48, 222); c.restore();
 }
@@ -132,7 +134,7 @@ const VIDEOS = {
       navy(); const a = out(seg(t, 8, 8.6)), z = io(seg(t, 10.9, 11.3));
       phone(IM.proposition, W / 2 - z * 1100, lerp(2300, PY, a), PW); if (z > 0) phone(IM.guidage, W / 2 + (1 - z) * 1100, PY, PW);
       tapOn(0.5, 0.967, seg(t, 10.2, 10.9));
-      caption(['Parkoom te prévient'], 250, t, 8.2, 10.9, { size: 84 }); caption(['et te guide'], 250, t, 11.1, 13.6, { size: 84 });
+      caption(['Parkavoo te prévient'], 250, t, 8.2, 10.9, { size: 84 }); caption(['et te guide'], 250, t, 11.1, 13.6, { size: 84 });
     } else {
       street(5200); [150, 930].forEach((x, i) => car(x, 1326, 330, COLORS[i + 1]));
       const go = io(seg(t, 14, 15.4)); const gx = 540 + go * 1000, gy = 1326 + 170 * io(seg(t, 14, 14.5)); const come = io(seg(t, 14.7, 16.4)); const cx = lerp(-300, 540, come), cy = lerp(1500, 1326, io(seg(t, 15.7, 16.4)));

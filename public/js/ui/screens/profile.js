@@ -179,7 +179,7 @@ export function Profile({ ctx, onClose }) {
       <${LangPicker} ctx=${ctx} />
     </${Section}>
     <${Section} title="Votre avis">
-      <p class="muted small">Une idée pour améliorer Parkoom, un problème ? Chaque message est lu.</p>
+      <p class="muted small">Une idée pour améliorer Parkavoo, un problème ? Chaque message est lu.</p>
       <${Btn} kind="ghost" onClick=${() => (ctx.setUi({ overlay: null }), ctx.go('feedback'))}>💬 Donner mon avis</${Btn}>
     </${Section}>
 
@@ -245,13 +245,13 @@ export function Profile({ ctx, onClose }) {
 
 
     ${donationUrl(ctx.config)
-      ? html`<${Section} title="Soutenir Parkoom">
+      ? html`<${Section} title="Soutenir Parkavoo">
           <${DonateBlock} ctx=${ctx} />
         </${Section}>`
       : null}
 
     <${Section} title="Application">
-      ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parkoom sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
+      ${installSt !== 'installed' ? html`<p class="q-title small">📲 Installer Parkavoo sur ce téléphone</p><${InstallSteps} st=${installSt} ctx=${ctx} />` : null}
       ${backend.mode === 'online'
         ? html`<${Btn}
             kind="ghost"
@@ -265,7 +265,7 @@ export function Profile({ ctx, onClose }) {
         : null}
       <${DeleteAccount} ctx=${ctx} />
       <${InfoLinks} />
-      <p class="muted small">Parkoom · Fond de carte © OpenStreetMap.</p>
+      <p class="muted small">Parkavoo · Fond de carte © OpenStreetMap.</p>
     </${Section}>
   </div>`;
 }

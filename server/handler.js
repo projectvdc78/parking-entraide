@@ -1,4 +1,4 @@
-// API en ligne de Parkoom (mode « vrais utilisateurs »).
+// API en ligne de Parkavoo (mode « vrais utilisateurs »).
 //
 // Ce module ne dépend que des standards Web (Request / Response / crypto) : il tourne
 // tel quel dans une fonction Netlify et dans le serveur de développement local.
@@ -75,7 +75,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
   const adminCodeHash = String(adminCode || '').trim().length >= 12 ? sha256(String(adminCode).trim()) : null;
   // Notifications push : seulement si le stockage sait garder les clés (toujours vrai en production)
   const pushOn = !!(push && store.getMeta && store.setMetaIfNew);
-  const pushSubject = push?.subject || 'https://app.parkoom.workers.dev';
+  const pushSubject = push?.subject || 'https://app.parkavoo.com';
   let vapidPromise = null;
   const vapidKeys = () => {
     vapidPromise ||= loadVapidKeys(store, push?.env || {}).catch((e) => {
@@ -414,7 +414,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       return json(404, { error: { code: 'not_found', message: 'Route inconnue.' } });
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
-      console.error('[parkoom] erreur interne', e);
+      console.error('[parkavoo] erreur interne', e);
       return json(500, { error: { code: 'internal', message: 'Erreur interne du serveur.' } });
     }
   };

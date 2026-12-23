@@ -33,7 +33,7 @@ function setup({ status = 201 } = {}) {
     return new Response(null, { status: typeof status === 'function' ? status(url) : status });
   };
   const store = memoryStore();
-  const api = createApi({ store, push: { subject: 'https://parkoom.example', fetchImpl } });
+  const api = createApi({ store, push: { subject: 'https://parkavoo.example', fetchImpl } });
   const call = async (path, body, token) => {
     const res = await api(
       new Request(`https://app.test${path}`, {
@@ -223,12 +223,12 @@ test('signature VAPID valide (ES256), vérifiée avec la cryptographie de Node',
   const keys = await generateVapidKeys();
   assert.match(keys.publicKey, /^[A-Za-z0-9_-]{87}$/);
   assert.match(keys.privateKey, /^[A-Za-z0-9_-]{43}$/);
-  const auth = await vapidAuthorization('https://fcm.googleapis.com/fcm/send/abc', { subject: 'https://parkoom.example', ...keys }, Date.UTC(2026, 0, 1));
+  const auth = await vapidAuthorization('https://fcm.googleapis.com/fcm/send/abc', { subject: 'https://parkavoo.example', ...keys }, Date.UTC(2026, 0, 1));
   const [, jwt, k] = auth.match(/^vapid t=([^,]+), k=(.+)$/);
   assert.equal(k, keys.publicKey);
   const [h, c, sig] = jwt.split('.');
   const claims = JSON.parse(Buffer.from(c, 'base64url').toString());
-  assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: Date.UTC(2026, 0, 1) / 1000 + 12 * 3600, sub: 'https://parkoom.example' });
+  assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: Date.UTC(2026, 0, 1) / 1000 + 12 * 3600, sub: 'https://parkavoo.example' });
   const pub = Buffer.from(keys.publicKey, 'base64url');
   const key = createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33).toString('base64url') }, format: 'jwk' });
   assert.ok(verify('sha256', Buffer.from(`${h}.${c}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));

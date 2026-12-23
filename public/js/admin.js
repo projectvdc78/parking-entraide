@@ -103,7 +103,7 @@ function feedbackItem(f) {
     { class: `fb${f.done ? ' done' : ''}` },
     el('div', { class: 'meta' }, `${f.kind} · ${f.pseudo} · ${day(f.at)}${f.context ? ` · ${f.context}` : ''}${f.done ? ' · traité' : ''}`),
     el('p', { class: 'fb-text' }, f.message),
-    f.contact ? el('div', { class: 'meta' }, 'Répondre : ', el('a', { href: `mailto:${f.contact}?subject=${encodeURIComponent('Votre message à Parkoom')}` }, f.contact)) : null,
+    f.contact ? el('div', { class: 'meta' }, 'Répondre : ', el('a', { href: `mailto:${f.contact}?subject=${encodeURIComponent('Votre message à Parkavoo')}` }, f.contact)) : null,
     el(
       'div',
       { class: 'actions' },

@@ -65,8 +65,8 @@ export async function systemNotify(text, id = '') {
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     const tag = id ? `pe-${id}` : 'pe';
-    if (reg) reg.showNotification('Parkoom', { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag });
-    else new Notification('Parkoom', { body: text, tag });
+    if (reg) reg.showNotification('Parkavoo', { body: text, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag });
+    else new Notification('Parkavoo', { body: text, tag });
   } catch {
     /* ignoré */
   }

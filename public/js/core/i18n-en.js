@@ -7,7 +7,7 @@ export default {
   ...UI,
   ...GUIDE,
   // ----- General -----
-  Parkoom: 'Parkoom',
+  Parkavoo: 'Parkavoo',
   Annuler: 'Cancel',
   Fermer: 'Close',
   Retour: 'Back',
@@ -75,7 +75,7 @@ export default {
     'The service is temporarily unavailable. Check your connection, then try again in a few moments.',
   "L'application n'a pas pu démarrer. Vérifiez votre connexion puis rechargez la page.": 'The app could not start. Check your connection, then reload the page.',
   'Adresse du serveur non configurée (public/config.js > appApiBase).': 'Server address not configured (public/config.js > appApiBase).',
-  'Parkoom a besoin de JavaScript.': 'Parkoom needs JavaScript.',
+  'Parkavoo a besoin de JavaScript.': 'Parkavoo needs JavaScript.',
 
   // ----- Server errors -----
   'Serveur très sollicité, réessayez.': 'The server is very busy, please try again.',
@@ -101,8 +101,8 @@ export default {
   "Ce code de parrainage n'existe pas.": 'This referral code does not exist.',
   'Vous ne pouvez pas utiliser votre propre code.': 'You cannot use your own code.',
   'Cette personne a déjà été parrainée par vous.': 'You have already referred this person.',
-  '{a} a rejoint Parkoom avec votre code de parrainage. Vous recevrez +{b} points après son premier échange réussi.':
-    '{a} joined Parkoom with your referral code. You will get +{b} points after their first successful exchange.',
+  '{a} a rejoint Parkavoo avec votre code de parrainage. Vous recevrez +{b} points après son premier échange réussi.':
+    '{a} joined Parkavoo with your referral code. You will get +{b} points after their first successful exchange.',
   'Bienvenue : premier échange réussi (parrainage)': 'Welcome: first successful exchange (referral)',
   'Premier échange réussi : +{a} points de bienvenue grâce au parrainage.': 'First successful exchange: +{a} welcome points thanks to your referral.',
   'Parrainage : {a} a fait son premier échange. +{b} points !': 'Referral: {a} made their first exchange. +{b} points!',

@@ -580,7 +580,7 @@ async function scenarioPushRefreshMap(browser) {
     const retour = () => zoe.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await zoe.evaluate(() => localStorage.setItem('e2e-notif', 'denied'));
     await retour();
-    await until(zoe, 'notifications signalées bloquées', async () => /Notifications bloquées pour Parkoom/.test(await text(zoe)), 5);
+    await until(zoe, 'notifications signalées bloquées', async () => /Notifications bloquées pour Parkavoo/.test(await text(zoe)), 5);
     assert.ok(await button(zoe, 'Réessayer').isVisible());
     const before = (await zoe.evaluate(() => window.__push)).d;
     await zoe.evaluate(async () => {
@@ -737,7 +737,7 @@ async function scenarioReferralInstall(browser) {
   });
   await click(paul, 'Envoyer ma carte à un ami', 300);
   const card = await paul.evaluate(() => window.__card);
-  assert.match(card.text, new RegExp(`membre fondateur n° ${founder} de Parkoom[\\s\\S]*https://site\\.parkoom\\.workers\\.dev/\\?parrain=[A-Z2-9]{6}$`));
+  assert.match(card.text, new RegExp(`membre fondateur n° ${founder} de Parkavoo[\\s\\S]*https://parkavoo\\.com/\\?parrain=[A-Z2-9]{6}$`));
   assert.ok(card.type === 'image/png' && card.size > 20000, `image de la carte : ${card.size} octets`);
   await shot(paul, 'fondateur');
   await click(paul, /^Continuer$/, 300);
@@ -755,12 +755,12 @@ async function scenarioReferralInstall(browser) {
   await click(paul, "Partager mon lien d'invitation", 300);
   const shared = await paul.evaluate(() => window.__shared);
   // le lien mène au site de présentation, qui transmet le code à l'application
-  assert.equal(shared.url, `https://site.parkoom.workers.dev/?parrain=${code}`);
+  assert.equal(shared.url, `https://parkavoo.com/?parrain=${code}`);
   assert.match(shared.text, new RegExp(`Mon code de parrainage : ${code}`));
 
   // Nina ouvre le lien sur son iPhone, depuis le bouton « Installer » du site de présentation
   const nina = await phone(browser, base, 'nina', { mode: 'online', pos: { lat: 48.851, lng: 2.341 }, userAgent: IPHONE_UA, url: `${base}?parrain=${code.toLowerCase()}&installer=1` });
-  await until(nina, 'aide à l’installation', async () => /Installer Parkoom/.test(await text(nina)), 10);
+  await until(nina, 'aide à l’installation', async () => /Installer Parkavoo/.test(await text(nina)), 10);
   assert.match(await text(nina), /Sur l'écran d'accueil/);
   assert.doesNotMatch(nina.url(), /parrain|installer/, 'adresse nettoyée');
   await click(nina, 'Plus tard', 300);
@@ -768,21 +768,21 @@ async function scenarioReferralInstall(browser) {
   await onboard(nina, 'Nina', 'Peugeot 208 2021 blanche');
   await until(nina, 'invitation enregistrée', async () => /Invitation de Paul enregistrée/.test(await text(nina)), 10);
   // accueil sur iPhone : la carte d'installation passe avant celle des notifications
-  assert.match(await text(nina), /Installer Parkoom sur votre téléphone/);
+  assert.match(await text(nina), /Installer Parkavoo sur votre téléphone/);
   assert.doesNotMatch(await text(nina), /Être prévenu même appli fermée/);
   await click(nina, 'Plus tard', 300);
-  assert.doesNotMatch(await text(nina), /Installer Parkoom sur votre téléphone/);
+  assert.doesNotMatch(await text(nina), /Installer Parkavoo sur votre téléphone/);
   await nina.locator('button.me').click();
   await nina.waitForTimeout(300);
   assert.match(await text(nina), /Parrainé par Paul\. Faites votre premier échange pour recevoir \+5 points/);
-  assert.match(await text(nina), /Installer Parkoom sur ce téléphone/);
+  assert.match(await text(nina), /Installer Parkavoo sur ce téléphone/);
 
   // Paul voit son filleul
   await click(paul, /^Fermer$/);
   await paul.reload();
   await paul.waitForSelector('.panel');
   assert.doesNotMatch(await text(paul), /Vous êtes membre fondateur/, 'affiché une seule fois');
-  await until(paul, 'notification de parrainage', async () => /Nina a rejoint Parkoom avec votre code/.test(await text(paul)), 15);
+  await until(paul, 'notification de parrainage', async () => /Nina a rejoint Parkavoo avec votre code/.test(await text(paul)), 15);
   await paul.locator('button.me').click();
   await until(paul, 'filleul visible dans le profil', async () => /1 ami inscrit · 0 premier échange · \+0 points gagnés/.test(await text(paul)), 10);
   assert.match(await text(paul), /Nina en attente du premier échange/);

@@ -95,7 +95,7 @@ export function AlertForm({ ctx }) {
 
   return html`<div class="form">
     <${Section} title=${draft.id ? 'Modifier l’alerte' : 'Me prévenir quand une place se libère'}>
-      <p class="muted small">Parkoom vous envoie une notification dès qu'un conducteur annonce son départ (ou qu'une place libre est signalée) près de cet endroit, aux heures choisies.</p>
+      <p class="muted small">Parkavoo vous envoie une notification dès qu'un conducteur annonce son départ (ou qu'une place libre est signalée) près de cet endroit, aux heures choisies.</p>
       <${PlacePicker}
         ctx=${ctx}
         label="Près de quel endroit ?"
@@ -368,7 +368,7 @@ export function Feedback({ ctx }) {
   if (sent) {
     return html`<div class="form">
       <${Section} title="Merci !">
-        <p>Votre message est bien arrivé. Nous lisons tous les messages : c'est grâce à eux que Parkoom s'améliore.</p>
+        <p>Votre message est bien arrivé. Nous lisons tous les messages : c'est grâce à eux que Parkavoo s'améliore.</p>
         ${contact.trim() ? html`<p class="muted small">Nous vous répondrons si besoin à ${contact.trim()}.</p>` : null}
       </${Section}>
       <div class="sticky-actions"><${Btn} big kind="primary" onClick=${() => go('home')}>Retour à l'accueil</${Btn}></div>
@@ -381,7 +381,7 @@ export function Feedback({ ctx }) {
   };
   return html`<div class="form">
     <${Section} title="Donner mon avis">
-      <p class="muted small">Une idée, un problème, quelque chose de pas clair ? Dites-le-nous : chaque message est lu par l'équipe Parkoom.</p>
+      <p class="muted small">Une idée, un problème, quelque chose de pas clair ? Dites-le-nous : chaque message est lu par l'équipe Parkavoo.</p>
       <div class="chips" role="radiogroup" aria-label="Type de message" style="grid-template-columns:repeat(3,1fr)">
         ${FEEDBACK_OPTIONS.map(
           (o) => html`<button type="button" role="radio" aria-checked=${kind === o.value ? 'true' : 'false'} class=${`chip${kind === o.value ? ' on' : ''}`} onClick=${() => setKind(o.value)}>
@@ -394,7 +394,7 @@ export function Feedback({ ctx }) {
         rows="6"
         maxlength="1000"
         aria-label="Votre message"
-        placeholder=${kind === 'bug' ? 'Que s’est-il passé ? Sur quel écran ?' : kind === 'idea' ? 'Votre idée pour améliorer Parkoom…' : 'Votre message…'}
+        placeholder=${kind === 'bug' ? 'Que s’est-il passé ? Sur quel écran ?' : kind === 'idea' ? 'Votre idée pour améliorer Parkavoo…' : 'Votre message…'}
         value=${message}
         onInput=${(e) => setMessage(e.target.value)}
       ></textarea>

@@ -81,7 +81,7 @@ export function Onboarding({ ctx }) {
   return html`<div class="onboarding">
     <${LangPicker} ctx=${ctx} compact />
     <div class="hero">
-      <h1 class="wordmark">Park<i class="oo">oo</i>m</h1>
+      <h1 class="wordmark">Parkav<i class="oo">oo</i></h1>
       <p class="tagline">Transmettez votre place à un conducteur qui en cherche une.</p>
     </div>
     ${backend.mode === 'online' && pendingReferral()

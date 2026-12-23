@@ -1,4 +1,4 @@
-// Règles métier calibrables de Parkoom.
+// Règles métier calibrables de Parkavoo.
 // Toutes les valeurs « à calibrer pendant les tests » du cahier des charges sont ici,
 // au même endroit, pour pouvoir les ajuster sans toucher au moteur.
 

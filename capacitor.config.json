@@ -1,6 +1,6 @@
 {
-  "appId": "com.parkoom.app",
-  "appName": "Parkoom",
+  "appId": "com.parkavoo.app",
+  "appName": "Parkavoo",
   "webDir": "public",
   "ios": {
     "contentInset": "never",

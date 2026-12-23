@@ -79,5 +79,5 @@ test('dons : lien https seulement, sinon masqué', () => {
   assert.equal(donationUrl({ donationUrl: '' }), '');
   assert.equal(donationUrl({ donationUrl: 'http://ko-fi.com/x' }), '');
   assert.equal(donationUrl({ donationUrl: 'javascript:alert(1)' }), '');
-  assert.equal(donationUrl({ donationUrl: ' https://ko-fi.com/parkoom ' }), 'https://ko-fi.com/parkoom');
+  assert.equal(donationUrl({ donationUrl: ' https://ko-fi.com/parkavoo ' }), 'https://ko-fi.com/parkavoo');
 });

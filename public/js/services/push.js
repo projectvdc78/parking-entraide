@@ -1,7 +1,7 @@
-// Notifications push : le téléphone est prévenu même quand Parkoom est fermé
+// Notifications push : le téléphone est prévenu même quand Parkavoo est fermé
 // (une place se libère pour vous, quelqu'un veut votre place, votre conducteur arrive…).
 //
-// Android / ordinateur : Chrome, Firefox, Edge. iPhone : seulement une fois Parkoom ajouté à
+// Android / ordinateur : Chrome, Firefox, Edge. iPhone : seulement une fois Parkavoo ajouté à
 // l'écran d'accueil (iOS 16.4 ou plus récent), c'est une règle d'Apple.
 import { isNativeApp } from './native.js';
 import { setPushActive } from './notify.js';
@@ -13,7 +13,7 @@ export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navi
 const isStandalone = () => navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
 
 /**
- * 'ok' : disponible ; 'ios-home' : iPhone, il faut d'abord ajouter Parkoom à l'écran d'accueil ;
+ * 'ok' : disponible ; 'ios-home' : iPhone, il faut d'abord ajouter Parkavoo à l'écran d'accueil ;
  * 'native' : application iPhone (notifications natives à venir) ; 'unsupported' : navigateur trop ancien.
  */
 export function pushSupport() {

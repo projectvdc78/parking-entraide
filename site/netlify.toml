@@ -1,4 +1,4 @@
-# Site de présentation de Parkoom (deuxième site Netlify, même dépôt).
+# Site de présentation de Parkavoo (deuxième site Netlify, même dépôt).
 # Dans Netlify : « Base directory » = site ; rien d'autre à régler.
 [build]
   publish = "."

@@ -12,6 +12,8 @@ const H = 680;
 const NAVY = '#0f172a';
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const INFINITY = 'M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z';
+// L'infini du logo, tracé en une seule boucle : l'épaisseur des lettres, avec un fin pointillé de route.
+const ROAD = 'M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z';
 
 /** « ∞ Fondateur n° 128 », à côté du pseudonyme. */
 export function FounderBadge({ n }) {
@@ -39,6 +41,20 @@ function drawCard(canvas, { n, pseudo }) {
     c.stroke(new Path2D(INFINITY));
     c.restore();
   };
+  const road = (x, y, width) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(width / 100, width / 100);
+    c.strokeStyle = NAVY;
+    c.lineWidth = 14.5;
+    c.stroke(new Path2D(ROAD));
+    c.strokeStyle = '#fff';
+    c.lineWidth = 1.7;
+    c.setLineDash([5.52, 4.33]);
+    c.lineDashOffset = -2.17;
+    c.stroke(new Path2D(ROAD));
+    c.restore();
+  };
   const gold = c.createLinearGradient(0, 0, W, H);
   gold.addColorStop(0, '#fef3c7');
   gold.addColorStop(0.45, '#fcd34d');
@@ -49,10 +65,8 @@ function drawCard(canvas, { n, pseudo }) {
 
   c.fillStyle = NAVY;
   const x = 64;
-  const a = text('Park', x, 132, 84);
-  const o = c.measureText('oo').width;
-  infinity(x + a + 4, 132 - 27 - o / 4, o, '#1d4ed8');
-  text('m', x + a + o + 8, 132, 84);
+  const a = text('Parkav', x, 132, 84);
+  road(x + a + 7, 132 - 84 * 0.27 - 84 * 0.257, 84 * 1.027);
 
   text(t('MEMBRE FONDATEUR'), x, 296, 46, { max: W - 2 * x });
   text(t(`N° ${n}`), x - 6, 488, 200, { weight: 900, max: W - 2 * x });
@@ -63,8 +77,8 @@ function drawCard(canvas, { n, pseudo }) {
 /** Menu de partage du téléphone (image + message) ; sinon l'image est enregistrée et le message copié. */
 async function shareCard({ blob, n, code }) {
   const url = code ? inviteLink(code) : CONFIG.siteUrl || CONFIG.publicUrl;
-  const text = `${t(`Je suis membre fondateur n° ${n} de Parkoom, l'appli gratuite pour se passer les places de stationnement. Prends ton numéro : il n'y en a que 10 000 !`)}\n${url}`;
-  const file = blob && new File([blob], `parkoom-${n}.png`, { type: 'image/png' });
+  const text = `${t(`Je suis membre fondateur n° ${n} de Parkavoo, l'appli gratuite pour se passer les places de stationnement. Prends ton numéro : il n'y en a que 10 000 !`)}\n${url}`;
+  const file = blob && new File([blob], `parkavoo-${n}.png`, { type: 'image/png' });
   if (navigator.share) {
     try {
       await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text } : { text });
@@ -76,7 +90,7 @@ async function shareCard({ blob, n, code }) {
   if (blob) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `parkoom-${n}.png`;
+    a.download = `parkavoo-${n}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   }

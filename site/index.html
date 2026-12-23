@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Parkoom — l'entraide entre conducteurs pour se passer les places de stationnement</title>
+    <title>Parkavoo — l'entraide entre conducteurs pour se passer les places de stationnement</title>
     <meta
       name="description"
       content="Vous partez ? Un conducteur qui cherche une place est prévenu, accepte et vous rejoint, guidé par GPS. L'appli retrouve aussi votre voiture garée. Gratuit, sur iPhone et Android, sans App Store."
@@ -13,14 +13,14 @@
     <link rel="apple-touch-icon" href="img/logo-192.png" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="fr_FR" />
-    <meta property="og:title" content="Parkoom — votre place, à un conducteur qui en cherche une" />
+    <meta property="og:title" content="Parkavoo — votre place, à un conducteur qui en cherche une" />
     <meta property="og:description" content="L'appli d'entraide pour se passer les places de stationnement. Gratuite, sans App Store." />
-    <meta property="og:url" content="https://site.parkoom.workers.dev/" />
-    <meta property="og:image" content="https://site.parkoom.workers.dev/img/partage.jpg?v=3" />
-    <link rel="canonical" href="https://site.parkoom.workers.dev/" />
-    <link rel="alternate" hreflang="fr" href="https://site.parkoom.workers.dev/" />
-    <link rel="alternate" hreflang="en" href="https://site.parkoom.workers.dev/en/" />
-    <link rel="alternate" hreflang="x-default" href="https://site.parkoom.workers.dev/" />
+    <meta property="og:url" content="https://parkavoo.com/" />
+    <meta property="og:image" content="https://parkavoo.com/img/partage.jpg?v=4" />
+    <link rel="canonical" href="https://parkavoo.com/" />
+    <link rel="alternate" hreflang="fr" href="https://parkavoo.com/" />
+    <link rel="alternate" hreflang="en" href="https://parkavoo.com/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://parkavoo.com/" />
     <meta property="og:locale:alternate" content="en_GB" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- animations : seulement si le navigateur sait les faire et si le visiteur n'a pas demandé à les réduire -->
@@ -34,7 +34,7 @@
   <body>
     <header class="top">
       <div class="wrap top-in">
-        <a class="brand" href="#"><span class="wordmark">Park<i class="oo">oo</i>m</span></a>
+        <a class="brand" href="#"><span class="wordmark">Parkav<i class="oo">oo</i></span></a>
         <nav class="nav" aria-label="Sections">
           <a href="#fonctionnement">Comment ça marche</a>
           <a href="#fonctions">Les plus</a>
@@ -42,13 +42,13 @@
           <a href="#questions">Questions</a>
         </nav>
         <a class="lang-switch" href="en/" hreflang="en" lang="en" data-lang-switch="en">English</a>
-        <a class="btn btn-small" data-app="open" href="https://app.parkoom.workers.dev/">Ouvrir l'appli</a>
+        <a class="btn btn-small" data-app="open" href="https://app.parkavoo.com/">Ouvrir l'appli</a>
       </div>
       <div class="road" aria-hidden="true"><svg viewBox="0 0 160 64"><use href="#car" /></svg></div>
     </header>
 
     <div class="invite-banner" id="invite" hidden>
-      🎁 Un ami vous invite sur Parkoom (code <b id="invite-code"></b>)&nbsp;: il sera enregistré à la création de votre profil.
+      🎁 Un ami vous invite sur Parkavoo (code <b id="invite-code"></b>)&nbsp;: il sera enregistré à la création de votre profil.
     </div>
 
     <main>
@@ -57,17 +57,17 @@
           <div class="hero-text">
             <p class="kicker">Entraide entre conducteurs</p>
             <h1>Vous partez&nbsp;?<br />Quelqu'un cherche justement une place.</h1>
-            <p class="lead">Parkoom prévient un conducteur qui cherche tout près. Vous voyez arriver sa voiture, et vous lui laissez la place. <b>L'appli vous aide aussi à retrouver votre voiture garée.</b></p>
+            <p class="lead">Parkavoo prévient un conducteur qui cherche tout près. Vous voyez arriver sa voiture, et vous lui laissez la place. <b>L'appli vous aide aussi à retrouver votre voiture garée.</b></p>
             <div class="cta">
-              <a class="btn btn-big" data-app="install" href="https://app.parkoom.workers.dev/?installer=1">Installer l'appli, c'est gratuit</a>
-              <a class="btn btn-ghost" data-app="open" href="https://app.parkoom.workers.dev/">L'essayer dans le navigateur</a>
+              <a class="btn btn-big" data-app="install" href="https://app.parkavoo.com/?installer=1">Installer l'appli, c'est gratuit</a>
+              <a class="btn btn-ghost" data-app="open" href="https://app.parkavoo.com/">L'essayer dans le navigateur</a>
             </div>
             <p class="small muted-light">iPhone et Android · sans App Store ni Play Store · aucune donnée bancaire</p>
             <p class="hero-proof" data-stats-line hidden></p>
             <p class="hero-gold" data-founders><a href="#fondateurs">10&nbsp;000 numéros de fondateur à prendre&nbsp;›</a></p>
           </div>
           <div class="hero-phone">
-            <figure class="phone"><img src="img/proposition.webp?v=3" width="580" height="1255" alt="Proposition reçue dans Parkoom&nbsp;: «&nbsp;Une place compatible va se libérer&nbsp;»" /></figure>
+            <figure class="phone"><img src="img/proposition.webp?v=4" width="580" height="1255" alt="Proposition reçue dans Parkavoo&nbsp;: «&nbsp;Une place compatible va se libérer&nbsp;»" /></figure>
           </div>
         </div>
         <svg class="street" viewBox="0 0 1200 200" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Une voiture quitte sa place de stationnement, une autre arrive et se gare.">
@@ -92,7 +92,7 @@
 
       <section id="chiffres" class="stats-band" hidden>
         <div class="wrap">
-          <h2>Ils utilisent déjà Parkoom</h2>
+          <h2>Ils utilisent déjà Parkavoo</h2>
           <div class="stats">
             <div class="stat" data-stat="members" hidden><b data-value></b><span data-label>membres inscrits</span></div>
             <div class="stat" data-stat="installs" hidden><b data-value></b><span data-label>téléphones équipés</span></div>
@@ -114,12 +114,12 @@
               <li><b>Votre voiture en doré</b> sur la carte</li>
               <li><b>Une carte de fondateur</b> à envoyer à vos amis</li>
             </ul>
-            <a class="btn btn-big" data-app="install" href="https://app.parkoom.workers.dev/?installer=1">Prendre mon numéro</a>
+            <a class="btn btn-big" data-app="install" href="https://app.parkavoo.com/?installer=1">Prendre mon numéro</a>
             <p class="small" data-founders-left hidden>Il reste <b></b> numéros.</p>
           </div>
           <div data-reveal>
             <div class="ticket" aria-hidden="true">
-              <span class="wordmark">Park<i class="oo">oo</i>m</span>
+              <span class="wordmark">Parkav<i class="oo">oo</i></span>
               <small>MEMBRE FONDATEUR</small>
               <strong>N°&nbsp;<b data-founder-next>?</b></strong>
               <span class="ticket-foot">parmi les 10&nbsp;000 premiers</span>
@@ -134,13 +134,13 @@
             <h2>Comment ça marche</h2>
             <ol class="steps">
               <li class="on"><h3><span class="num">1</span> Vous annoncez votre départ</h3><p>Maintenant ou dans 10 minutes&nbsp;: un appui suffit.</p></li>
-              <li><h3><span class="num">2</span> Vous voyez qui arrive</h3><p>Le modèle et la couleur de sa voiture, et son heure d'arrivée. Parkoom choisit une voiture qui rentre dans la place et la guide jusqu'à vous.</p></li>
+              <li><h3><span class="num">2</span> Vous voyez qui arrive</h3><p>Le modèle et la couleur de sa voiture, et son heure d'arrivée. Parkavoo choisit une voiture qui rentre dans la place et la guide jusqu'à vous.</p></li>
               <li><h3><span class="num">3</span> Vous lui laissez la place</h3><p>Vous gagnez 10 points, et la priorité pour votre prochaine recherche.</p></li>
             </ol>
             <div class="screens">
-              <img class="on" src="img/annonce.webp?v=3" width="580" height="1255" alt="Annonce du départ&nbsp;: maintenant, dans 5, 10 ou 15 minutes" />
-              <img src="img/demande.webp?v=3" width="580" height="1255" loading="lazy" alt="Le conducteur qui part voit&nbsp;: «&nbsp;Peugeot 208 blanche souhaite récupérer votre place&nbsp;»" />
-              <img src="img/points.webp?v=3" width="580" height="1255" loading="lazy" alt="«&nbsp;Place transmise&nbsp;! +10 points&nbsp;»" />
+              <img class="on" src="img/annonce.webp?v=4" width="580" height="1255" alt="Annonce du départ&nbsp;: maintenant, dans 5, 10 ou 15 minutes" />
+              <img src="img/demande.webp?v=4" width="580" height="1255" loading="lazy" alt="Le conducteur qui part voit&nbsp;: «&nbsp;Peugeot 208 blanche souhaite récupérer votre place&nbsp;»" />
+              <img src="img/points.webp?v=4" width="580" height="1255" loading="lazy" alt="«&nbsp;Place transmise&nbsp;! +10 points&nbsp;»" />
             </div>
           </div>
         </div>
@@ -151,8 +151,8 @@
           <h2 data-reveal>Plus simple que de tourner en rond</h2>
           <div class="cards">
             <article class="card card-blue" style="--i:0">
-              <div><h3>Guidé jusqu'à la place, puis jusqu'à votre voiture</h3><p>Le trajet sur la carte et les consignes à voix haute. Vous préférez Waze ou Google Maps&nbsp;? Un appui suffit.</p><p><b>Où est-ce que je me suis garé&nbsp;?</b> Notez l'endroit en vous garant, et Parkoom vous y ramène à pied. Ça marche même tout seul.</p></div>
-              <div class="shot"><img src="img/guidage.webp?v=3" width="580" height="1255" loading="lazy" alt="Guidage jusqu'à la place dans Parkoom, avec la prochaine consigne" /></div>
+              <div><h3>Guidé jusqu'à la place, puis jusqu'à votre voiture</h3><p>Le trajet sur la carte et les consignes à voix haute. Vous préférez Waze ou Google Maps&nbsp;? Un appui suffit.</p><p><b>Où est-ce que je me suis garé&nbsp;?</b> Notez l'endroit en vous garant, et Parkavoo vous y ramène à pied. Ça marche même tout seul.</p></div>
+              <div class="shot"><img src="img/guidage.webp?v=4" width="580" height="1255" loading="lazy" alt="Guidage jusqu'à la place dans Parkavoo, avec la prochaine consigne" /></div>
             </article>
             <article class="card card-sun" id="parrainage" style="--i:1">
               <div><h3>Aider vous rend prioritaire</h3><p>Chaque place transmise rapporte <b>10 points</b>. Ils ne s'achètent pas&nbsp;: ils se gagnent en aidant.</p><p>Invitez un ami&nbsp;: dès son premier échange réussi, <b>+10 points pour vous, +5 pour lui</b>.</p><p class="small">Votre code est dans «&nbsp;Mon profil › Parrainage&nbsp;». 10 amis au maximum.</p></div>
@@ -175,30 +175,30 @@
 
       <section id="installer" class="section alt">
         <div class="wrap">
-          <h2 data-reveal>Installer Parkoom, sans App Store</h2>
+          <h2 data-reveal>Installer Parkavoo, sans App Store</h2>
           <p class="section-lead" data-reveal>Depuis le navigateur, en trois gestes.<span data-stat-installs hidden> Déjà <b data-value></b>.</span></p>
           <div class="install" data-reveal>
             <div class="install-card" data-device="ios">
               <h3>iPhone</h3>
               <ol>
-                <li>Ouvrez <a data-app="install" href="https://app.parkoom.workers.dev/?installer=1">app.parkoom.workers.dev</a> dans <b>Safari</b></li>
+                <li>Ouvrez <a data-app="install" href="https://app.parkavoo.com/?installer=1">app.parkavoo.com</a> dans <b>Safari</b></li>
                 <li>Touchez <b>Partager</b> <span class="share" aria-label="Partager">⬆︎</span> en bas de l'écran</li>
                 <li>Choisissez <b>Sur l'écran d'accueil</b>, puis <b>Ajouter</b></li>
               </ol>
-              <p class="small muted">Notifications&nbsp;: iOS 16.4 ou plus récent, en ouvrant Parkoom depuis son icône.</p>
+              <p class="small muted">Notifications&nbsp;: iOS 16.4 ou plus récent, en ouvrant Parkavoo depuis son icône.</p>
             </div>
             <div class="install-card" data-device="android">
               <h3>Android</h3>
               <ol>
-                <li>Ouvrez <a data-app="install" href="https://app.parkoom.workers.dev/?installer=1">app.parkoom.workers.dev</a> dans <b>Chrome</b></li>
-                <li>Touchez <b>Installer Parkoom</b> (ou menu <b>⋮</b> › <b>Installer l'application</b>)</li>
-                <li>Parkoom apparaît avec vos autres applis</li>
+                <li>Ouvrez <a data-app="install" href="https://app.parkavoo.com/?installer=1">app.parkavoo.com</a> dans <b>Chrome</b></li>
+                <li>Touchez <b>Installer Parkavoo</b> (ou menu <b>⋮</b> › <b>Installer l'application</b>)</li>
+                <li>Parkavoo apparaît avec vos autres applis</li>
               </ol>
             </div>
             <div class="install-card qr-card" data-device="desktop">
               <h3>Ordinateur</h3>
               <p>Scannez ce code avec l'appareil photo de votre téléphone&nbsp;:</p>
-              <img class="qr" src="img/qr-installer.svg" width="160" height="160" alt="QR code vers l'installation de Parkoom" />
+              <img class="qr" src="img/qr-installer.svg" width="160" height="160" alt="QR code vers l'installation de Parkavoo" />
             </div>
           </div>
         </div>
@@ -213,7 +213,7 @@
           </details>
           <details>
             <summary>Est-ce que je vends ou je réserve ma place&nbsp;?</summary>
-            <p>Non. La rue appartient à tout le monde&nbsp;: Parkoom ne vend pas de places et n'en réserve aucune. L'appli permet seulement à un conducteur qui part de prévenir un conducteur qui cherche. Les points ne s'échangent pas contre de l'argent.</p>
+            <p>Non. La rue appartient à tout le monde&nbsp;: Parkavoo ne vend pas de places et n'en réserve aucune. L'appli permet seulement à un conducteur qui part de prévenir un conducteur qui cherche. Les points ne s'échangent pas contre de l'argent.</p>
           </details>
           <details>
             <summary>Et si l'autre conducteur ne vient pas&nbsp;?</summary>
@@ -229,15 +229,15 @@
           </details>
           <details>
             <summary>Pourquoi ce n'est pas sur l'App Store&nbsp;?</summary>
-            <p>Parkoom est une application web&nbsp;: elle s'installe depuis le navigateur et se met à jour toute seule. Une version App Store et Play Store est prévue.</p>
+            <p>Parkavoo est une application web&nbsp;: elle s'installe depuis le navigateur et se met à jour toute seule. Une version App Store et Play Store est prévue.</p>
           </details>
         </div>
       </section>
 
       <section id="soutenir" class="section alt" data-donate-box hidden>
         <div class="wrap center narrow">
-          <h2>Soutenir Parkoom</h2>
-          <p class="section-lead">Parkoom est gratuit et sans abonnement. Si l'appli vous rend service, un petit don nous aide à payer l'hébergement et à continuer de l'améliorer.</p>
+          <h2>Soutenir Parkavoo</h2>
+          <p class="section-lead">Parkavoo est gratuit et sans abonnement. Si l'appli vous rend service, un petit don nous aide à payer l'hébergement et à continuer de l'améliorer.</p>
           <a class="btn btn-donate" data-donate href="#" target="_blank" rel="noopener">♥ Faire un don</a>
           <p class="small muted">Un don ne donne ni points ni priorité dans l'appli&nbsp;: tout le monde est traité pareil.</p>
         </div>
@@ -246,8 +246,8 @@
       <section class="final">
         <div class="wrap center" data-reveal>
           <h2>La prochaine place, c'est peut-être la vôtre.</h2>
-          <p class="stat-inline" data-stat-join hidden>Rejoignez les <b data-value></b> membres de Parkoom.</p>
-          <a class="btn btn-big" data-app="install" href="https://app.parkoom.workers.dev/?installer=1">Installer Parkoom</a>
+          <p class="stat-inline" data-stat-join hidden>Rejoignez les <b data-value></b> membres de Parkavoo.</p>
+          <a class="btn btn-big" data-app="install" href="https://app.parkavoo.com/?installer=1">Installer Parkavoo</a>
         </div>
       </section>
     </main>
@@ -255,14 +255,14 @@
     <footer class="foot">
       <div class="wrap foot-in">
         <div>
-          <a class="brand" href="#"><span class="wordmark">Park<i class="oo">oo</i>m</span></a>
-          <p class="small">Contact : <a href="mailto:projectvdc78@gmail.com">projectvdc78@gmail.com</a></p>
+          <a class="brand" href="#"><span class="wordmark">Parkav<i class="oo">oo</i></span></a>
+          <p class="small">Contact : <a href="mailto:contact.parkavoo@gmail.com">contact.parkavoo@gmail.com</a></p>
         </div>
         <nav aria-label="Informations">
-          <a data-app-page="a-propos.html" href="https://app.parkoom.workers.dev/a-propos.html">Règles de l'appli</a>
-          <a data-app-page="conditions.html" href="https://app.parkoom.workers.dev/conditions.html">Conditions d'utilisation</a>
-          <a data-app-page="mentions-legales.html" href="https://app.parkoom.workers.dev/mentions-legales.html">Mentions légales</a>
-          <a data-app-page="confidentialite.html" href="https://app.parkoom.workers.dev/confidentialite.html">Confidentialité</a>
+          <a data-app-page="a-propos.html" href="https://app.parkavoo.com/a-propos.html">Règles de l'appli</a>
+          <a data-app-page="conditions.html" href="https://app.parkavoo.com/conditions.html">Conditions d'utilisation</a>
+          <a data-app-page="mentions-legales.html" href="https://app.parkavoo.com/mentions-legales.html">Mentions légales</a>
+          <a data-app-page="confidentialite.html" href="https://app.parkavoo.com/confidentialite.html">Confidentialité</a>
           <a href="#soutenir" data-donate-box hidden>Nous soutenir</a>
           <a href="en/" hreflang="en" lang="en" data-lang-switch="en">English</a>
         </nav>

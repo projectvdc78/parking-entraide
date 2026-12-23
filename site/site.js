@@ -2,10 +2,16 @@
 // étapes d'installation du téléphone du visiteur, chiffres en direct et animations.
 (function () {
   // Adresse de l'application : à changer ici si elle déménage (nom de domaine…).
-  var APP_URL = 'https://app.parkoom.workers.dev/';
+  var APP_URL = 'https://app.parkavoo.com/';
   // Page de dons (Ko-fi, PayPal, Tipeee…) : la même que donationUrl dans public/config.js.
-  // Vide : la partie « Soutenir Parkoom » reste cachée.
+  // Vide : la partie « Soutenir Parkavoo » reste cachée.
   var DONATION_URL = '';
+
+  // Ancienne adresse ou « www » : renvoi vers parkavoo.com, en gardant la page et le code d'invitation
+  if (/\.workers\.dev$|^www\./.test(location.hostname)) {
+    location.replace('https://parkavoo.com' + location.pathname + location.search + location.hash);
+    return;
+  }
 
   // Page anglaise (site/en/) : textes, chiffres et liens vers l'appli en anglais
   var EN = document.documentElement.lang === 'en';
@@ -62,8 +68,8 @@
         avg: function (r, n) { return 'average driver rating (' + n + ')'; },
         on: ' from ',
         noRating: 'driver rating: no ratings yet',
-        likes: function (l, n) { return 'of members like Parkoom (' + l + ' out of ' + n + ')'; },
-        noLikes: 'members who like Parkoom: no answers yet',
+        likes: function (l, n) { return 'of members like Parkavoo (' + l + ' out of ' + n + ')'; },
+        noLikes: 'members who like Parkavoo: no answers yet',
         dec: '.',
       }
     : {
@@ -75,8 +81,8 @@
         avg: function (r, n) { return 'note moyenne des conducteurs (' + n + ')'; },
         on: ' sur ',
         noRating: 'note des conducteurs\u00a0: pas encore d’avis',
-        likes: function (l, n) { return 'des membres aiment Parkoom (' + l + ' sur ' + n + ')'; },
-        noLikes: 'membres qui aiment Parkoom\u00a0: pas encore d’avis',
+        likes: function (l, n) { return 'des membres aiment Parkavoo (' + l + ' sur ' + n + ')'; },
+        noLikes: 'membres qui aiment Parkavoo\u00a0: pas encore d’avis',
         dec: ',',
       };
   var word = function (n, pair) {

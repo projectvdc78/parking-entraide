@@ -63,7 +63,7 @@ const TITLES = {
 
 export function notificationPayload(n, lang = 'fr') {
   return {
-    title: translate(TITLES[n.kind] || 'Parkoom', lang),
+    title: translate(TITLES[n.kind] || 'Parkavoo', lang),
     body: translate(n.text, lang),
     tag: `pe-${n.id}`,
     kind: n.kind,

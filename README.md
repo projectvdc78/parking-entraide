@@ -1,4 +1,4 @@
-# Parkoom
+# Parkavoo
 
 Application web mobile (PWA) pour **transmettre sa place de stationnement** à un conducteur qui en cherche une.
 Prototype MVP réalisé d'après le *Cahier des charges fonctionnel complet* (39 sections) : chaque règle
@@ -14,8 +14,8 @@ double confirmation et points.
 
 ## Pour qui
 
-Une seule version, pour les vrais utilisateurs : l'appli <https://app.parkoom.workers.dev>
-(hébergée sur Cloudflare ; site de présentation : <https://site.parkoom.workers.dev>)
+Une seule version, pour les vrais utilisateurs : l'appli <https://app.parkavoo.com>
+(hébergée sur Cloudflare ; site de présentation : <https://parkavoo.com>)
 (comptes, annonces, réservations et points sur le serveur). Il n'y a plus de mode démo : pour essayer,
 il faut deux téléphones (ou deux fenêtres en local, voir plus bas).
 
@@ -62,15 +62,18 @@ Cloudflare héberge les pages (`public/`), l'API et les données (un **Durable O
 (au-delà, elle répond en erreur jusqu'à minuit UTC, sans rien facturer ni couper le site pour le mois).
 Chaque envoi sur GitHub met le site à jour tout seul.
 
-En ligne : appli **https://app.parkoom.workers.dev** (Worker `app`), site de présentation
-**https://site.parkoom.workers.dev** (Worker `site`), sur le compte Cloudflare dont le sous-domaine est
-`parkoom`.
+En ligne : appli **https://app.parkavoo.com** (Worker `app`), site de présentation
+**https://parkavoo.com** (Worker `site`), nom de domaine acheté chez Cloudflare (*Domains*).
+Les domaines sont branchés par `routes` dans `wrangler.jsonc` et `site/wrangler.jsonc`. Les anciennes adresses
+`app.` et `site.parkoom.workers.dev` marchent encore : la première garde les comptes des téléphones déjà installés,
+la seconde renvoie vers le nouveau site (`site/site.js`).
 
-**Nom et logo.** L'appli s'appelle **Parkoom** (avant décembre 2026 : Parklib). Le logo est le nom
-écrit « Park∞m » (classe `.oo` : les deux « o » restent du vrai texte, l'infini est dessiné par-dessus), sans dessin à
+**Nom et logo.** L'appli s'appelle **Parkavoo** (avant : Parklib, puis Parkoom). Le logo est le nom
+écrit « Parkav∞ » (classe `.oo` : les deux « o » restent du vrai texte ; par-dessus, un infini de la même couleur et de la même
+épaisseur que les lettres, avec un fin pointillé qui rappelle une route), sans dessin à
 côté. Icônes sur fond foncé : `public/icons/icon.svg` (le mot, pour l'écran d'accueil), `icon-maskable.svg` (Android)
 et `favicon.svg` (l'infini seul, pour les onglets ; copié dans `site/img/logo.svg`). Partout ailleurs dans les textes,
-on écrit « Parkoom ». L'ancien nom reste volontairement dans quelques identifiants techniques
+on écrit « Parkavoo ». L'ancien nom reste volontairement dans quelques identifiants techniques
 (`ParklibState`, liaison `PARKLIB`, base D1 `parklib`) : renommer le stockage ferait perdre les comptes.
 `tests/brand.test.js` vérifie que l'ancien nom n'apparaît nulle part à l'écran.
 
@@ -147,7 +150,7 @@ ni e-mail, ni nom, ni photo.
 Réglages dans <https://console.cloud.google.com>, *Google Auth Platform* :
 
 1. *Clients* → votre client « Application Web » → **Origines JavaScript autorisées** : ajoutez
-   `https://app.parkoom.workers.dev` (et votre propre domaine si vous en ajoutez un). Pour tester
+   `https://app.parkavoo.com`. Pour tester
    en local : `http://localhost` et `http://localhost:8888`. Aucune URI de redirection n'est nécessaire.
 2. *Audience* → **Publier l'application** : tant qu'elle est « en test », seuls les comptes ajoutés
    comme testeurs peuvent se connecter.
@@ -210,7 +213,7 @@ voiture garée sur l'accueil et dans le formulaire de départ.
 - Le texte de référence reste le français dans le code. `public/js/core/i18n.js` traduit tout ce qui s'affiche à partir d'un dictionnaire « texte français → traduction » (`i18n-en.js`, `i18n-en-ui.js`, `i18n-en-guide.js`). Une entrée peut contenir des trous : `'Reste {a} · environ {b}'`.
 - Sont traduits : les écrans, les messages du serveur, les consignes vocales du guidage (voix anglaise), les heures (18:25), les nombres (1.5 km) et **les notifications push** (la langue est enregistrée sur le profil).
 - **Pages d'information en anglais** : `about.html`, `privacy.html`, `legal-notice.html` (en face de `a-propos.html`, `confidentialite.html`, `mentions-legales.html`). Un bouton en haut de chaque page passe à l'autre langue ; les liens de l'appli suivent la langue choisie. La version française reste la version de référence : **modifier les deux** quand une règle change.
-- **Site de présentation en anglais** : `site/en/index.html` (adresse `https://site.parkoom.workers.dev/en/`), avec ses captures dans `site/img/en/`. Les deux pages se signalent l'une l'autre aux moteurs de recherche (`hreflang`). Un visiteur dont le téléphone n'est pas dans la langue de la page voit un petit bandeau « View this page in English » / « Voir cette page en français » (pas de redirection automatique).
+- **Site de présentation en anglais** : `site/en/index.html` (adresse `https://parkavoo.com/en/`), avec ses captures dans `site/img/en/`. Les deux pages se signalent l'une l'autre aux moteurs de recherche (`hreflang`). Un visiteur dont le téléphone n'est pas dans la langue de la page voit un petit bandeau « View this page in English » / « Voir cette page en français » (pas de redirection automatique).
 - Les liens du site anglais ouvrent l'appli avec `?lang=en` : elle démarre directement en anglais.
 - Reste en français : la page de modération (`/admin.html`).
 - **Ajouter une langue** : copier les fichiers `i18n-en*.js` (par exemple en `i18n-es*.js`), traduire les valeurs, puis l'ajouter à `LANGS` et `DICTS` dans `i18n.js`.
@@ -245,8 +248,8 @@ voiture garée sur l'accueil et dans le formulaire de départ.
 
 Mettez l'adresse de votre page de dons (Ko-fi, PayPal, Tipeee…) dans `donationUrl` de `public/config.js`
 **et** dans `DONATION_URL` de `site/site.js`. Tant qu'elle est vide, rien n'est affiché. Sinon : partie
-« Soutenir Parkoom » dans *Mon profil*, petit lien en bas de l'accueil et après un échange réussi, réponse
-dans *Règles de l'appli*, et partie « Soutenir Parkoom » sur le site de présentation. Un don ne donne ni
+« Soutenir Parkavoo » dans *Mon profil*, petit lien en bas de l'accueil et après un échange réussi, réponse
+dans *Règles de l'appli*, et partie « Soutenir Parkavoo » sur le site de présentation. Un don ne donne ni
 points ni priorité. Pas de lien de don dans l'application iPhone (Apple impose ses achats intégrés pour les
 dons à un particulier).
 
@@ -257,11 +260,11 @@ installation, parrainage, questions fréquentes) et mène vers l'appli : « Inst
 l'installation de l'appli (`?installer=1`), et un lien d'invitation (`?parrain=CODE`) transmet le code à
 l'appli. Site statique, sans étape de build.
 
-En ligne : **https://site.parkoom.workers.dev** (Worker Cloudflare `site`, même dépôt, réglages dans
+En ligne : **https://parkavoo.com** (Worker Cloudflare `site`, même dépôt, réglages dans
 `site/wrangler.jsonc`). Son adresse est dans `siteUrl` de `public/config.js` (les liens d'invitation y mènent) et dans
 les balises `og:url` / `og:image` de `site/index.html` (aperçu des liens partagés). L'adresse de l'appli
 utilisée par le site est dans `site/site.js` (`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à
-`https://app.parkoom.workers.dev/?installer=1`.
+`https://app.parkavoo.com/?installer=1`.
 
 **Animations** (`site/style.css`, `site/site.js`, sans bibliothèque) : scène de rue en haut, téléphone fixe qui
 change d'écran pendant « Comment ça marche », cartes qui se superposent, petite voiture qui avance avec la
@@ -269,17 +272,17 @@ page. Elles dépendent de la classe `anim`, posée dans `<head>` seulement si le
 le visiteur n'a pas demandé à réduire les animations : sans elle, toute la page reste lisible. Les versions
 française et anglaise gardent les mêmes parties dans le même ordre (vérifié par `tests/site.test.js`).
 
-**Chiffres réels** : le site lit `https://app.parkoom.workers.dev/api/stats` (membres, téléphones équipés,
+**Chiffres réels** : le site lit `https://app.parkavoo.com/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
-bande « Ils utilisent déjà Parkoom », la partie installation et l'appel final. Rien n'est écrit en dur.
+bande « Ils utilisent déjà Parkavoo », la partie installation et l'appel final. Rien n'est écrit en dur.
 Les chiffres sont toujours affichés, même petits ; tant qu'il n'y a pas d'avis, la note et les « j'aime »
 affichent « pas encore d'avis ». Les téléphones équipés sont comptés quand l'appli est ouverte depuis son
 icône sur l'écran d'accueil. Le serveur garde ces totaux 5 minutes en cache.
 
 ### Installer l'appli sans App Store
 
-Parkoom est une application web installable (PWA) : **Android / ordinateur** : bouton « Installer
-Parkoom » (invitation du navigateur) ; **iPhone** : Safari › Partager › « Sur l'écran d'accueil »
+Parkavoo est une application web installable (PWA) : **Android / ordinateur** : bouton « Installer
+Parkavoo » (invitation du navigateur) ; **iPhone** : Safari › Partager › « Sur l'écran d'accueil »
 (Apple n'autorise pas de bouton direct). L'appli le propose sur l'accueil (« Plus tard » : redemandé
 après 7 jours), dans « Mon profil », et en grand avec le lien `?installer=1`. Une application iPhone
 native ne peut pas être distribuée hors App Store au grand public.
@@ -313,7 +316,7 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
   bouton **Supprimer** (même effacement que « Supprimer mon compte », refusé pendant un échange en cours),
   utile pour retirer les profils de test. Elle s'ouvre avec le code de
   le secret **`ADMIN_CODE`** du Worker `app` (Cloudflare) (12 caractères au moins ; sans elle, la page est désactivée).
-- « Vous aimez Parkoom ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
+- « Vous aimez Parkavoo ? » (après la première note, et dans « Mon profil » une fois un échange fait) et les installations sur
   l'écran d'accueil alimentent les chiffres du site de présentation.
 
 ### Conditions d'utilisation
@@ -331,7 +334,7 @@ professionnel du droit avant un lancement à grande échelle.
 
 ### Pas de publicité
 
-Parkoom n'affiche aucune publicité et n'utilise aucun traceur publicitaire (AdSense a été retiré).
+Parkavoo n'affiche aucune publicité et n'utilise aucun traceur publicitaire (AdSense a été retiré).
 
 Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent
 aussi à l'écran de consentement Google. Elles sont complètes (éditeur Fabien Vandecandelaere, e-mail de
@@ -367,14 +370,14 @@ fin est dans `videos/scenes.js`. Ce dossier n'est pas mis en ligne.
 
 Le dossier `ios/` contient le projet Xcode de l'application, créé avec **Capacitor** : les écrans sont
 ceux du site (dossier `public/`, embarqué dans l'application), et l'application parle au même serveur
-en ligne. Identifiant : `com.parkoom.app` (iPhone seul, portrait, en français).
+en ligne. Identifiant : `com.parkavoo.app` (iPhone seul, portrait, en français).
 
 - **Pas besoin de Mac pour compiler** : le workflow GitHub « iOS » construit l'application sur un Mac de
   GitHub (gratuit pour un dépôt public). Pour l'instant il ne se lance qu'à la main (*Actions → iOS →
   Run workflow*), le temps de peaufiner le site. Un Mac reste utile pour essayer sur le simulateur :
   `npm run ios:sync` puis `npm run ios:open` (Xcode).
 - L'application appelle le serveur à l'adresse `appApiBase` de `public/config.js`
-  (`https://app.parkoom.workers.dev/api`).
+  (`https://app.parkavoo.com/api`).
 - Dans l'application : pas de bouton Google web
   (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
 
@@ -382,7 +385,7 @@ en ligne. Identifiant : `com.parkoom.app` (iPhone seul, portrait, en français).
 
 | # | Étape | Qui |
 |---|---|---|
-| 1 | Nom Parkoom, projet iOS, icône, compilation automatique sur Mac | ✅ fait |
+| 1 | Nom Parkavoo, projet iOS, icône, compilation automatique sur Mac | ✅ fait |
 | 2 | Compte **Apple Developer** (99 € par an), fiche de l'app dans App Store Connect, clé d'API App Store Connect dans les secrets GitHub | vous |
 | 3 | Envoi automatique de chaque version vers **TestFlight** (installation sur vos iPhone) | Claude |
 | 4 | Fonctions natives : **Se connecter avec Apple** (obligatoire si Google est proposé, règle 4.8), Google natif, GPS en arrière-plan pendant un échange, **notifications push**, écran maintenu allumé, vibrations | Claude (+ clés Apple dans Cloudflare) |
@@ -528,7 +531,7 @@ npm run test:e2e
 
 Onze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
-puis les notes en étoiles, « Vous aimez Parkoom ? », un signalement avec blocage, et les chiffres publics),
+puis les notes en étoiles, « Vous aimez Parkavoo ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
 avec un faux Google de test, l'absence de publicité (aucune annonce, aucun appel aux régies), et l'application
@@ -561,9 +564,9 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
   les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail.
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
   Pendant une réservation, l'appli garde l'écran allumé (si le navigateur le permet). Partir dans Waze
-  ou Google Maps met Parkoom en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli. Une application native (ou Capacitor) sera
+  ou Google Maps met Parkavoo en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli. Une application native (ou Capacitor) sera
   nécessaire pour le suivi en arrière-plan.
-- **Notifications push sur iPhone** : seulement si Parkoom est ajouté à l'écran d'accueil (Partager ›
+- **Notifications push sur iPhone** : seulement si Parkavoo est ajouté à l'écran d'accueil (Partager ›
   Sur l'écran d'accueil, iOS 16.4 ou plus récent) — règle d'Apple. L'appli l'explique à l'utilisateur.
   Android et ordinateur : directement dans Chrome, Edge ou Firefox.
 - **Échelle et coût** : le calcul n'est plus la limite (voir « Stockage »), c'est le quota gratuit de
