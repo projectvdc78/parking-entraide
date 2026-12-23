@@ -737,7 +737,7 @@ async function scenarioReferralInstall(browser) {
   await click(paul, "Partager mon lien d'invitation", 300);
   const shared = await paul.evaluate(() => window.__shared);
   // le lien mène au site de présentation, qui transmet le code à l'application
-  assert.equal(shared.url, `https://site.parklib.workers.dev/?parrain=${code}`);
+  assert.equal(shared.url, `https://site.parkoom.workers.dev/?parrain=${code}`);
   assert.match(shared.text, new RegExp(`Mon code de parrainage : ${code}`));
 
   // Nina ouvre le lien sur son iPhone, depuis le bouton « Installer » du site de présentation

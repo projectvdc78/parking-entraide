@@ -2,7 +2,7 @@
 // étapes d'installation du téléphone du visiteur, chiffres en direct et animations.
 (function () {
   // Adresse de l'application : à changer ici si elle déménage (nom de domaine…).
-  var APP_URL = 'https://app.parklib.workers.dev/';
+  var APP_URL = 'https://app.parkoom.workers.dev/';
   // Page de dons (Ko-fi, PayPal, Tipeee…) : la même que donationUrl dans public/config.js.
   // Vide : la partie « Soutenir Parkoom » reste cachée.
   var DONATION_URL = '';

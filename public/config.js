@@ -4,15 +4,15 @@ export default {
   apiBase: '/api',
 
   // Application iPhone : elle contient les pages, mais pas le serveur. Elle a donc besoin de
-  // l'adresse complète de l'API en ligne, ex. 'https://app.parklib.workers.dev/api'
+  // l'adresse complète de l'API en ligne, ex. 'https://app.parkoom.workers.dev/api'
   // (ou 'https://parkoom.com/api' une fois le nom de domaine branché).
-  appApiBase: 'https://app.parklib.workers.dev/api',
+  appApiBase: 'https://app.parkoom.workers.dev/api',
 
   // Adresse publique de l'application (liens d'invitation envoyés depuis l'application iPhone).
-  publicUrl: 'https://app.parklib.workers.dev/',
+  publicUrl: 'https://app.parkoom.workers.dev/',
   // Site de présentation (dossier site/) : les liens d'invitation (parrainage) y mènent,
   // avec le code transmis à l'application. '' : les liens mènent directement à l'application.
-  siteUrl: 'https://site.parklib.workers.dev/',
+  siteUrl: 'https://site.parkoom.workers.dev/',
 
   // Contact de l'éditeur (affiché aux comptes suspendus pour contester, et dans les pages légales).
   contactEmail: 'projectvdc78@gmail.com',

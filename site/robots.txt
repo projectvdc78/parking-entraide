@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://site.parklib.workers.dev/sitemap.xml
+Sitemap: https://site.parkoom.workers.dev/sitemap.xml

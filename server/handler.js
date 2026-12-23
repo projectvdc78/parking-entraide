@@ -75,7 +75,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
   const adminCodeHash = String(adminCode || '').trim().length >= 12 ? sha256(String(adminCode).trim()) : null;
   // Notifications push : seulement si le stockage sait garder les clés (toujours vrai en production)
   const pushOn = !!(push && store.getMeta && store.setMetaIfNew);
-  const pushSubject = push?.subject || 'https://app.parklib.workers.dev';
+  const pushSubject = push?.subject || 'https://app.parkoom.workers.dev';
   let vapidPromise = null;
   const vapidKeys = () => {
     vapidPromise ||= loadVapidKeys(store, push?.env || {}).catch((e) => {

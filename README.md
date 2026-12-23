@@ -14,8 +14,8 @@ double confirmation et points.
 
 ## Pour qui
 
-Une seule version, pour les vrais utilisateurs : l'appli <https://app.parklib.workers.dev>
-(hébergée sur Cloudflare ; site de présentation : <https://site.parklib.workers.dev>)
+Une seule version, pour les vrais utilisateurs : l'appli <https://app.parkoom.workers.dev>
+(hébergée sur Cloudflare ; site de présentation : <https://site.parkoom.workers.dev>)
 (comptes, annonces, réservations et points sur le serveur). Il n'y a plus de mode démo : pour essayer,
 il faut deux téléphones (ou deux fenêtres en local, voir plus bas).
 
@@ -62,18 +62,17 @@ Cloudflare héberge les pages (`public/`), l'API et les données (un **Durable O
 (au-delà, elle répond en erreur jusqu'à minuit UTC, sans rien facturer ni couper le site pour le mois).
 Chaque envoi sur GitHub met le site à jour tout seul.
 
-En ligne : appli **https://app.parklib.workers.dev** (Worker `app`), site de présentation
-**https://site.parklib.workers.dev** (Worker `site`), sur le compte Cloudflare dont le sous-domaine est
-`parklib`.
+En ligne : appli **https://app.parkoom.workers.dev** (Worker `app`), site de présentation
+**https://site.parkoom.workers.dev** (Worker `site`), sur le compte Cloudflare dont le sous-domaine est
+`parkoom`.
 
 **Nom et logo.** L'appli s'appelle **Parkoom** (avant décembre 2026 : Parklib). Le logo est le nom
 écrit « Park∞m » (classe `.oo` : les deux « o » restent du vrai texte, l'infini est dessiné par-dessus), sans dessin à
 côté. Icônes sur fond foncé : `public/icons/icon.svg` (le mot, pour l'écran d'accueil), `icon-maskable.svg` (Android)
 et `favicon.svg` (l'infini seul, pour les onglets ; copié dans `site/img/logo.svg`). Partout ailleurs dans les textes,
 on écrit « Parkoom ». L'ancien nom reste volontairement dans quelques identifiants techniques
-(`ParklibState`, liaison `PARKLIB`, base D1 `parklib`) et dans les adresses `*.parklib.workers.dev` tant que le nom de
-domaine n'est pas branché : renommer le stockage ferait perdre les comptes. `tests/brand.test.js` vérifie que
-l'ancien nom n'apparaît nulle part à l'écran.
+(`ParklibState`, liaison `PARKLIB`, base D1 `parklib`) : renommer le stockage ferait perdre les comptes.
+`tests/brand.test.js` vérifie que l'ancien nom n'apparaît nulle part à l'écran.
 
 Deux façons, le même code :
 
@@ -148,7 +147,7 @@ ni e-mail, ni nom, ni photo.
 Réglages dans <https://console.cloud.google.com>, *Google Auth Platform* :
 
 1. *Clients* → votre client « Application Web » → **Origines JavaScript autorisées** : ajoutez
-   `https://app.parklib.workers.dev` (et votre propre domaine si vous en ajoutez un). Pour tester
+   `https://app.parkoom.workers.dev` (et votre propre domaine si vous en ajoutez un). Pour tester
    en local : `http://localhost` et `http://localhost:8888`. Aucune URI de redirection n'est nécessaire.
 2. *Audience* → **Publier l'application** : tant qu'elle est « en test », seuls les comptes ajoutés
    comme testeurs peuvent se connecter.
@@ -211,7 +210,7 @@ voiture garée sur l'accueil et dans le formulaire de départ.
 - Le texte de référence reste le français dans le code. `public/js/core/i18n.js` traduit tout ce qui s'affiche à partir d'un dictionnaire « texte français → traduction » (`i18n-en.js`, `i18n-en-ui.js`, `i18n-en-guide.js`). Une entrée peut contenir des trous : `'Reste {a} · environ {b}'`.
 - Sont traduits : les écrans, les messages du serveur, les consignes vocales du guidage (voix anglaise), les heures (18:25), les nombres (1.5 km) et **les notifications push** (la langue est enregistrée sur le profil).
 - **Pages d'information en anglais** : `about.html`, `privacy.html`, `legal-notice.html` (en face de `a-propos.html`, `confidentialite.html`, `mentions-legales.html`). Un bouton en haut de chaque page passe à l'autre langue ; les liens de l'appli suivent la langue choisie. La version française reste la version de référence : **modifier les deux** quand une règle change.
-- **Site de présentation en anglais** : `site/en/index.html` (adresse `https://site.parklib.workers.dev/en/`), avec ses captures dans `site/img/en/`. Les deux pages se signalent l'une l'autre aux moteurs de recherche (`hreflang`). Un visiteur dont le téléphone n'est pas dans la langue de la page voit un petit bandeau « View this page in English » / « Voir cette page en français » (pas de redirection automatique).
+- **Site de présentation en anglais** : `site/en/index.html` (adresse `https://site.parkoom.workers.dev/en/`), avec ses captures dans `site/img/en/`. Les deux pages se signalent l'une l'autre aux moteurs de recherche (`hreflang`). Un visiteur dont le téléphone n'est pas dans la langue de la page voit un petit bandeau « View this page in English » / « Voir cette page en français » (pas de redirection automatique).
 - Les liens du site anglais ouvrent l'appli avec `?lang=en` : elle démarre directement en anglais.
 - Reste en français : la page de modération (`/admin.html`).
 - **Ajouter une langue** : copier les fichiers `i18n-en*.js` (par exemple en `i18n-es*.js`), traduire les valeurs, puis l'ajouter à `LANGS` et `DICTS` dans `i18n.js`.
@@ -258,11 +257,11 @@ installation, parrainage, questions fréquentes) et mène vers l'appli : « Inst
 l'installation de l'appli (`?installer=1`), et un lien d'invitation (`?parrain=CODE`) transmet le code à
 l'appli. Site statique, sans étape de build.
 
-En ligne : **https://site.parklib.workers.dev** (Worker Cloudflare `site`, même dépôt, réglages dans
+En ligne : **https://site.parkoom.workers.dev** (Worker Cloudflare `site`, même dépôt, réglages dans
 `site/wrangler.jsonc`). Son adresse est dans `siteUrl` de `public/config.js` (les liens d'invitation y mènent) et dans
 les balises `og:url` / `og:image` de `site/index.html` (aperçu des liens partagés). L'adresse de l'appli
 utilisée par le site est dans `site/site.js` (`APP_URL`) ; le QR code (`site/img/qr-installer.svg`) mène à
-`https://app.parklib.workers.dev/?installer=1`.
+`https://app.parkoom.workers.dev/?installer=1`.
 
 **Animations** (`site/style.css`, `site/site.js`, sans bibliothèque) : scène de rue en haut, téléphone fixe qui
 change d'écran pendant « Comment ça marche », cartes qui se superposent, petite voiture qui avance avec la
@@ -270,7 +269,7 @@ page. Elles dépendent de la classe `anim`, posée dans `<head>` seulement si le
 le visiteur n'a pas demandé à réduire les animations : sans elle, toute la page reste lisible. Les versions
 française et anglaise gardent les mêmes parties dans le même ordre (vérifié par `tests/site.test.js`).
 
-**Chiffres réels** : le site lit `https://app.parklib.workers.dev/api/stats` (membres, téléphones équipés,
+**Chiffres réels** : le site lit `https://app.parkoom.workers.dev/api/stats` (membres, téléphones équipés,
 places transmises, note moyenne des conducteurs, part des « j'aime ») et les affiche dans l'en-tête, la
 bande « Ils utilisent déjà Parkoom », la partie installation et l'appel final. Rien n'est écrit en dur.
 Les chiffres sont toujours affichés, même petits ; tant qu'il n'y a pas d'avis, la note et les « j'aime »
@@ -361,7 +360,7 @@ en ligne. Identifiant : `com.parkoom.app` (iPhone seul, portrait, en français).
   Run workflow*), le temps de peaufiner le site. Un Mac reste utile pour essayer sur le simulateur :
   `npm run ios:sync` puis `npm run ios:open` (Xcode).
 - L'application appelle le serveur à l'adresse `appApiBase` de `public/config.js`
-  (`https://app.parklib.workers.dev/api`).
+  (`https://app.parkoom.workers.dev/api`).
 - Dans l'application : pas de bouton Google web
   (Google le refuse dans une application ; ce sera la connexion Google native et « Se connecter avec Apple »).
 

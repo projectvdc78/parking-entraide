@@ -13,9 +13,9 @@ const walk = (dir) =>
   });
 const read = (p) => readFileSync(join(root, p), 'utf8');
 
-test("les anciens noms n'apparaissent plus dans l'appli ni sur le site (hors adresses et clés techniques)", () => {
+test("les anciens noms n'apparaissent plus dans l'appli ni sur le site (hors clé technique)", () => {
   for (const p of [...walk('public'), ...walk('site')].filter((f) => /\.(html|js|css|webmanifest|xml|txt|svg)$/.test(f))) {
-    const left = read(p).replaceAll('parklib.workers.dev', '').replaceAll('parklib-site-lang-hint', '');
+    const left = read(p).replaceAll('parklib-site-lang-hint', '');
     assert.doesNotMatch(left, /parklib|parkoala/i, p);
   }
 });
