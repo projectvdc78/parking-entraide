@@ -501,7 +501,7 @@ export function App({ backend, position, modeInfo }) {
   return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${full ? ' map-is-full' : ''}`}>
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
-        <span class="brand-name wordmark">Parkav<i class="oo">oo</i></span>
+        <span class="brand-name wordmark"><i class="pk">P</i>arkav<i class="oo">oo</i></span>
       </div>
       ${me
         ? html`<button class="me" onClick=${ctx.openProfile} aria-label="Mon profil">

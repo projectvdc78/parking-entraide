@@ -65,13 +65,18 @@ function drawCard(canvas, { n, pseudo }) {
 
   c.fillStyle = NAVY;
   const x = 64;
-  // le « P » en bleu, comme le panneau d'un parking ; le reste garde son espacement
-  c.font = `800 84px ${FONT}`;
-  const a = c.measureText('Parkav').width;
-  text('arkav', x + a - c.measureText('arkav').width, 132, 84);
+  // le « P » blanc sur un panneau bleu, comme celui d'un parking
+  const sign = 84 * 1.12;
   c.fillStyle = '#1d4ed8';
-  text('P', x, 132, 84);
+  c.beginPath();
+  c.roundRect(x, 132 - 84 * 0.924, sign, sign, 84 * 0.22);
+  c.fill();
+  c.font = `800 84px ${FONT}`;
+  c.fillStyle = '#fff';
+  text('P', x + (sign - c.measureText('P').width) / 2, 132, 84);
   c.fillStyle = NAVY;
+  const a = sign + 5 + c.measureText('arkav').width;
+  text('arkav', x + sign + 5, 132, 84);
   road(x + a + 7, 132 - 84 * 0.27 - 84 * 0.257, 84 * 1.027);
 
   text(t('MEMBRE FONDATEUR'), x, 296, 46, { max: W - 2 * x });

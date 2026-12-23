@@ -76,11 +76,12 @@ function bubble(text, x, y, k, color = '#fff', ink = INK) {
   at(x, y, back(cl(k)), () => { c.font = `800 60px ${F}`; const w = c.measureText(text).width + 76; c.fillStyle = color; rr(-w / 2, -150, w, 108, 34); c.fill(); c.beginPath(); c.moveTo(-24, -44); c.lineTo(24, -44); c.lineTo(0, -6); c.fill(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -94); });
 }
 const ROAD = new Path2D('M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z');
-/** Le nom : les deux « o » sont un infini de la couleur des lettres, avec un fin pointillé de route. */
+/** Le nom : le « P » est un panneau de parking, les deux « o » sont un infini de la couleur des lettres, avec un fin pointillé de route. */
 function wordmark(cx, y, size, ink, dash) {
   c.save(); c.font = `800 ${size}px ${F}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  const a = c.measureText('Parkav').width, u = size * 0.01027; const x = cx - (a + size * 1.14) / 2;
-  c.fillStyle = ink; c.fillText('arkav', x + a - c.measureText('arkav').width, y); c.fillStyle = dash === INK ? '#3b82f6' : '#1d4ed8'; c.fillText('P', x, y); c.translate(x + a + size * 0.075, y - size * 0.527); c.scale(u, u);
+  const s = size * 1.12, a = s + size * 0.06 + c.measureText('arkav').width, u = size * 0.01027; const x = cx - (a + size * 1.14) / 2;
+  c.fillStyle = dash === INK ? '#2563eb' : '#1d4ed8'; rr(x, y - size * 0.924, s, s, size * 0.22); c.fill(); c.fillStyle = '#fff'; c.fillText('P', x + (s - c.measureText('P').width) / 2, y);
+  c.fillStyle = ink; c.fillText('arkav', x + s + size * 0.06, y); c.translate(x + a + size * 0.075, y - size * 0.527); c.scale(u, u);
   c.strokeStyle = ink; c.lineWidth = 14.5; c.stroke(ROAD); c.strokeStyle = dash; c.lineWidth = 1.7; c.setLineDash([5.52, 4.33]); c.lineDashOffset = -2.17; c.stroke(ROAD); c.restore();
 }
 /** Téléphone avec une vraie capture de l'appli. */
