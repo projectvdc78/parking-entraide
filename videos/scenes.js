@@ -1,4 +1,4 @@
-// Trois pubs verticales dessinées image par image : draw(video, t) est entièrement déterminée par le temps t (s).
+// Pubs verticales dessinées image par image (les autres sont dans pubs.js) : draw(video, t) est entièrement déterminée par le temps t (s).
 const W = 1080, H = 1920;
 const cv = document.getElementById('c'); const c = cv.getContext('2d');
 const F = 'Inter, system-ui, sans-serif';
@@ -142,8 +142,8 @@ const VIDEOS = {
       caption(['Il part.'], 420, t, 14, 15.7); caption(['Tu te gares.'], 420, t, 15.8, 18.8); bubble('Merci !', 540, 1176, seg(t, 16.6, 17)); endcard(t, 18.7, 'Ta place, à celui qui cherche');
     }
   } },
-  // 2. « Je me suis garé où ? » : utile même tout seul, en 20 s
-  voiture: { dur: 20.5, draw(t) {
+  // 2. « Je me suis garé où ? » : utile même tout seul, en 24 s
+  voiture: { dur: 24, draw(t) {
     if (t < 4.6) {
       const cam = 300 * t; street(cam); const gap = 330, first = Math.floor(cam / gap) - 1; for (let i = first; i < first + 6; i++) car(i * gap - cam + 160, 1326, 300, '#64748b'); person(480, 1560, 1.35, t * 8);
       for (let i = 0; i < 3; i++) { const k = seg(t, 1.4 + i * 0.35, 1.7 + i * 0.35); if (k > 0) at(400 + i * 95, 1160 - (i === 1 ? 50 : 0) + Math.sin(t * 3 + i) * 10, back(k), () => { c.font = `900 110px ${F}`; c.textAlign = 'center'; c.fillStyle = GOLD; c.fillText('?', 0, 0); }); }
@@ -156,11 +156,11 @@ const VIDEOS = {
     } else {
       street(900); [-40, 300].forEach((x) => car(x, 1326, 300, '#64748b')); const lit = seg(t, 13.8, 14.1), bl = lit && Math.floor(t * 4) % 2; car(800, 1326, 330, '#fbbf24', { glow: lit ? 'rgb(251 191 36 / 90%)' : null, blink: bl }); const w = io(seg(t, 12.1, 13.9)); const px = lerp(-80, 520, w);
       c.fillStyle = '#60a5fa'; for (let x = 60; x < 640; x += 56) if (x > px + 40) { c.beginPath(); c.arc(x, 1572, 9, 0, 7); c.fill(); } person(px, 1560, 1.35, w < 1 ? t * 9 : Math.PI);
-      caption(['Retrouvée !'], 440, t, 13.9, 16.4, { size: 110 }); endcard(t, 16.2, 'Retrouve ta voiture garée');
+      caption(['Retrouvée !'], 440, t, 13.9, 16.2, { size: 110 }); if (t >= 16.2) rappel(t, 16.2); endcard(t, 19.8, 'Et retrouve ta voiture garée');
     }
   } },
-  // 3. « 10 000 numéros » : les membres fondateurs, en 17 s
-  fondateur: { dur: 17, draw(t) {
+  // 3. « 10 000 numéros » : les membres fondateurs, en 20 s
+  fondateur: { dur: 20.6, draw(t) {
     if (t < 9.2) {
       navy(); const n = Math.round(10000 * out(seg(t, 0.2, 1.8))); alpha(1 - seg(t, 3.6, 4), () => at(W / 2, 860, lerp(1, 1.08, seg(t, 1.8, 3.6)), () => { c.font = `900 270px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD; c.fillText(String(n).replace(/\B(?=(\d{3})+$)/g, ' '), 0, 0); }));
       caption(['numéros.', 'Pas un de plus.'], 1080, t, 1.9, 3.9, { size: 80 });
@@ -168,7 +168,7 @@ const VIDEOS = {
       caption(['Un numéro', 'rien qu\'à toi'], 380, t, 4.7, 9.2, { size: 96 });
     } else {
       const cam = 420 * (t - 9.2); street(cam); const first = Math.floor(cam / 330) - 1; for (let i = first; i < first + 6; i++) car(i * 330 - cam + 160, 1326, 300, '#475569'); car(lerp(-320, 520, out(seg(t, 9.2, 10.4))), 1545, 430, '#fbbf24', { roll: cam / 26 + t * 6, beam: 1, glow: 'rgb(251 191 36 / 70%)' });
-      caption(['Ta voiture en doré', 'sur la carte'], 420, t, 9.4, 12.9, { size: 88 }); endcard(t, 12.7, 'Et toi, quel numéro ?');
+      caption(['Ta voiture en doré', 'sur la carte'], 420, t, 9.4, 12.7, { size: 88 }); if (t >= 12.7) rappel(t, 12.7); endcard(t, 16.3, 'Et toi, quel numéro ?');
     }
   } },
 };

@@ -362,9 +362,11 @@ avant cette nouveauté ont été numérotés en premier. Le site et l'écran d'i
 
 ## Vidéos de publicité
 
-`videos/` fabrique trois vidéos verticales sans son (« Encore un tour », « Ma voiture est où ? », « 10 000 numéros »), avec de
-vraies captures de l'appli : `node videos/render.mjs place sortie.mp4` (ou `voiture`, `fondateur`). L'adresse affichée à la
-fin est dans `videos/scenes.js`. Ce dossier n'est pas mis en ligne.
+`videos/` fabrique quatorze vidéos verticales sans son, avec de vraies captures de l'appli :
+`node videos/render.mjs <nom> sortie.mp4`. Noms : `place`, `voiture`, `fondateur` (dans `videos/scenes.js`) ; `garage`,
+`telephone`, `semaine`, `double`, `trottoir`, `passage`, `contresens` (questions de code de la route), `ecologie`, `geste`,
+`vraifaux`, `types` (dans `videos/pubs.js`). Chacune rappelle le principe de l'appli. L'adresse affichée à la fin est dans
+`videos/scenes.js`. Ce dossier n'est pas mis en ligne.
 
 ## Application iPhone (App Store)
 
