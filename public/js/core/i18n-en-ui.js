@@ -35,6 +35,7 @@ export default {
   'Je cherche une place': "I'm looking for a spot",
   'Je vais libérer ma place': "I'm about to leave my spot",
   'Je signale une place libre': "I'm reporting a free spot",
+  'Je retrouve ma voiture': 'I find my car',
   Alertes: 'Alerts',
   Classement: 'Leaderboard',
   'Qui aide le plus ici': 'Who helps most here',
@@ -85,6 +86,7 @@ export default {
   'près de ma destination.': 'near my destination.',
   ": l'appli trouve le bon conducteur.": ': the app finds the right driver.',
   'vue en passant.': 'seen on the way.',
+  'garée, à pied.': 'where I parked it, on foot.',
   'Un ami vous invite (code': 'A friend is inviting you (code',
   ') : il sera enregistré à la création de votre profil, et vous recevrez des points de bienvenue après votre premier échange.':
     '): it will be saved when you create your profile, and you will get welcome points after your first exchange.',

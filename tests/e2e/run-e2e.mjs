@@ -340,8 +340,8 @@ async function scenarioOnline(browser) {
 
   const parked = button(lea, /je suis garé/i);
   await until(lea, 'Léa suit le trajet puis arrive sur place', async () => parked.isEnabled(), 120);
-  const spokenAll = await lea.evaluate(() => window.__spoken);
-  assert.ok(spokenAll.some((t) => /arrivée à la place/i.test(t)), `consigne d'arrivée : ${JSON.stringify(spokenAll)}`);
+  // Le bouton s'active dès 50 m ; l'arrivée est annoncée entre 45 et 30 m : on laisse la voiture finir d'approcher.
+  await until(lea, "consigne d'arrivée à voix haute", async () => (await lea.evaluate(() => window.__spoken)).some((t) => /arrivée à la place|Vous êtes arrivé : la place est ici/i.test(t)), 20);
   assert.equal(lea.routeCalls.length, 1, 'pas de recalcul : la position simulée suit le trajet');
   await until(paul, 'Paul voit Léa à proximité', async () => /Léa est à proximité/.test(await text(paul)), 20);
   await click(paul, /^Place transmise$/, 1000);

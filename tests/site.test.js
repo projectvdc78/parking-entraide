@@ -132,3 +132,11 @@ test('français et anglais : mêmes parties, dans le même ordre, et une page co
     assert.ok(words < 700, `${words} mots : la page doit rester courte`);
   }
 });
+
+test('retrouver sa voiture garée : dit en haut de la page et dans une carte, dans les deux langues', () => {
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  assert.match(html, /class="lead">[^\n]*retrouver votre voiture garée/);
+  assert.match(html, /<h3>[^<]*jusqu'à votre voiture<\/h3>/);
+  assert.match(en, /class="lead">[^\n]*find your parked car/);
+  assert.match(en, /<h3>[^<]*back to your car<\/h3>/);
+});

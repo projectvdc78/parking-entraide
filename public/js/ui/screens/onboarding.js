@@ -93,6 +93,7 @@ export function Onboarding({ ctx }) {
       <li><span class="how-dot blue" aria-hidden="true">⌕</span><span><b>Je cherche une place</b> près de ma destination.</span></li>
       <li><span class="how-dot green" aria-hidden="true">⇥</span><span><b>Je vais libérer ma place</b> : l'appli trouve le bon conducteur.</span></li>
       <li><span class="how-dot amber" aria-hidden="true">!</span><span><b>Je signale une place libre</b> vue en passant.</span></li>
+      <li><span class="how-dot violet" aria-hidden="true">🚶</span><span><b>Je retrouve ma voiture</b> garée, à pied.</span></li>
     </ul>
 
     <${LocationNotice} ctx=${ctx} waiting />

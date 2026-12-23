@@ -1348,6 +1348,9 @@ p {
 .how-dot.amber {
   background: var(--amber);
 }
+.how-dot.violet {
+  background: var(--violet);
+}
 .hello {
   font-size: 1.2rem;
   font-weight: 800;
