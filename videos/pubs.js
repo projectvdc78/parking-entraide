@@ -110,7 +110,7 @@ Object.assign(VIDEOS, {
   } },
   // du côté de celui qui part
   geste: { dur: 20.5, draw(t) {
-    if (t < 3.6) { street(5200); parked([[150, COLORS[1]], [930, COLORS[2]]]); car(540, 1326, 330, RED, { blink: Math.floor(t * 3) % 2 }); caption(['Tu t\'en vas ?'], 400, t, 0.1, 1.8, { size: 110 }); caption(['Attends', '2 secondes.'], 400, t, 1.9, 3.6, { size: 110 }); }
+    if (t < 3.6) { street(5200); parked([[150, COLORS[1]], [930, COLORS[2]]]); car(540, 1326, 330, RED, { blink: Math.floor(t * 3) % 2 }); caption(['Tu t\'en vas ?'], 400, t, 0.1, 1.8, { size: 110 }); caption(['Prends', '2 secondes.'], 400, t, 1.9, 3.6, { size: 110 }); }
     else if (t < 9.6) { navy(); const a = out(seg(t, 3.6, 4.1)), z = io(seg(t, 6.6, 6.95)); if (z < 1) phone(IM.annonce, W / 2 - z * 1100, lerp(2300, PY, a), PW); if (z > 0) phone(IM.demande, W / 2 + (1 - z) * 1100, PY, PW); tapOn(0.5, 0.894, seg(t, 5.7, 6.4)); tapOn(0.5, 0.788, seg(t, 8.6, 9.3)); caption(['Dis-le', 'sur Parkavoo'], 180, t, 3.8, 6.6, { size: 84 }); caption(['Quelqu\'un', 'cherche. Il arrive !'], 180, t, 6.8, 9.6, { size: 84 }); }
     else if (t < 13) { swap(t - 9.9); caption(['Tu lui laisses', 'ta place.'], 400, t, 9.7, 13); bubble('Merci !', 540, 1176, seg(t, 12, 12.3)); }
     else { navy(); phone(IM.points, W / 2, lerp(2300, PY, out(seg(t, 13, 13.5))), PW); caption(['Et la prochaine fois,', 'tu es prioritaire.'], 180, t, 13.3, 16.6, { size: 84 }); endcard(t, 16.5, 'Ta place, à celui qui cherche'); }
