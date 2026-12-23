@@ -362,11 +362,10 @@ avant cette nouveauté ont été numérotés en premier. L'écran d'inscription 
 
 ## Vidéos de publicité
 
-`videos/` fabrique quatorze vidéos verticales sans son, avec de vraies captures de l'appli :
-`node videos/render.mjs <nom> sortie.mp4`. Noms : `place`, `voiture`, `fondateur` (dans `videos/scenes.js`) ; `garage`,
-`telephone`, `semaine`, `double`, `trottoir`, `passage`, `contresens` (questions de code de la route), `ecologie`, `geste`,
-`vraifaux`, `types` (dans `videos/pubs.js`). Chacune rappelle le principe de l'appli. L'adresse affichée à la fin est dans
-`videos/scenes.js`. Ce dossier n'est pas mis en ligne.
+`videos/` fabrique les vidéos verticales de publicité, avec de vraies captures de l'appli : l'image
+(`node videos/render.mjs <nom> sortie.mp4`), la voix et les bruitages (`videos/voix.py`, textes dans `videos/textes.json`), puis
+l'assemblage (`videos/monter.sh`). Les étapes, les règles et la liste des idées sont dans `videos/PROGRAMME.md`. Les vidéos
+finies ne sont pas gardées dans le projet. Ce dossier n'est pas mis en ligne.
 
 ## Application iPhone (App Store)
 

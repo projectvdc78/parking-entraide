@@ -37,19 +37,27 @@ function car(x, y, w, color, { dir = 1, roll = 0, beam = 0, blink = 0, glow = nu
 }
 
 const rnd = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
-/** Rue de nuit : immeubles qui défilent (cam en px), trottoir et route. */
+// Ambiances : ciel haut, ciel bas, immeubles loin, immeubles près, fenêtres, trottoir, route.
+const SKIES = {
+  nuit: ['#0b1224', '#1e3a8a', '#16244a', '#1b2c55', 'rgb(252 211 77 / 60%)', '#64748b', '#0a1122'],
+  soir: ['#1e1b4b', '#ea580c', '#4c2f6b', '#33224f', 'rgb(253 224 71 / 75%)', '#a78b9c', '#17132b'],
+  jour: ['#1d4ed8', '#7dd3fc', '#6d8fd0', '#48699f', 'rgb(224 242 254 / 70%)', '#cbd5e1', '#334155'],
+};
+let sky = 'nuit';
+/** Rue : immeubles qui défilent (cam en px), trottoir et route, dans l'ambiance choisie (sky). */
 function street(cam, ground = 1330) {
-  const g = c.createLinearGradient(0, 0, 0, ground); g.addColorStop(0, '#0b1224'); g.addColorStop(1, '#1e3a8a'); c.fillStyle = g; c.fillRect(0, 0, W, ground);
-  c.fillStyle = 'rgb(255 255 255 / 60%)'; for (let i = 0; i < 40; i++) c.fillRect(rnd(i) * W, rnd(i + 90) * 620, 3, 3);
-  for (const [par, col, hmin, hvar, bw, lit] of [[0.25, '#16244a', 420, 330, 250, 0], [0.55, '#1b2c55', 250, 300, 300, 1]]) {
+  const g = c.createLinearGradient(0, 0, 0, ground); const S = SKIES[sky]; g.addColorStop(0, S[0]); g.addColorStop(1, S[1]); c.fillStyle = g; c.fillRect(0, 0, W, ground);
+  if (sky === 'jour') { c.fillStyle = 'rgb(255 255 255 / 26%)'; for (let i = 0; i < 4; i++) { const x = ((i * 420 - cam * 0.08) % 1700 + 1700) % 1700 - 300, y = 130 + rnd(i + 3) * 460; c.beginPath(); for (const [dx, dy, r] of [[0, 0, 62], [74, -26, 80], [160, 2, 58], [80, 20, 66]]) { c.moveTo(x + dx + r, y + dy); c.arc(x + dx, y + dy, r, 0, Math.PI * 2); } c.fill(); } }
+  else { c.fillStyle = `rgb(255 255 255 / ${sky === 'nuit' ? 60 : 30}%)`; for (let i = 0; i < 40; i++) c.fillRect(rnd(i) * W, rnd(i + 90) * 620, 3, 3); }
+  for (const [par, col, hmin, hvar, bw, lit] of [[0.25, S[2], 420, 330, 250, 0], [0.55, S[3], 250, 300, 300, 1]]) {
     const off = cam * par; const first = Math.floor(off / bw) - 1;
     for (let i = first; i < first + W / bw + 3; i++) {
       const x = i * bw - off, h = hmin + rnd(i + par * 100) * hvar; c.fillStyle = col; c.fillRect(x, ground - h, bw + 1, h);
       if (!lit) continue;
-      for (let r = 0; r < Math.floor((h - 60) / 78); r++) for (let k = 0; k < 4; k++) if (rnd(i * 31 + r * 7 + k) > 0.55) { c.fillStyle = 'rgb(252 211 77 / 60%)'; c.fillRect(x + 34 + k * 64, ground - h + 40 + r * 78, 30, 42); }
+      for (let r = 0; r < Math.floor((h - 60) / 78); r++) for (let k = 0; k < 4; k++) if (rnd(i * 31 + r * 7 + k) > 0.55) { c.fillStyle = S[4]; c.fillRect(x + 34 + k * 64, ground - h + 40 + r * 78, 30, 42); }
     }
   }
-  c.fillStyle = '#64748b'; c.fillRect(0, ground - 14, W, 20); c.fillStyle = '#0a1122'; c.fillRect(0, ground + 6, W, H - ground);
+  c.fillStyle = S[5]; c.fillRect(0, ground - 14, W, 20); c.fillStyle = S[6]; c.fillRect(0, ground + 6, W, H - ground);
   c.fillStyle = 'rgb(248 250 252 / 55%)'; const d = 190; for (let x = -((cam % d) + d) % d; x < W + d; x += d) c.fillRect(x, ground + 250, 110, 10);
 }
 const COLORS = ['#64748b', '#0ea5e9', '#475569', '#7c3aed', '#94a3b8', '#b45309', '#334155'];
@@ -76,13 +84,13 @@ function bubble(text, x, y, k, color = '#fff', ink = INK) {
   at(x, y, back(cl(k)), () => { c.font = `800 60px ${F}`; const w = c.measureText(text).width + 76; c.fillStyle = color; rr(-w / 2, -150, w, 108, 34); c.fill(); c.beginPath(); c.moveTo(-24, -44); c.lineTo(24, -44); c.lineTo(0, -6); c.fill(); c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -94); });
 }
 const ROAD = new Path2D('M77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20S32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5z');
-/** Le nom : le « P » est un panneau de parking, les deux « o » sont un infini de la couleur des lettres, avec un fin pointillé de route. */
-function wordmark(cx, y, size, ink, dash) {
+/** Le logo : tout le mot sur un panneau bleu, « P » blanc et le reste en noir ; les deux « o » sont un infini avec un fin pointillé de route. */
+function wordmark(cx, y, size) {
   c.save(); c.font = `800 ${size}px ${F}`; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-  const s = size * 1.12, a = s + size * 0.06 + c.measureText('arkav').width, u = size * 0.01027; const x = cx - (a + size * 1.14) / 2;
-  c.fillStyle = dash === INK ? '#2563eb' : '#1d4ed8'; rr(x, y - size * 0.924, s, s, size * 0.22); c.fill(); c.fillStyle = '#fff'; c.fillText('P', x + (s - c.measureText('P').width) / 2, y);
-  c.fillStyle = ink; c.fillText('arkav', x + s + size * 0.06, y); c.translate(x + a + size * 0.075, y - size * 0.527); c.scale(u, u);
-  c.strokeStyle = ink; c.lineWidth = 14.5; c.stroke(ROAD); c.strokeStyle = dash; c.lineWidth = 1.7; c.setLineDash([5.52, 4.33]); c.lineDashOffset = -2.17; c.stroke(ROAD); c.restore();
+  const p = c.measureText('P').width, a = c.measureText('arkav').width, u = size * 0.01027, w = size * 1.6 + p + a, x = cx - w / 2, l = x + size * 0.25;
+  c.fillStyle = '#3b82f6'; rr(x, y - size * 1.02, w, size * 1.37, size * 0.24); c.fill(); c.fillStyle = '#fff'; c.fillText('P', l, y);
+  c.fillStyle = '#0b1220'; c.fillText('arkav', l + p, y); c.translate(l + p + a + size * 0.06, y - size * 0.527); c.scale(u, u);
+  c.strokeStyle = '#0b1220'; c.lineWidth = 14.5; c.stroke(ROAD); c.strokeStyle = '#3b82f6'; c.lineWidth = 1.9; c.setLineDash([5.52, 4.33]); c.lineDashOffset = -2.17; c.stroke(ROAD); c.restore();
 }
 /** Téléphone avec une vraie capture de l'appli. */
 function phone(img, cx, cy, w, { rot = 0, scroll = 0 } = {}) {
@@ -96,7 +104,7 @@ function navy() { const g = c.createRadialGradient(W * 0.75, 520, 60, W / 2, 900
 function endcard(t, a, line) {
   const k = seg(t, a, a + 0.35); if (k <= 0) return;
   alpha(k, () => {
-    navy(); const p = back(seg(t, a + 0.1, a + 0.6)); at(W / 2, 760, lerp(0.7, 1, p), () => wordmark(0, 0, 180, '#fff', INK));
+    navy(); const p = back(seg(t, a + 0.1, a + 0.6)); at(W / 2, 760, lerp(0.7, 1, p), () => wordmark(0, 0, 180));
     caption([line], 930, t, a + 0.35, 999, { size: 62, color: '#e2e8f0' });
     alpha(seg(t, a + 0.7, a + 1), () => { c.font = `800 76px ${F}`; const s = 'parkavoo.com', w = c.measureText(s).width + 90; c.fillStyle = '#15803d'; rr(W / 2 - w / 2, 1035, w, 128, 40); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, 1102); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', W / 2, 1230); });
     const x = lerp(-260, W + 300, io(seg(t, a + 0.6, a + 4.2))); c.fillStyle = 'rgb(255 255 255 / 14%)'; c.fillRect(0, 1512, W, 5); car(x, 1514, 260, '#fff', { roll: x / 18, beam: 1 });
@@ -106,7 +114,7 @@ function ticket(cx, cy, s, num, rot = 0, flip = 1) {
   c.save(); c.translate(cx, cy); c.rotate(rot); c.scale(s * Math.max(0.02, Math.abs(flip)), s); const w = 860, h = 540;
   c.shadowColor = 'rgb(245 158 11 / 55%)'; c.shadowBlur = 80; const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#fef3c7'); g.addColorStop(0.45, '#fcd34d'); g.addColorStop(1, '#f59e0b'); c.fillStyle = g; rr(-w / 2, -h / 2, w, h, 44); c.fill(); c.shadowBlur = 0;
   c.save(); rr(-w / 2, -h / 2, w, h, 44); c.clip(); c.translate(-40, -140); c.scale(5.8, 5.8); c.lineWidth = 12; c.strokeStyle = 'rgb(255 255 255 / 30%)'; c.stroke(INF); c.restore();
-  c.save(); c.translate(-w / 2 + 52 + 175, 0); wordmark(0, -165, 72, INK, '#fff'); c.restore();
+  c.save(); c.translate(-w / 2 + 52 + 175, 0); wordmark(0, -165, 68); c.restore();
   c.fillStyle = INK; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.font = `800 38px ${F}`; c.fillText('MEMBRE FONDATEUR', -w / 2 + 52, -32); c.font = `900 168px ${F}`; c.fillText(num, -w / 2 + 46, 124);
   c.font = `600 32px ${F}`; c.textAlign = 'right'; c.fillText('parmi les 10 000 premiers', w / 2 - 48, 222); c.restore();
 }
@@ -174,5 +182,5 @@ const VIDEOS = {
   } },
 };
 window.load = async (list) => { for (const [k, u] of Object.entries(list)) { const i = new Image(); i.src = u; await i.decode(); IM[k] = i; } await document.fonts.load(`900 90px Inter`); };
-window.frame = (v, t, q = 0.93) => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; VIDEOS[v].draw(t); return cv.toDataURL('image/jpeg', q).slice(23); };
+window.frame = (v, t, q = 0.93) => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; sky = VIDEOS[v].sky || 'nuit'; VIDEOS[v].draw(t); return cv.toDataURL('image/jpeg', q).slice(23); };
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur])); window.IM = IM;

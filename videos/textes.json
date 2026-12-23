@@ -1,0 +1,32 @@
+{
+  "moteur": {
+    "n": 15, "titre": "Moteur allumé pour le chauffage ?",
+    "dire": [[0.35, "Tu es garé, et le moteur tourne pour le chauffage. C'est permis ?"], [5.3, "Non, c'est interdit. Cent trente-cinq euros d'amende."], [9.35, "Et quand tu tournes en rond, tu pollues aussi."], [11.9, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [15.75, "Et hop, la place est prise."], [18.4, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["pop", 1.5], ["pop", 1.7], ["tic", 2.2], ["tic", 3.2], ["tic", 4.2], ["ding", 5.2], ["pop", 6.2], ["pop", 18.3]],
+    "legende": "Tu savais qu'une voiture garée doit avoir le moteur coupé ? 👀 #codedelaroute #permis #voiture #parking #ecologie"
+  },
+  "phrases": {
+    "n": 16, "titre": "Ce qu'on dit tous en cherchant une place",
+    "dire": [[0.2, "Ce qu'on dit tous en cherchant une place."], [3.3, "Là ! Là !"], [4.8, "Ah non, c'est un scooter."], [7.4, "Il part, lui ?"], [9.2, "Non. Il mange son sandwich."], [11.6, "Allez, un dernier tour."], [15.0, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [19.0, "Et toi, tu dis quoi ? Va sur Parkavoo point com."]],
+    "sons": [["vent", 2.8], ["pop", 3.6], ["non", 4.55], ["vent", 7.0], ["pop", 9.1], ["vent", 11.2], ["tic", 12.0], ["tic", 12.8], ["tic", 13.6], ["vent", 14.6], ["ding", 17.4], ["pop", 18.7]],
+    "legende": "Laquelle tu dis le plus ? 1, 2 ou 3 ? 😅 #parking #voiture #humour #conduite #ville"
+  },
+  "vieplace": {
+    "n": 17, "titre": "Moi, je suis une place de parking",
+    "dire": [[0.3, "Salut ! Moi, je suis une place de parking.", 1.1], [4.0, "Huit heures deux. Mon conducteur s'en va.", 1.1], [7.5, "Toi, tu tournes dans la rue d'à côté.", 1.1], [11.1, "Je suis vide, et personne ne le sait.", 1.1], [14.8, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [18.5, "Et hop, je ne suis plus seule !", 1.1], [20.9, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["pop", 0.2], ["pop", 3.8], ["vent", 7.2], ["vent", 10.6], ["non", 11.0], ["vent", 14.4], ["ding", 17.3], ["vent", 18.0], ["pop", 20.6]],
+    "legende": "Pauvre petite place 🥲 Elle attend que quelqu'un la trouve. #parking #voiture #ville #astuce #humour"
+  },
+  "course": {
+    "n": 18, "titre": "Au hasard ou avec Parkavoo ?",
+    "dire": [[0.4, "Deux voitures. Même quartier, même heure."], [5.2, "En bas, un message : une place va se libérer."], [9.9, "Et voilà, sa voiture est garée."], [12.0, "En haut, la voiture tourne toujours."], [14.8, "Le principe ? Quelqu'un part, quelqu'un se gare."], [18.4, "Et toi ? Plutôt en haut, ou plutôt en bas ? Va sur Parkavoo point com."]],
+    "sons": [["pop", 3.6], ["notif", 5.0], ["ding", 9.8], ["non", 11.2], ["vent", 14.4], ["pop", 18.2]],
+    "legende": "Tu es plutôt la voiture du haut ou celle du bas ? 👆👇 #parking #voiture #ville #astuce #conduite"
+  },
+  "soir": {
+    "n": 19, "titre": "L'alerte du soir",
+    "dire": [[0.5, "Tous les soirs, la même galère pour se garer ?"], [4.9, "Avec Parkavoo, tu crées une alerte."], [7.5, "Tu choisis ta rue, tes jours, et tes heures."], [10.9, "Quelqu'un s'en va près de chez toi ? Tu reçois un message."], [15.1, "Le principe ? Quelqu'un part, quelqu'un se gare."], [18.9, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["vent", 4.6], ["pop", 7.4], ["ding", 9.6], ["vent", 10.4], ["notif", 11.2], ["vent", 14.8], ["pop", 18.6]],
+    "legende": "Envoie ça à quelqu'un qui galère à se garer tous les soirs 😮‍💨 #parking #voiture #astuce #ville #appli"
+  }
+}

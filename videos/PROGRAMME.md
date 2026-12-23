@@ -1,0 +1,87 @@
+# Vidéos de pub : cinq par jour
+
+## Fabriquer un lot (à suivre dans l'ordre)
+
+1. `git pull`, puis `sh videos/installer.sh` (la voix ; rien à faire si elle est déjà là).
+2. Prendre les cinq idées du jour dans la liste plus bas. Les dessiner dans `lots.js` et écrire voix, bruitages et légende dans `textes.json` (numéro `n` à la suite).
+3. Planche de contrôle : `PLAYWRIGHT_PATH=… node videos/render.mjs <nom> <dossier>/<nom>.jpg`, la regarder, corriger les textes qui se touchent ou qui débordent.
+4. Voix : essayer d'abord les phrases avec `python3 videos/voix.py --essai "…"` et garder celles qui font 0.95 ou plus, puis `python3 videos/voix.py <noms> <dossier>`.
+5. Rendu (deux à la fois) : `node videos/render.mjs <nom> <dossier>/<nom>.mp4`, puis `sh videos/monter.sh <dossier> <noms>`.
+6. Réécoute : `python3 videos/voix.py --ecoute <dossier>/fini/*.mp4`, puis regarder quelques images prises dans les vidéos finies.
+7. Envoyer les cinq fichiers avec leur légende, cocher les idées ici, `npm test`, enregistrer sur `main`. Ne jamais mettre les MP4 dans le projet.
+
+## Règles
+
+- Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**. Elle finit par le logo et parkavoo.com.
+- 18 à 25 secondes, une accroche dans les deux premières, une question à la fin quand c'est possible.
+- Varier dans un même lot : l'ambiance (`sky` : nuit, soir, jour), le format et l'accroche. Pas deux vidéos qui se ressemblent.
+- **Rien d'inventé** : aucun chiffre d'utilisateurs, aucun avis, aucune promesse de place garantie. Une règle du code de la route se vérifie sur au moins deux sources avant de l'utiliser.
+- On ne montre que des fonctions qui existent dans l'appli, avec de vraies captures (`shots/`). Les points n'achètent rien et ne donnent pas de priorité.
+- Personne ne touche son téléphone en conduisant : l'appli s'utilise à l'arrêt.
+- Pas de vraie personne, pas de marque, pas de musique (elle s'ajoute dans TikTok).
+- Tutoiement, phrases courtes. « sur Parkavoo point com » se comprend mieux que « Parkavoo point com » tout seul.
+
+## Règles du code déjà vérifiées
+
+| Sujet | Règle | Amende |
+|---|---|---|
+| Devant un garage, même le sien | R417-10 | 35 € |
+| Double file | R417-10 | 35 € |
+| Contresens du stationnement | R417-1 | 35 € |
+| Plus de 7 jours au même endroit | R417-12 | 35 € |
+| Trottoir, passage piéton | R417-11 | 135 € |
+| Téléphone en main, même au feu rouge | R412-6-1 | 135 € et 3 points |
+| Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
+
+## Idées
+
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19).
+
+**Jour 1**
+- [ ] Question : une place handicapé « juste deux minutes » ? (à vérifier)
+- [ ] Humour : les excuses quand on arrive en retard parce qu'on cherchait une place
+- [ ] Histoire : la discussion par messages « T'es où ? — Je me gare. » vingt minutes plus tard
+- [ ] Appli : retrouver sa voiture garée, guidé à pied
+- [ ] Défi : trouve la place libre dans l'image avant la fin du compte à rebours
+
+**Jour 2**
+- [ ] Question : garder une place debout pour un ami, on a le droit ? (à vérifier)
+- [ ] Humour : le GPS qui s'énerve au dixième tour
+- [ ] Histoire : une journée vue par une rue, de 7 h à 22 h
+- [ ] Appli : annoncer son départ, étape par étape
+- [ ] Classement : les pires moments pour chercher une place
+
+**Jour 3**
+- [ ] Question : se garer sur une piste cyclable le temps d'une course ? (à vérifier)
+- [ ] Humour : les voitures garées discutent entre elles
+- [ ] Histoire : le premier rendez-vous, l'un attend, l'autre tourne
+- [ ] Appli : signaler une place libre qu'on voit en marchant
+- [ ] Choix : tu préfères tourner vingt minutes ou te garer à vingt minutes à pied ?
+
+**Jour 4**
+- [ ] Question : klaxonner en ville pour presser quelqu'un qui part ? (à vérifier)
+- [ ] Humour : le commentateur sportif raconte un créneau
+- [ ] Histoire : la chaîne, chacun prend la place de l'autre
+- [ ] Appli : reconnaître la voiture grâce à la couleur, au modèle et à la plaque
+- [ ] Devinette : « On me cherche tous les soirs, qui suis-je ? »
+
+**Jour 5**
+- [ ] Question : se garer à moins de cinq mètres avant un passage piéton ? (à vérifier)
+- [ ] Humour : bulletin météo des places de parking
+- [ ] Histoire : dimanche soir, retour de week-end, voiture pleine
+- [ ] Appli : la carte de membre fondateur, numérotée
+- [ ] Calcul : dix minutes par jour à chercher, ça fait combien par an ?
+
+**Jour 6**
+- [ ] Question : dormir dans sa voiture garée ? (à vérifier)
+- [ ] Humour : le clignotant qui espère
+- [ ] Histoire : l'artisan et ses rendez-vous
+- [ ] Appli : noter le conducteur après l'échange
+- [ ] Vrai ou faux, deuxième partie (à vérifier)
+
+**Jour 7**
+- [ ] Question : à quoi sert le disque bleu ? (à vérifier)
+- [ ] Humour : si chercher une place était un jeu vidéo
+- [ ] Histoire : la place parle, deuxième épisode
+- [ ] Appli : inviter ses voisins pour que ça marche dans sa rue
+- [ ] Résumé : Parkavoo expliqué en quinze secondes
