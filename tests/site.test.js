@@ -24,7 +24,12 @@ test("les boutons mènent à l'application (installation ou ouverture)", () => {
 });
 
 test('éditeur, contact et pages légales présents ; rien à compléter', () => {
-  assert.match(html, /Fabien Vandecandelaere/);
+  // nom de l'éditeur : dans les pages légales de l'appli, pas sur le site de présentation
+  assert.doesNotMatch(html, /Vandecandelaere/);
+  assert.match(html, /mailto:projectvdc78@gmail\.com/);
+  for (const p of ['mentions-legales', 'confidentialite', 'legal-notice', 'privacy']) {
+    assert.match(readFileSync(new URL(`../public/${p}.html`, import.meta.url), 'utf8'), /Fabien Vandecandelaere/, p);
+  }
   assert.match(html, /mailto:projectvdc78@gmail\.com/);
   for (const p of ['mentions-legales.html', 'confidentialite.html']) assert.match(html, new RegExp(`data-app-page="${p}"`));
   assert.doesNotMatch(html, /COMPLÉTER|TODO|lorem/i);
@@ -83,7 +88,8 @@ describe('Version anglaise du site (site/en/)', () => {
       assert.match(en, new RegExp(`data-app-page="${p}"`));
       assert.ok(existsSync(fileURLToPath(new URL(`../public/${p}`, import.meta.url))), `public/${p} manquant`);
     }
-    assert.match(en, /Fabien Vandecandelaere/);
+    assert.doesNotMatch(en, /Vandecandelaere/);
+    assert.match(en, /mailto:projectvdc78@gmail\.com/);
     assert.match(en, /mailto:projectvdc78@gmail\.com/);
   });
 
