@@ -50,7 +50,7 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=6" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=7" \/>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/parkavoo\.com\/" \/>/);
 });
 
@@ -104,7 +104,7 @@ describe('Version anglaise du site (site/en/)', () => {
   });
 
   test('aperçu des liens partagés : image en anglais', () => {
-    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=6" \/>/);
+    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=7" \/>/);
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });

@@ -69,7 +69,7 @@ Les domaines sont branchés par `routes` dans `wrangler.jsonc` et `site/wrangler
 la seconde renvoie vers le nouveau site (`site/site.js`).
 
 **Nom et logo.** L'appli s'appelle **Parkavoo** (avant : Parklib, puis Parkoom). Le logo est le nom
-écrit « Parkav∞ ». Classe `.pk` : le « P » blanc sur fond bleu, comme un panneau de parking. Classe `.oo` : les deux « o » restent du vrai texte ; par-dessus,
+écrit « Parkav∞ ». Classe `.wordmark` : tout le mot sur un panneau bleu, comme celui d'un parking ; `.pk` : le « P » en blanc, le reste est noir. Classe `.oo` : les deux « o » restent du vrai texte ; par-dessus,
 un infini de la même couleur et de la même épaisseur que les lettres, avec un fin pointillé qui rappelle une route. Aucun
 dessin à côté. Icônes sur fond foncé : `public/icons/icon.svg` (le mot, pour l'écran d'accueil), `icon-maskable.svg` (Android)
 et `favicon.svg` (l'infini seul, pour les onglets ; copié dans `site/img/logo.svg`). Partout ailleurs dans les textes,

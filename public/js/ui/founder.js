@@ -10,6 +10,8 @@ const SEEN_KEY = 'pe-founder-seen';
 const W = 1080;
 const H = 680;
 const NAVY = '#0f172a';
+const BLUE = '#3b82f6';
+const BLACK = '#0b1220';
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const INFINITY = 'M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z';
 // L'infini du logo, tracé en une seule boucle : l'épaisseur des lettres, avec un fin pointillé de route.
@@ -45,11 +47,11 @@ function drawCard(canvas, { n, pseudo }) {
     c.save();
     c.translate(x, y);
     c.scale(width / 100, width / 100);
-    c.strokeStyle = NAVY;
+    c.strokeStyle = BLACK;
     c.lineWidth = 14.5;
     c.stroke(new Path2D(ROAD));
-    c.strokeStyle = '#fff';
-    c.lineWidth = 1.7;
+    c.strokeStyle = BLUE;
+    c.lineWidth = 1.9;
     c.setLineDash([5.52, 4.33]);
     c.lineDashOffset = -2.17;
     c.stroke(new Path2D(ROAD));
@@ -63,22 +65,24 @@ function drawCard(canvas, { n, pseudo }) {
   c.fillRect(0, 0, W, H);
   infinity(470, 150, 720, 'rgb(255 255 255 / 30%)'); // en filigrane
 
-  c.fillStyle = NAVY;
+  // le logo : tout le mot sur un panneau bleu, « P » blanc et le reste en noir
   const x = 64;
-  // le « P » blanc sur un panneau bleu, comme celui d'un parking
-  const sign = 84 * 1.12;
-  c.fillStyle = '#1d4ed8';
+  const em = 84;
+  const left = x + em * 0.25;
+  c.font = `800 ${em}px ${FONT}`;
+  const p = c.measureText('P').width;
+  const loop = left + p + c.measureText('arkav').width + 5;
+  c.fillStyle = BLUE;
   c.beginPath();
-  c.roundRect(x, 132 - 84 * 0.924, sign, sign, 84 * 0.22);
+  c.roundRect(x, 132 - em * 1.02, loop + em * 1.29 - x, em * 1.37, em * 0.24);
   c.fill();
-  c.font = `800 84px ${FONT}`;
   c.fillStyle = '#fff';
-  text('P', x + (sign - c.measureText('P').width) / 2, 132, 84);
-  c.fillStyle = NAVY;
-  const a = sign + 5 + c.measureText('arkav').width;
-  text('arkav', x + sign + 5, 132, 84);
-  road(x + a + 7, 132 - 84 * 0.27 - 84 * 0.257, 84 * 1.027);
+  text('P', left, 132, em);
+  c.fillStyle = BLACK;
+  text('arkav', left + p, 132, em);
+  road(loop, 132 - em * 0.27 - em * 0.257, em * 1.027);
 
+  c.fillStyle = NAVY;
   text(t('MEMBRE FONDATEUR'), x, 296, 46, { max: W - 2 * x });
   text(t(`N° ${n}`), x - 6, 488, 200, { weight: 900, max: W - 2 * x });
   text(pseudo, x, 612, 44, { max: 440 });
