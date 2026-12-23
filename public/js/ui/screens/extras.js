@@ -9,6 +9,7 @@ import { reverseAddress } from '../../services/geocode.js';
 import { comfortChoice, DISTANCE_OPTIONS } from '../options.js';
 import { distanceM } from '../../core/geo.js';
 import { distanceText, minutesText, pluralize } from '../../core/format.js';
+import { FounderBadge } from '../founder.js';
 
 // ---------------------------------------------------------------------------
 // Alertes
@@ -299,7 +300,7 @@ export function Leaderboard({ ctx }) {
       ${data.top.map(
         (r) => html`<li class=${`board-row${r.me ? ' me' : ''}`} key=${`${r.rank}-${r.pseudo}`}>
           <span class="board-rank" aria-label=${ordinal(r.rank)}>${MEDALS[r.rank - 1] || r.rank}</span>
-          <span class="board-name"><b>${r.pseudo}${r.me ? ' (vous)' : ''}</b><span class="li-sub">${helpText(r)}</span></span>
+          <span class="board-name"><b>${r.pseudo}${r.me ? ' (vous)' : ''}</b> <${FounderBadge} n=${r.founder} /><span class="li-sub">${helpText(r)}</span></span>
         </li>`,
       )}
     </ol>

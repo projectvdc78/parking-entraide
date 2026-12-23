@@ -128,7 +128,9 @@ test('français et anglais : mêmes parties, dans le même ordre, et une page co
   const shape = (page) => [...page.matchAll(/<(section|article|details|li|img|svg)\b(?: class="([^"]*)")?/g)].map((m) => `${m[1]}.${m[2] || ''}`);
   assert.deepEqual(shape(en), shape(html));
   for (const page of [html, en]) {
-    const words = page.slice(page.indexOf('<main>'), page.indexOf('</main>')).replace(/<[^>]+>/g, ' ').split(/\s+/).length;
+    // (le bloc des dons, caché tant qu'il n'y a pas de lien, ne compte pas)
+    const main = page.slice(page.indexOf('<main>'), page.indexOf('</main>')).replace(/<section id="[^"]*"[^>]*data-donate-box[\s\S]*?<\/section>/, '');
+    const words = main.replace(/<[^>]+>/g, ' ').split(/\s+/).length;
     assert.ok(words < 700, `${words} mots : la page doit rester courte`);
   }
 });
@@ -139,4 +141,17 @@ test('retrouver sa voiture garée : dit en haut de la page et dans une carte, da
   assert.match(html, /<h3>[^<]*jusqu'à votre voiture<\/h3>/);
   assert.match(en, /class="lead">[^\n]*find your parked car/);
   assert.match(en, /<h3>[^<]*back to your car<\/h3>/);
+});
+
+test('membres fondateurs : même offre dans les deux langues, vrai numéro lu en direct, rien quand tout est donné', () => {
+  const en = readFileSync(`${dir}en/index.html`, 'utf8');
+  const js = readFileSync(`${dir}site.js`, 'utf8');
+  for (const page of [html, en]) {
+    assert.equal((page.match(/data-founders(?=[ >])/g) || []).length, 2, 'le lien du haut et la partie');
+    assert.match(page, /data-founder-next>\?</, 'aucun numéro écrit en dur');
+    assert.match(page, /data-founders-left hidden/);
+  }
+  assert.match(html, /10&nbsp;000 premiers inscrits deviennent <b>membres fondateurs/);
+  assert.match(en, /first 10,000 people to sign up become <b>founding members/);
+  assert.match(js, /if \(left <= 0\)/);
 });

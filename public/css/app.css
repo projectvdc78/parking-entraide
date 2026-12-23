@@ -1317,6 +1317,43 @@ p {
   padding: 12px 14px;
   text-align: center;
 }
+/* ---------- membres fondateurs ---------- */
+.founder-ticket {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 10px auto 12px;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgb(180 83 9 / 28%);
+}
+.founder-badge {
+  display: inline-block;
+  background: #fde68a;
+  color: #713f12;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.founder-promo {
+  display: grid;
+  gap: 4px;
+  background: linear-gradient(120deg, #fef3c7, #fcd34d);
+  color: #422006;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 12px 0;
+  text-align: center;
+}
+.founder-next {
+  font-weight: 800;
+}
+.me-avatar.gold {
+  background: #fcd34d;
+  color: #422006;
+}
 .how {
   list-style: none;
   padding: 0;
@@ -1407,6 +1444,15 @@ p {
 .pin-car {
   border-color: var(--c, var(--ink));
   border-width: 4px;
+}
+/* membres fondateurs : voiture dorée (celle de l'autre garde sa vraie couleur, pour la reconnaître) */
+.pin-parking.gold {
+  background: #fcd34d;
+  border-color: #b45309;
+}
+.pin-car.gold {
+  background: #fde68a;
+  box-shadow: 0 0 0 3px #f59e0b, 0 2px 6px rgb(0 0 0 / 30%);
 }
 .pin-walker {
   border-color: var(--violet);

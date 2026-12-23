@@ -128,6 +128,7 @@ describe('API — stockage mémoire', () => {
       { members: st.members, installs: st.installs, exchanges: st.exchanges, rating: st.rating, ratings: st.ratings, likes: st.likes, votes: st.votes },
       { members: 2, installs: 1, exchanges: 1, rating: 5, ratings: 1, likes: 1, votes: 1 },
     );
+    assert.deepEqual([st.founders, st.foundersMax], [2, 10000]);
     assert.doesNotMatch(JSON.stringify(st), /Paul|Léa/);
   });
 

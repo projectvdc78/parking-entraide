@@ -36,6 +36,30 @@ export default {
   'Je vais libérer ma place': "I'm about to leave my spot",
   'Je signale une place libre': "I'm reporting a free spot",
   'Je retrouve ma voiture': 'I find my car',
+
+  // ----- Founding members -----
+  '∞ Fondateur n° {n}': '∞ Founder no. {n}',
+  'MEMBRE FONDATEUR': 'FOUNDING MEMBER',
+  'N° {n}': 'No. {n}',
+  'parmi les 10 000 premiers': 'one of the first 10,000',
+  "Je suis membre fondateur n° {n} de Parkoom, l'appli gratuite pour se passer les places de stationnement. Prends ton numéro : il n'y en a que 10 000 !":
+    "I'm founding member no. {n} of Parkoom, the free app for handing over parking spots. Get your number: there are only 10,000!",
+  'Image enregistrée et message copié : envoyez-les à vos amis.': 'Image saved and message copied: send them to your friends.',
+  'Image enregistrée : envoyez-la à vos amis.': 'Image saved: send it to your friends.',
+  'Le partage ne marche pas sur ce navigateur.': 'Sharing does not work in this browser.',
+  'Carte de membre fondateur n° {n}': 'Founding member card no. {n}',
+  'Envoyer ma carte à un ami': 'Send my card to a friend',
+  'Vous êtes membre fondateur !': "You're a founding member!",
+  'Merci de faire partie des 10 000 premiers. Ce numéro est à vous, et votre voiture est en doré sur la carte.':
+    'Thank you for being one of the first 10,000. This number is yours, and your car is shown in gold on the map.',
+  'Membre fondateur': 'Founding member',
+  "Votre numéro ne change jamais et ne sera donné à personne d'autre. Il disparaît si vous supprimez votre compte.":
+    'Your number never changes and will not be given to anyone else. It disappears if you delete your account.',
+  "Votre profil n'est enregistré que sur ce téléphone : reliez-le à Google pour ne pas perdre votre numéro.":
+    'Your profile is only saved on this phone: link it to Google so you do not lose your number.',
+  'Les 10 000 premiers inscrits deviennent membres fondateurs': 'The first 10,000 people to sign up become founding members',
+  "Un numéro rien qu'à vous et votre voiture en doré sur la carte. C'est gratuit.": 'A number of your own and your car in gold on the map. It is free.',
+  'Prochain numéro : n° {n}': 'Next number: no. {n}',
   Alertes: 'Alerts',
   Classement: 'Leaderboard',
   'Qui aide le plus ici': 'Who helps most here',

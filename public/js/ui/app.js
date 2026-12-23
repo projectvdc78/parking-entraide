@@ -81,7 +81,7 @@ function mapSpec(screen, view, ui, pos, nav) {
   let size = 'medium';
   switch (screen) {
     case 'home': {
-      if (view.parking) L.push({ type: 'parking', lat: view.parking.lat, lng: view.parking.lng, title: 'Ma voiture' });
+      if (view.parking) L.push({ type: 'parking', lat: view.parking.lat, lng: view.parking.lng, title: 'Ma voiture', gold: !!view.me.founder });
       if (nav?.target.kind === 'car') {
         size = 'large';
         fit = { key: `walk:${nav.route ? 1 : 0}`, points: [nav.target, me, ...bbox(nav.route)] };
@@ -128,7 +128,7 @@ function mapSpec(screen, view, ui, pos, nav) {
     case 'give-form': {
       size = 'small';
       const c = view.parking || ui.draft?.car;
-      if (c) L.push({ type: 'parking', lat: c.lat, lng: c.lng, title: 'Ma voiture' });
+      if (c) L.push({ type: 'parking', lat: c.lat, lng: c.lng, title: 'Ma voiture', gold: !!view.me.founder });
       if (c) fit = { key: `gf:${c.lat}:${c.lng}`, points: [c], zoom: 17 };
       break;
     }
@@ -145,7 +145,7 @@ function mapSpec(screen, view, ui, pos, nav) {
       L.push({ type: 'spot', lat: r.spot.lat, lng: r.spot.lng, title: 'La place' });
       const o = r.other.position;
       if (o) {
-        if (r.role === 'giver') L.push({ type: 'car', lat: o.lat, lng: o.lng, color: COLOR_SWATCH[r.other.vehicle?.color], title: r.other.vehicle?.label });
+        if (r.role === 'giver') L.push({ type: 'car', lat: o.lat, lng: o.lng, color: COLOR_SWATCH[r.other.vehicle?.color], title: r.other.vehicle?.label, gold: !!r.other.founder });
         else if (o.approx) L.push({ type: 'approx', lat: o.lat, lng: o.lng, radiusM: o.radiusM });
         else L.push({ type: 'walker', lat: o.lat, lng: o.lng, title: r.other.pseudo });
       }
@@ -267,7 +267,12 @@ export function App({ backend, position, modeInfo }) {
       setView(null);
       toast('Votre session a expiré. Créez un nouveau profil.', 'warn');
     };
-    if (backend.lastView) handleInbox(backend.lastView);
+    if (backend.lastView) {
+      // réponse du serveur arrivée entre le premier affichage et cet abonnement : à afficher aussi
+      // (sinon l'écran gardait les anciennes données jusqu'à l'actualisation suivante, 30 s plus tard)
+      setView(backend.lastView);
+      handleInbox(backend.lastView);
+    }
     return off;
   }, [backend]);
 
@@ -502,7 +507,7 @@ export function App({ backend, position, modeInfo }) {
         ? html`<button class="me" onClick=${ctx.openProfile} aria-label="Mon profil">
             <span class="me-points" title="Points d'entraide">★ ${me.points}</span>
             ${me.reliability < 90 ? html`<span class="me-rel" title="Fiabilité : voir Mon profil">Fiabilité ${me.reliability} %</span>` : null}
-            <span class="me-avatar">${me.pseudo.slice(0, 1).toUpperCase()}</span>
+            <span class=${`me-avatar${me.founder ? ' gold' : ''}`}>${me.pseudo.slice(0, 1).toUpperCase()}</span>
           </button>`
         : null}
     </header>

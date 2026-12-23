@@ -71,7 +71,7 @@ function localizeNumbers(s, lang) {
   if (lang !== 'en') return s;
   return s
     .replace(/\b(\d{1,2}) h (\d{2})\b/g, '$1:$2')
-    .replace(/(\d),(\d)/g, '$1.$2');
+    .replace(/(\d),(?!000\b)(\d)/g, '$1.$2'); // « 4,05 » → « 4.05 », mais « 10,000 » reste tel quel
 }
 
 function translateCore(core, lang, depth = 0) {

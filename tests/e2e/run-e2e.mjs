@@ -724,10 +724,28 @@ const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleW
 async function scenarioReferralInstall(browser) {
   const base = `http://localhost:${ONLINE_PORT}/`;
   const paul = await phone(browser, base, 'paul-parrain', { mode: 'online', pos: { lat: 48.85, lng: 2.34 } });
+  // membres fondateurs : annoncé avant l'inscription, avec le vrai prochain numéro
+  await until(paul, 'prochain numéro de fondateur', async () => /Prochain numéro : n° \d+/.test(await text(paul)), 10);
   await onboard(paul, 'Paul', 'Renault Captur 2023 rouge');
+  assert.match(await text(paul), /Vous êtes membre fondateur/);
+  const label = await paul.locator('canvas.founder-ticket').getAttribute('aria-label');
+  const founder = Number(/^Carte de membre fondateur n° (\d+)$/.exec(label)[1]);
+  assert.ok(founder >= 1);
+  await paul.evaluate(() => {
+    navigator.canShare = (d) => d.files.length === 1;
+    navigator.share = async (d) => (window.__card = { text: d.text, type: d.files[0].type, size: d.files[0].size });
+  });
+  await click(paul, 'Envoyer ma carte à un ami', 300);
+  const card = await paul.evaluate(() => window.__card);
+  assert.match(card.text, new RegExp(`membre fondateur n° ${founder} de Parkoom[\\s\\S]*https://site\\.parkoom\\.workers\\.dev/\\?parrain=[A-Z2-9]{6}$`));
+  assert.ok(card.type === 'image/png' && card.size > 20000, `image de la carte : ${card.size} octets`);
+  await shot(paul, 'fondateur');
+  await click(paul, /^Continuer$/, 300);
+  assert.doesNotMatch(await text(paul), /Vous êtes membre fondateur/);
   assert.match(await text(paul), /Invitez un ami/);
   await paul.locator('button.me').click();
   await paul.waitForTimeout(300);
+  assert.equal(await paul.locator('canvas.founder-ticket').getAttribute('aria-label'), label, 'même numéro dans le profil');
   const code = (await paul.locator('[data-ref-code]').innerText()).trim();
   assert.match(code, /^[A-Z2-9]{6}$/);
   assert.match(await text(paul), /Aucun ami inscrit avec votre code/);
@@ -763,6 +781,7 @@ async function scenarioReferralInstall(browser) {
   await click(paul, /^Fermer$/);
   await paul.reload();
   await paul.waitForSelector('.panel');
+  assert.doesNotMatch(await text(paul), /Vous êtes membre fondateur/, 'affiché une seule fois');
   await until(paul, 'notification de parrainage', async () => /Nina a rejoint Parkoom avec votre code/.test(await text(paul)), 15);
   await paul.locator('button.me').click();
   await until(paul, 'filleul visible dans le profil', async () => /1 ami inscrit · 0 premier échange · \+0 points gagnés/.test(await text(paul)), 10);

@@ -109,7 +109,21 @@
       }).observe(el);
     });
   }
+  // Membres fondateurs : vrai prochain numéro ; tout disparaît quand les 10 000 sont donnés
+  function showFounders(s) {
+    if (typeof s.founders !== 'number') return;
+    var left = s.foundersMax - s.founders;
+    if (left <= 0) {
+      document.querySelectorAll('[data-founders]').forEach(function (el) { el.hidden = true; });
+      return;
+    }
+    document.querySelector('[data-founder-next]').textContent = s.founders + 1;
+    var p = document.querySelector('[data-founders-left]');
+    p.querySelector('b').textContent = nb(left);
+    p.hidden = false;
+  }
   function showStats(s) {
+    showFounders(s);
     var line = [plural(s.members, T.member[0], T.member[1]), plural(s.exchanges, T.exchange[0], T.exchange[1])];
     fill('[data-stat="members"]', nb(s.members), word(s.members, T.membersLabel));
     fill('[data-stat="installs"]', nb(s.installs), word(s.installs, T.installs));

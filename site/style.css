@@ -807,6 +807,105 @@ html:not(.anim) .road {
   }
 }
 
+/* ---------- membres fondateurs ---------- */
+.hero-gold {
+  margin: 10px 0 0;
+}
+.hero-gold a {
+  color: #fde68a;
+  font-weight: 700;
+}
+.founders {
+  background: linear-gradient(120deg, #fffbeb, #fef3c7);
+}
+.founders[hidden] {
+  display: none;
+}
+.founders-in {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 36px;
+  align-items: center;
+}
+.founders h2 {
+  text-align: left;
+}
+.founders .section-lead {
+  margin-left: 0;
+  text-align: left;
+}
+.founders ul {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  font-size: 1.08rem;
+}
+.founders li {
+  position: relative;
+  padding-left: 28px;
+}
+.founders li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: #b45309;
+  font-weight: 900;
+}
+.founders .small {
+  margin: 12px 0 0;
+}
+.ticket {
+  display: grid;
+  gap: 2px;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 26px 28px 22px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #fef3c7, #fcd34d 45%, #f59e0b);
+  color: var(--ink);
+  box-shadow: 0 18px 40px rgb(180 83 9 / 28%);
+  transform: rotate(-3deg);
+}
+.ticket .wordmark {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+.ticket .oo {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -2 108 54'%3E%3Cpath d='M50 25C40 10 32 5 23 5a20 20 0 0 0 0 40c9 0 17-5 27-20S68 5 77 5a20 20 0 0 1 0 40c-9 0-17-5-27-20z' fill='none' stroke='%231d4ed8' stroke-width='12' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.ticket small {
+  margin-top: 26px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+.ticket strong {
+  font-size: clamp(3.4rem, 13vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.ticket-foot {
+  text-align: right;
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .founders {
+    padding-block: 38px;
+  }
+  .founders-in {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .ticket {
+    max-width: 320px;
+    padding: 18px 22px 16px;
+  }
+  .ticket small {
+    margin-top: 12px;
+  }
+}
+
 /* ---------- trois grandes cartes ---------- */
 .cards {
   display: grid;

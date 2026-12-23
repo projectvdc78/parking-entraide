@@ -9,6 +9,7 @@ import { pendingReferral } from '../../services/invite.js';
 import { LangPicker } from '../lang-picker.js';
 import { TermsCheck } from '../terms.js';
 import { RULES } from '../../core/rules.js';
+import { FounderPromo } from '../founder.js';
 
 export function Onboarding({ ctx }) {
   const { view, backend, modeInfo } = ctx;
@@ -86,6 +87,7 @@ export function Onboarding({ ctx }) {
     ${backend.mode === 'online' && pendingReferral()
       ? html`<${Banner} tone="success" icon="🎁">Un ami vous invite (code <b>${pendingReferral()}</b>) : il sera enregistré à la création de votre profil, et vous recevrez des points de bienvenue après votre premier échange.</${Banner}>`
       : null}
+    <${FounderPromo} ctx=${ctx} />
     <div class="principle">
       <b>J'aide les autres</b> → <b>je gagne des points</b> → <b>je suis prioritaire</b> quand j'ai besoin d'une place.
     </div>

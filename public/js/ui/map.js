@@ -7,9 +7,9 @@ const ICONS = {
   me: (o) => `<div class="pin-me${o.sim ? ' sim' : ''}"></div>`,
   dest: () => '<div class="pin pin-dest">🏁</div>',
   spot: (o) => `<div class="pin pin-spot">P${o.label ? `<span>${o.label}</span>` : ''}</div>`,
-  parking: () => '<div class="pin pin-parking">🚗</div>',
+  parking: (o) => `<div class="pin pin-parking${o.gold ? ' gold' : ''}">🚗</div>`,
   report: (o) => `<div class="pin pin-report${o.compatible === false ? ' dim' : ''}">P?</div>`,
-  car: (o) => `<div class="pin pin-car" style="--c:${o.color || '#334155'}">🚘</div>`,
+  car: (o) => `<div class="pin pin-car${o.gold ? ' gold' : ''}" style="--c:${o.color || '#334155'}">🚘</div>`,
   walker: () => '<div class="pin pin-walker">🚶</div>',
   pick: () => '<div class="pin pin-pick">＋</div>',
 };

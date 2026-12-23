@@ -29,6 +29,8 @@ describe('Traduction anglaise', () => {
       'A spot will become free 110 m from “Home” (in 10 min). Start a search so that it can be offered to you.',
     );
     assert.equal(en('3 alertes actives'), '3 active alerts');
+    assert.equal(en('parmi les 10 000 premiers'), 'one of the first 10,000');
+    assert.equal(en('∞ Fondateur n° 128'), '∞ Founder no. 128');
     assert.equal(en('Largeur invalide (entre 1,2 et 2,6 m).'), 'Invalid width (between 1.2 and 2.6 m).');
   });
 

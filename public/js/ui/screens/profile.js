@@ -12,6 +12,7 @@ import { googleSignedOut } from '../../services/google.js';
 import { InfoLinks } from '../info-links.js';
 import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
+import { FounderSection } from '../founder.js';
 import { ReferralSection } from '../referral.js';
 import { TrustSection } from '../trust.js';
 import { FavoritesSection, AlertsSection } from './extras.js';
@@ -154,6 +155,7 @@ export function Profile({ ctx, onClose }) {
       </div>
     </${Section}>
 
+    <${FounderSection} ctx=${ctx} />
     <${AccountSection} ctx=${ctx} />
 
     <${ReferralSection} ctx=${ctx} />

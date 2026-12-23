@@ -289,7 +289,22 @@ function cleanPseudo(p) {
   return s;
 }
 
+/** Numéro de membre fondateur : dans l'ordre d'inscription, jusqu'au 10 000e, jamais réutilisé. */
+function giveFounderNumber(state, u) {
+  if (u.bot || u.founder || state.founders >= RULES.founders.max) return;
+  state.founders += 1;
+  u.founder = state.founders;
+}
+
+/** Comptes créés avant les numéros : servis en premier, du plus ancien au plus récent (une seule fois). */
+function ensureFounders(state) {
+  if (state.founders != null) return;
+  state.founders = 0;
+  for (const u of Object.values(state.users).sort((a, b) => a.createdAt - b.createdAt)) giveFounderNumber(state, u);
+}
+
 export function registerUser(state, { pseudo, bot = false, points = 0, reliability } = {}, now) {
+  ensureFounders(state);
   const id = newId(state, 'u');
   const u = (state.users[id] = {
     id,
@@ -306,6 +321,7 @@ export function registerUser(state, { pseudo, bot = false, points = 0, reliabili
     history: [],
   });
   ensureRefCode(state, u);
+  giveFounderNumber(state, u);
   return id;
 }
 
@@ -1901,7 +1917,9 @@ export function publicStats(state, now) {
     }
   }
   const exchanges = state.counters ? state.counters.transmissions : estimateTransmissions(state);
-  return { members, installs, exchanges, rating: ratings ? Math.round((sum / ratings) * 10) / 10 : null, ratings, likes, votes, at: now };
+  // numéros de fondateur déjà donnés (tant que l'état n'a pas été complété : un par compte)
+  const founders = Math.min(state.founders ?? members, RULES.founders.max);
+  return { members, founders, foundersMax: RULES.founders.max, installs, exchanges, rating: ratings ? Math.round((sum / ratings) * 10) / 10 : null, ratings, likes, votes, at: now };
 }
 
 function deleteAccount(state, userId, { confirm } = {}) {
@@ -2110,6 +2128,7 @@ function reservationView(state, r, userId, now) {
       vehicle: vehicleView(role === 'giver' ? sv : gv, { own: false, withPlate: true }),
       reliabilityLabel: reliabilityLabel(other.reliability),
       rating: publicRating(other),
+      founder: other.founder || null,
       position: otherPosition,
     },
     giverStatus: giverStatusView(state, r, spot, now),
@@ -2134,12 +2153,13 @@ function reservationView(state, r, userId, now) {
 }
 
 /**
- * À appeler avant buildView : crée le code de parrainage s'il manque. Ensuite buildView ne fait que lire,
+ * À appeler avant buildView : crée le code de parrainage et le numéro de fondateur s'ils manquent. Ensuite buildView ne fait que lire,
  * le serveur peut donc l'appeler sur l'état réel, sans suivi des modifications (beaucoup plus rapide).
  */
 export function prepareView(state, userId) {
   const u = state.users[userId];
   if (u && !u.bot) ensureRefCode(state, u);
+  ensureFounders(state);
 }
 
 export function buildView(state, userId, now) {
@@ -2157,6 +2177,7 @@ export function buildView(state, userId, now) {
       id: u.id,
       pseudo: u.pseudo,
       points: u.points,
+      founder: u.founder || null, // numéro de membre fondateur (1 à 10 000)
       reliability: u.reliability,
       reliabilityLabel: reliabilityLabel(u.reliability),
       settings: u.settings,
@@ -2508,7 +2529,7 @@ function leaderboard(state, userId, { lat, lng } = {}, now) {
     const k = `${r.gives}:${r.reports}`;
     if (k !== prev) rank = i + 1; // ex aequo : même rang
     prev = k;
-    return { rank, pseudo: r.u.pseudo, gives: r.gives, reports: r.reports, me: r.u.id === userId };
+    return { rank, pseudo: r.u.pseudo, founder: r.u.founder || null, gives: r.gives, reports: r.reports, me: r.u.id === userId };
   });
   const mine = rows.find((r) => r.u.id === userId);
   const mineRanked = ranked.find((r) => r.me);

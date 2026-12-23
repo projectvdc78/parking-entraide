@@ -54,6 +54,17 @@ export class RemoteBackend {
     }
   }
 
+  /** Chiffres publics (nombre de membres, numéros de fondateur déjà donnés…), ou null. */
+  async publicStats() {
+    try {
+      const res = await fetch(`${this.apiBase}/stats`);
+      const s = res.ok ? await res.json() : null;
+      return typeof s?.members === 'number' ? s : null;
+    } catch {
+      return null;
+    }
+  }
+
   async init() {
     if (!this.token) return { hasUser: false };
     try {

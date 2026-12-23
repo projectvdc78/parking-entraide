@@ -150,6 +150,10 @@ export const RULES = {
   },
   partners: { keepDays: 30, max: 20 }, // derniers échanges gardés (pour noter ou signaler)
 
+  // Membres fondateurs : les premiers inscrits reçoivent un numéro (1, 2, 3…), jamais réutilisé.
+  // Ni points ni priorité : le numéro, la voiture dorée sur la carte et la carte à partager.
+  founders: { max: 10000 },
+
   // Nettoyage de l'état partagé
   pruneEndedAfterMin: 60,
   inactiveAccountDays: 730, // compte sans aucune connexion pendant 2 ans : supprimé (RGPD)

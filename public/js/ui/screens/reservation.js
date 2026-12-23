@@ -6,8 +6,9 @@ import { distanceM } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { NavPanel } from '../navigation.js';
 import { RatingBadge } from '../trust.js';
+import { FounderBadge } from '../founder.js';
 
-function VehicleToSpot({ vehicle, pseudo, reliabilityLabel, rating }) {
+function VehicleToSpot({ vehicle, pseudo, reliabilityLabel, rating, founder }) {
   return html`<div class="spot-vehicle">
     <${Swatch} color=${COLOR_SWATCH[vehicle?.color] || '#94a3b8'} />
     <div>
@@ -16,6 +17,7 @@ function VehicleToSpot({ vehicle, pseudo, reliabilityLabel, rating }) {
       ${vehicle?.plateHint ? html`<div class="plate-line"><span class="muted small">Plaque</span> <${Plate} plate=${vehicle.plateHint} /></div>` : null}
       <div class="muted small">${pseudo} · fiabilité ${reliabilityLabel.toLowerCase()}</div>
       <${RatingBadge} rating=${rating} />
+      <${FounderBadge} n=${founder} />
     </div>
   </div>`;
 }
@@ -78,7 +80,7 @@ function SeekerView({ ctx, r }) {
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}</span>
     </div>
     ${ctx.nav && !r.myConfirmed ? html`<${NavPanel} nav=${ctx.nav} />` : null}
-    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} />
+    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} founder=${r.other.founder} />
     <div class=${`giver-status gs-${g.code}`}>
       <span class="gs-dot" aria-hidden="true"></span><b>${g.text}</b>
     </div>
@@ -132,7 +134,7 @@ function GiverView({ ctx, r }) {
       <span class="res-tag green">${`${r.other.pseudo} vient prendre votre place`}</span>
       <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)}</span>
     </div>
-    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} />
+    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} founder=${r.other.founder} />
     <div class=${`giver-status ${r.seeker.arrived ? 'gs-pret' : 'gs-rejoint'}`}><span class="gs-dot" aria-hidden="true"></span><b>${r.seeker.text}</b></div>
 
     ${r.giverReminder && !r.giverReady

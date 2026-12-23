@@ -11,6 +11,7 @@ import { PushCard } from '../push-card.js';
 import { InviteCard } from '../referral.js';
 import { InstallCard, useInstallState, shouldShowInstallCard } from '../install.js';
 import { RateCard, SuspendedBanner } from '../trust.js';
+import { FounderWelcome, founderWelcomePending } from '../founder.js';
 import { WatchBanner, FindCarButton, WalkToCar } from './extras.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
@@ -50,6 +51,7 @@ export function Home({ ctx }) {
       <${WalkToCar} ctx=${ctx} />
     </div>`;
   }
+  const founderNew = !toRate && founderWelcomePending(view.me);
   const watchesOn = (view.me.watches || []).filter((w) => w.on).length;
 
   return html`<div class="home">
@@ -59,6 +61,7 @@ export function Home({ ctx }) {
     ${toRate
       ? html`<${RateCard} key=${toRate.resId} ctx=${ctx} item=${toRate} onStart=${() => setRated(toRate)} onDone=${() => setRated(null)} />`
       : null}
+    ${founderNew ? html`<${FounderWelcome} ctx=${ctx} onClose=${() => force((x) => x + 1)} />` : null}
     ${pk && ((!pk.quality && !pk.deferredAt) || requal) ? html`<${QualityPrompt} ctx=${ctx} compact=${requal} onDone=${() => setRequal(false)} />` : null}
     ${showReminder
       ? html`<${Banner} tone="info" icon="⏱">
@@ -120,7 +123,7 @@ export function Home({ ctx }) {
 
     ${installCard ? html`<${InstallCard} ctx=${ctx} />` : null}
     ${!installCard && (!pk || pk.quality || pk.deferredAt) ? html`<${PushCard} ctx=${ctx} place="home" />` : null}
-    <${InviteCard} ctx=${ctx} />
+    ${founderNew ? null : html`<${InviteCard} ctx=${ctx} />`}
 
     ${view.nearby && (view.nearby.searchers || view.nearby.departures)
       ? html`<p class="muted center small">

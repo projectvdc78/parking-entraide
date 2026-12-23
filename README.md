@@ -349,6 +349,14 @@ Google n'est pas un secret).
 
 ---
 
+## Membres fondateurs
+
+Les 10 000 premiers inscrits (`RULES.founders.max`) reçoivent un numéro, dans l'ordre d'inscription : badge visible par
+l'autre conducteur, voiture dorée sur la carte, carte (image) à partager. Ni points ni priorité. Le compteur
+`state.founders` ne redescend jamais : un numéro n'est donné qu'une fois, même si le compte est supprimé. Les comptes créés
+avant cette nouveauté ont été numérotés en premier. Le site et l'écran d'inscription affichent le prochain numéro, lu dans
+`/api/stats`, et n'en parlent plus quand tout est donné. Le serveur accepte 12 000 comptes (`MAX_USERS`).
+
 ## Application iPhone (App Store)
 
 Le dossier `ios/` contient le projet Xcode de l'application, créé avec **Capacitor** : les écrans sont
