@@ -105,4 +105,104 @@ Object.assign(VIDEOS, {
     [4.6, 10.4, 14.8].forEach((a) => wipe(t, a));
   } },
 });
+
+// ---------- lot 2 (24 décembre) ----------
+/** Symbole blanc de la place pour personne handicapée, centré, dans un carré bleu de 100. */
+function pmr(x, y, s) { at(x, y, s, () => { c.fillStyle = '#1d4ed8'; rr(-50, -50, 100, 100, 14); c.fill(); c.strokeStyle = c.fillStyle = '#fff'; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.arc(-9, -32, 8, 0, 7); c.fill(); c.lineWidth = 8; c.beginPath(); c.moveTo(-8, -18); c.lineTo(-4, 8); c.lineTo(18, 8); c.lineTo(29, 32); c.moveTo(-6, -6); c.lineTo(15, -6); c.stroke(); c.lineWidth = 7; c.beginPath(); c.arc(-4, 16, 23, 0.35, Math.PI * 1.32); c.stroke(); }); }
+function carte(t, rev) {
+  street(1700); parked([[40, COLORS[2]], [1060, COLORS[4]]]); c.fillStyle = '#1d4ed8'; c.fillRect(320, 1316, 440, 30); c.fillStyle = '#fff'; c.fillRect(312, 1316, 10, 30); c.fillRect(758, 1316, 10, 30);
+  c.fillStyle = '#94a3b8'; c.fillRect(246, 1000, 16, 320); pmr(254, 1010, 1.5); car(540, 1330, 380, RED, { blink: Math.floor(t * 2.4) % 2 }); if (rev) alpha(rev, () => { c.strokeStyle = '#f87171'; c.lineWidth = 12; rr(330, 1160, 420, 200, 40); c.stroke(); });
+}
+/** Passage au téléphone avec le principe écrit au-dessus, 3,6 s. */
+function principe(t, a, b, lines = ['Avec Parkavoo,', 'celui qui part prévient', 'celui qui cherche.']) { navy(); phone(IM.proposition, W / 2, lerp(2300, PY, out(seg(t, a, a + 0.5))), PW); tapOn(0.5, 0.967, seg(t, a + 2.4, a + 3.1)); caption(lines, 150, t, a + 0.2, b, { size: 76 }); }
+function reveil(x, y, s, t) {
+  at(x, y, s, () => { c.fillStyle = '#ef4444'; for (const d of [-1, 1]) { c.beginPath(); c.arc(d * 92, -118, 52, 0, 7); c.fill(); c.save(); c.translate(d * 84, 118); c.rotate(-d * 0.5); rr(-13, -10, 26, 64, 12); c.fill(); c.restore(); }
+    c.beginPath(); c.arc(0, 0, 150, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 120, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 11; c.lineCap = 'round';
+    for (const d of [-44, 44]) { c.beginPath(); c.arc(d, -14, 21, 0.25, Math.PI - 0.25); c.stroke(); } c.fillStyle = INK; c.beginPath(); c.ellipse(0, 48, 15, 12 + 7 * Math.sin(t * 2.6), 0, 0, 7); c.fill();
+    for (let i = 0; i < 3; i++) { const k = (t * 0.45 + i / 3) % 1; alpha(Math.sin(k * Math.PI), () => { c.font = `900 ${50 + k * 60}px ${F}`; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('Z', 130 + k * 170, -120 - k * 190); }); }
+  }, Math.sin(t * 2.6) * 0.04);
+}
+function mouton(x, y, s, pas) {
+  at(x, y - Math.abs(Math.sin(pas)) * 14 * s, s, () => { c.strokeStyle = '#1e293b'; c.lineWidth = 13; c.lineCap = 'round'; for (const [lx, d] of [[-44, 1], [-22, -1], [26, 1], [48, -1]]) { c.beginPath(); c.moveTo(lx, -46); c.lineTo(lx + Math.sin(pas) * 13 * d, -4); c.stroke(); }
+    c.fillStyle = '#f8fafc'; c.beginPath(); for (const [dx, dy, r] of [[-52, -80, 34], [-20, -104, 38], [22, -104, 38], [52, -82, 34], [20, -62, 36], [-22, -62, 36]]) { c.moveTo(dx + r, dy); c.arc(dx, dy, r, 0, Math.PI * 2); } c.fill();
+    c.fillStyle = '#1e293b'; c.beginPath(); c.ellipse(92, -104, 25, 32, 0.25, 0, 7); c.fill(); c.beginPath(); c.ellipse(68, -122, 17, 8, -0.4, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(98, -112, 8, 0, 7); c.fill(); c.fillStyle = '#000'; c.beginPath(); c.arc(100, -112, 4, 0, 7); c.fill(); });
+}
+function chat(x, y, s, t) {
+  at(x, y, s, () => { c.fillStyle = '#0b1220'; c.beginPath(); c.ellipse(0, -34, 44, 36, 0, 0, 7); c.fill(); c.beginPath(); c.arc(40, -78, 28, 0, 7); c.fill(); c.beginPath(); c.moveTo(16, -92); c.lineTo(22, -126); c.lineTo(42, -102); c.moveTo(42, -102); c.lineTo(62, -126); c.lineTo(66, -90); c.fill(); c.strokeStyle = '#0b1220'; c.lineWidth = 11; c.lineCap = 'round'; c.beginPath(); c.moveTo(-38, -24); c.quadraticCurveTo(-88, -34, -74, -84 + Math.sin(t * 4) * 12); c.stroke(); c.fillStyle = '#bef264'; for (const d of [31, 51]) { c.beginPath(); c.ellipse(d, -80, 6, t % 2.3 < 0.12 ? 1 : 8, 0, 0, 7); c.fill(); } });
+}
+/** Conversation : from 1 = nous (bleu, à droite), 0 = l'autre (blanc, à gauche). */
+function fil(msgs, t, a, y0 = 420) {
+  let y = y0; const up = msgs.reduce((n, m) => n + (t > m.t ? io(seg(t, m.t - 0.1, m.t + 0.25)) * (m.lines.length * 86 + (m.h ? 204 : 114)) : 0), 0); y -= Math.max(0, up - 960);
+  for (const m of msgs) {
+    if (t < m.t) break; const k = back(seg(t, m.t, m.t + 0.3)), h = m.lines.length * 86 + 66; if (m.h) { c.font = `800 48px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = m.w ? GOLD : '#94a3b8'; c.fillText(m.h, W / 2, y + 24); y += 90; }
+    c.font = `700 72px ${F}`; const w = Math.max(...m.lines.map((l) => c.measureText(l).width)) + 96, x = m.from ? W - 60 : 60;
+    at(x, y + h / 2, k, () => { c.fillStyle = m.from ? '#2563eb' : '#fff'; rr(m.from ? -w : 0, -h / 2, w, h, 44); c.fill(); c.fillStyle = m.from ? '#fff' : INK; c.textAlign = 'left'; c.textBaseline = 'middle'; m.lines.forEach((l, i) => c.fillText(l, (m.from ? -w : 0) + 48, (i - (m.lines.length - 1) / 2) * 86 + 3)); }); y += h + 48;
+  }
+}
+const FIL = [
+  { t: 0.25, from: 1, h: '19 h 30', lines: ['Vous êtes où ?'] }, { t: 2.3, from: 0, lines: ['En bas de chez toi !', 'On cherche une place.'] },
+  { t: 5.1, from: 1, h: '18 minutes plus tard', w: 1, lines: ['En bas de QUOI ?'] }, { t: 7.5, from: 0, lines: ['Il refait un tour.'] },
+  { t: 10, from: 1, h: '20 h 05', lines: ['On a mangé l\'entrée.'] }, { t: 12.3, from: 0, lines: ['Gardez-nous', 'le dessert !!!'] },
+];
+/** Voiture vue du dessus. */
+function dessus(x, y, col, s = 1, flip = 0) {
+  at(x, y, s, () => { c.fillStyle = 'rgb(0 0 0 / 30%)'; rr(-43, -86, 92, 182, 26); c.fill(); c.fillStyle = col; rr(-46, -92, 92, 184, 26); c.fill(); rr(-55, -40, 110, 16, 6); c.fill(); c.fillStyle = 'rgb(15 23 42 / 72%)'; c.beginPath(); c.moveTo(-34, -28); c.lineTo(-38, -52); c.quadraticCurveTo(0, -66, 38, -52); c.lineTo(34, -28); c.fill(); c.beginPath(); c.moveTo(-32, 48); c.lineTo(-36, 66); c.quadraticCurveTo(0, 74, 36, 66); c.lineTo(32, 48); c.fill(); c.fillStyle = 'rgb(255 255 255 / 13%)'; rr(-32, -22, 64, 64, 12); c.fill(); c.fillStyle = '#fef9c3'; for (const d of [-32, 32]) { c.beginPath(); c.ellipse(d, -84, 9, 5, 0, 0, 7); c.fill(); } }, flip ? Math.PI : 0);
+}
+const CX = (i) => 118 + i * 120.5, RY = [590, 800, 1050, 1260, 1510, 1720], VIDE = [5, 3]; // la place libre : 6e colonne, 4e rangée
+function parc(t) {
+  c.fillStyle = '#334155'; c.fillRect(0, 0, W, H); c.fillStyle = 'rgb(255 255 255 / 60%)'; for (let r = 0; r < 6; r++) for (let i = 0; i <= 8; i++) c.fillRect(CX(i) - 63, RY[r] - 98, 5, 196);
+  for (let r = 0; r < 6; r++) for (let i = 0; i < 8; i++) {
+    if (i === VIDE[0] && r === VIDE[1]) continue; const x = CX(i), y = RY[r], n = r * 8 + i;
+    if (n === 10) { c.fillStyle = '#94a3b8'; c.strokeStyle = '#e2e8f0'; c.lineWidth = 5; rr(x - 26, y - 40, 52, 76, 8); c.stroke(); for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(x - 26, y - 40 + k * 19); c.lineTo(x + 26, y - 40 + k * 19); c.stroke(); } c.fillRect(x - 32, y + 40, 64, 9); continue; }
+    if (n === 23 || n === 33) { at(x, y, 1, () => { c.fillStyle = '#0b1220'; rr(-9, -72, 18, 144, 9); c.fill(); c.fillStyle = n === 23 ? '#f97316' : '#22d3ee'; rr(-17, -34, 34, 78, 16); c.fill(); c.fillStyle = '#0b1220'; rr(-36, -46, 72, 9, 4); c.fill(); }); continue; }
+    dessus(x, y, ['#0ea5e9', '#e2e8f0', '#64748b', '#dc2626', '#7c3aed', '#94a3b8', '#16a34a', '#475569', '#f59e0b', '#1e293b'][Math.floor(rnd(n + 3) * 10)], 0.94, rnd(n + 60) > 0.5);
+  }
+}
+
+Object.assign(VIDEOS, {
+  // question de code (article R417-11)
+  carte: Object.assign(quiz({ q: ['Place handicapée,', 'sans la carte,', 'juste deux minutes ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Même deux minutes,', 'même en restant au volant.'], pv: '135 €', pont: ['Cette place,', 'quelqu\'un en a', 'vraiment besoin.'], scene: carte, at: [860, 1050], end: 'Laisse-la à qui en a besoin' }), { sky: 'soir' }),
+
+  // humour : les excuses quand on arrive en retard
+  excuses: { dur: 23, sky: 'jour', draw(t) {
+    if (t < 2.8) { street(520 * t); row(520 * t); person(540, 1590, 1.7, t * 15, '#f97316'); caption(['Les excuses', 'quand tu arrives', 'en retard'], 380, t, 0.05, 2.8, { size: 104 }); }
+    else if (t < 6.2) { const u = t - 2.8; street(800); reveil(540, 1130, 1.25, t); pill('EXCUSE N° 1', W / 2, 250, seg(u, 0, 0.3), { bg: GOLD, color: INK, size: 50 }); caption(['« Mon réveil', 'n\'a pas sonné. »'], 420, t, 3, 6.2, { size: 104 }); }
+    else if (t < 10) { const u = t - 6.2; street(2300); parked([[60, COLORS[5]], [1010, COLORS[4]]]); car(210, 1570, 440, '#f8fafc', { beam: 1 }); for (let i = 0; i < 5; i++) mouton(1000 - u * 125 + i * 205, 1480 + (i % 2) * 90, 1.15, t * 7 + i); pill('EXCUSE N° 2', W / 2, 250, seg(u, 0, 0.3), { bg: GOLD, color: INK, size: 50 }); caption(['« Il y avait', 'des moutons. »'], 420, t, 6.4, 10, { size: 104 }); if (u > 1.7) bubble('Bêêê', 720, 1330, seg(u, 1.7, 2)); }
+    else if (t < 13.8) { const u = t - 10, cam = 900 * u; street(cam); row(cam); car(500 + Math.sin(u * 4) * 26, 1560, 440, '#f8fafc', { roll: cam / 26, beam: 1 }); pill('LA VÉRITÉ', W / 2, 250, seg(u, 0, 0.3), { bg: GREEN, size: 50 }); caption(['Tu cherchais', 'une place.'], 420, t, 10.2, 13.8, { size: 112 }); pill(`${Math.min(25, 5 + Math.floor(u * 6.5))} minutes`, W / 2, 740, seg(u, 0.7, 1), { bg: RED, size: 60 }); }
+    else { principe(t, 13.8, 17.6); endcard(t, 17.6, 'Et toi, ta meilleure excuse ?'); }
+    [2.8, 6.2, 10, 13.8].forEach((a) => wipe(t, a));
+  } },
+
+  // une conversation : c'est la passagère qui répond, jamais le conducteur
+  messages: { dur: 23, draw(t) {
+    if (t < 14.9) { c.fillStyle = '#0b1220'; c.fillRect(0, 0, W, H); fil(FIL, t, 0, 380);
+      const tour = Math.floor(t / 2.5), u = (t % 2.5) / 2.5; c.fillStyle = '#0b1220'; c.fillRect(0, 1392, W, 600); c.fillStyle = '#334155'; c.fillRect(0, 1570, W, 8); car(lerp(-200, W + 260, u), 1570, 280, '#f8fafc', { roll: u * 60, beam: 1 }); if (tour) pill(`${tour + 1}e tour`, 540, 1690, 1, { bg: '#1e293b', color: GOLD, size: 46 });
+      c.fillStyle = '#1e293b'; c.fillRect(0, 0, W, 300); c.fillStyle = '#f472b6'; c.beginPath(); c.arc(140, 190, 58, 0, 7); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `900 60px ${F}`; c.fillText('L', 140, 194); c.textAlign = 'left'; c.font = `800 56px ${F}`; c.fillText('Léa', 226, 168); c.font = `600 38px ${F}`; c.fillStyle = '#94a3b8'; c.fillText('dans la voiture, côté passager', 226, 226); }
+    else { principe(t, 14.9, 18.6); endcard(t, 18.6, 'Arrive avant le dessert'); }
+    wipe(t, 14.9);
+  } },
+
+  // trois façons de retrouver sa voiture garée
+  cles: { dur: 24.5, sky: 'soir', draw(t) {
+    if (t < 2.8) { street(300); parked([[30, '#64748b'], [370, '#64748b'], [710, '#64748b'], [1050, '#64748b']]); person(540, 1600, 1.7, 0.5 * Math.sin(t * 3)); caption(['3 façons de', 'retrouver', 'ta voiture'], 380, t, 0.05, 2.8, { size: 108 }); }
+    else if (t < 6.8) { const u = t - 2.8; street(700); parked([[60, '#64748b'], [1010, '#475569']]); person(330, 1600, 1.6, 0.6); chat(700, 1326, 1.5, t); for (let i = 0; i < 3; i++) { const k = (u * 1.1 + i / 3) % 1; if (u < 2.1) alpha((1 - k) * 0.9, () => { c.strokeStyle = GOLD; c.lineWidth = 10; c.beginPath(); c.arc(455, 1430, 40 + k * 190, -0.75, 0.45); c.stroke(); }); } pill('N° 1', W / 2, 250, seg(u, 0, 0.3), { bg: GOLD, color: INK, size: 54 }); caption(['Appuyer sur la clé', 'dans toute la rue'], 420, t, 3, 6.8, { size: 92 }); if (u > 2.2) bubble('Miaou ?', 740, 1130, seg(u, 2.2, 2.5)); }
+    else if (t < 10.4) { const u = t - 6.8, cam = 560 * u; street(cam); row(cam, 1326, 300); person(520, 1600, 1.6, t * 12); pill('N° 2', W / 2, 250, seg(u, 0, 0.3), { bg: GOLD, color: INK, size: 54 }); caption(['Faire tout', 'le quartier à pied'], 420, t, 7, 10.4, { size: 92 }); pill(`${String(Math.floor(180 + u * 1240)).replace(/(\d)(\d{3})$/, '$1 $2')} pas`, W / 2, 720, seg(u, 0.5, 0.8), { bg: RED, size: 60 }); }
+    else if (t < 16.6) { const u = t - 10.4, z = io(seg(t, 13.5, 13.85)); navy(); if (z < 1) phone(IM.garee, W / 2 - z * 1100, lerp(2300, PY, out(seg(u, 0, 0.5))), PW); if (z > 0) phone(IM.marche, W / 2 + (1 - z) * 1100, PY, PW); tapOn(0.43, 0.772, seg(t, 12.8, 13.45)); caption(['N° 3 : tu notes ta place', 'en te garant'], 170, t, 10.6, 13.5, { size: 76 }); caption(['Et l\'appli', 'te ramène à pied'], 170, t, 13.8, 16.6, { size: 84 }); }
+    else { rappel(t, 16.6); endcard(t, 20.2, 'Et toi : 1, 2 ou 3 ?'); }
+    [2.8, 6.8, 10.4, 16.6].forEach((a) => wipe(t, a));
+  } },
+
+  // défi : trouver la seule place libre en cinq secondes
+  defi: { dur: 23, sky: 'jour', draw(t) {
+    const px = CX(VIDE[0]), py = RY[VIDE[1]];
+    if (t < 10) {
+      const z = io(seg(t, 7.1, 7.9)); c.save(); c.translate(W / 2, 1000); c.scale(1 + z * 0.75, 1 + z * 0.75); c.translate(-lerp(W / 2, lerp(W / 2, px, 0.75), z), -lerp(1000, py, z)); parc(t);
+      if (z > 0) { const p = 1 + 0.06 * Math.sin(t * 9); c.strokeStyle = '#4ade80'; c.lineWidth = 13; at(px, py, p * back(seg(t, 7.1, 7.5)), () => { rr(-60, -104, 120, 208, 26); c.stroke(); }); } c.restore();
+      c.fillStyle = 'rgb(11 18 36 / 88%)'; c.fillRect(0, 0, W, 470); caption(['Trouve la seule', 'place libre'], 160, t, 0.05, 7.1, { size: 96 }); caption(['Elle était là !'], 230, t, 7.1, 10, { size: 116, color: '#4ade80' });
+      if (t > 1.9 && t < 6.9) { const k = 1 - seg(t, 1.9, 6.9); c.fillStyle = 'rgb(255 255 255 / 22%)'; rr(80, 400, 800, 18, 9); c.fill(); c.fillStyle = GOLD; rr(80, 400, Math.max(18, 800 * k), 18, 9); c.fill(); at(952, 400, lerp(1.3, 1, seg((t - 1.9) % 1, 0, 0.3)), () => { c.font = `900 96px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD; c.fillText(String(Math.ceil(6.9 - t)), 0, 0); }); }
+    } else if (t < 14) { const u = t - 10, cam = 760 * u; street(cam); row(cam); car(500 + Math.sin(u * 3) * 20, 1560, 440, '#f8fafc', { roll: cam / 26, beam: 1 }); caption(['Sauf que dans la rue,', 'tu n\'as pas', 'la vue du ciel.'], 400, t, 10.2, 14, { size: 88 }); }
+    else { principe(t, 14, 17.8); endcard(t, 17.8, 'Tu as mis combien de secondes ?'); }
+    [10, 14].forEach((a) => wipe(t, a));
+  } },
+});
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));

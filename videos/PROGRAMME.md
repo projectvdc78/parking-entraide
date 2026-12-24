@@ -31,19 +31,20 @@
 | Contresens du stationnement | R417-1 | 35 € |
 | Plus de 7 jours au même endroit | R417-12 | 35 € |
 | Trottoir, passage piéton | R417-11 | 135 € |
+| Place handicapée sans la carte, même un simple arrêt | R417-11 | 135 € |
 | Téléphone en main, même au feu rouge | R412-6-1 | 135 € et 3 points |
 | Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24).
 
 **Jour 1**
-- [ ] Question : une place handicapé « juste deux minutes » ? (à vérifier)
-- [ ] Humour : les excuses quand on arrive en retard parce qu'on cherchait une place
-- [ ] Histoire : la discussion par messages « T'es où ? — Je me gare. » vingt minutes plus tard
-- [ ] Appli : retrouver sa voiture garée, guidé à pied
-- [ ] Défi : trouve la place libre dans l'image avant la fin du compte à rebours
+- [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
+- [x] Humour : les excuses quand on arrive en retard parce qu'on cherchait une place
+- [x] Histoire : la discussion par messages « T'es où ? — Je me gare. » vingt minutes plus tard
+- [x] Appli : retrouver sa voiture garée, guidé à pied
+- [x] Défi : trouve la place libre dans l'image avant la fin du compte à rebours
 
 **Jour 2**
 - [ ] Question : garder une place debout pour un ami, on a le droit ? (à vérifier)
