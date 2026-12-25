@@ -9,6 +9,32 @@
 5. Rendu (deux à la fois) : `node videos/render.mjs <nom> <dossier>/<nom>.mp4`, puis `sh videos/monter.sh <dossier> <noms>`.
 6. Réécoute : `python3 videos/voix.py --ecoute <dossier>/fini/*.mp4`, puis regarder quelques images prises dans les vidéos finies.
 7. Envoyer les cinq fichiers avec leur légende, cocher les idées ici, `npm test`, enregistrer sur `main`. Ne jamais mettre les MP4 dans le projet.
+8. Remplir la file d'attente YouTube et relever les vues (partie suivante).
+
+## Publier sur YouTube avec Buffer
+
+Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule. La chaîne « Parkavoo » est reliée à son compte Buffer.
+
+1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
+2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite), une par jour, à l'heure du calendrier Buffer de la chaîne.
+3. Envoyer le fichier (`upload_asset`, puis l'adresse reçue), attendre `ready`, puis créer la publication : Short public, catégorie 2 (Autos), pas pour les enfants, « contenu généré par l'IA » activé (la voix est artificielle).
+4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Je pars, tu te gares 👉 https://parkavoo.com ».
+5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
+
+Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). **La suite commence à la 15**, une question de code un jour sur deux.
+
+### Ce qui marche
+
+Buffer donne les vues, les « J'aime » et les commentaires (`list_posts` avec `includeMetrics`). Comparer des vidéos en ligne depuis le même temps.
+
+| Relevé du 25 décembre, 17 h 35 | En ligne depuis | Vues | J'aime |
+|---|---|---|---|
+| 1 Encore un tour (l'appli) | 28 h | 815 | 12 |
+| 2 Devant ton propre garage (code) | 24 h | 985 | 11 |
+| 3 Les 3 types de conducteurs (humour) | 5 h | 257 | 3 |
+| 4 Le téléphone au feu rouge (code) | 5 h | 691 | 14 |
+
+Premier signe, à confirmer avec plus de vidéos : les questions de code sont devant.
 
 ## Règles
 
@@ -70,7 +96,7 @@ Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, 
 - [ ] Devinette : « On me cherche tous les soirs, qui suis-je ? »
 
 **Jour 5**
-- [ ] Question : se garer à moins de cinq mètres avant un passage piéton ? (à vérifier)
+- [ ] Question : une autre règle de stationnement à trouver et à vérifier (le passage piéton est déjà fait, n° 14)
 - [ ] Humour : bulletin météo des places de parking
 - [ ] Histoire : dimanche soir, retour de week-end, voiture pleine
 - [ ] Appli : la carte de membre fondateur, numérotée
