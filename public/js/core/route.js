@@ -167,3 +167,15 @@ export function remainingLine(route, progress) {
   const start = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   return [start, ...line.slice(i)];
 }
+
+/** Point du trajet où se trouve le conducteur, et direction de la route à cet endroit (sur ~15 m). */
+export function snapToRoute(route, progress) {
+  const line = remainingLine(route, progress);
+  const [start] = line;
+  let end = line[1];
+  for (let i = 1; i < line.length && dist(start, end, route.lat0) < 15; i++) end = line[i];
+  if (!end || dist(start, end, route.lat0) < 2) return { lat: start[0], lng: start[1], heading: null };
+  const A = toXY(start, route.lat0);
+  const B = toXY(end, route.lat0);
+  return { lat: start[0], lng: start[1], heading: ((Math.atan2(B.x - A.x, B.y - A.y) * 180) / Math.PI + 360) % 360 };
+}

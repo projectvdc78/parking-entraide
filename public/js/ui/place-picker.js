@@ -180,12 +180,9 @@ export function PlacePicker({ ctx, value, onChange, label, placeholder = 'Recher
     ${value && q === null
       ? html`<div class="place-chosen" role="status">
           <span class="place-ico" aria-hidden="true">${iconFor(value)}</span>
-          <span class="place-text">
-            <b>${value.title || 'Endroit choisi'}</b>
-            ${value.kind === 'me' || !value.sub ? html`<${AddressLine} p=${value} />` : html`<span class="addr">${value.sub}</span>`}
-          </span>
-        </div>
-        ${!isFav && ctx.view?.me ? html`<${SaveFavorite} ctx=${ctx} place=${value} />` : null}`
+          <span class="place-text">${value.kind === 'me' || !value.sub ? html`<${AddressLine} p=${value} />` : html`<span class="addr">${value.sub}</span>`}</span>
+          ${!isFav && ctx.view?.me ? html`<${SaveFavorite} ctx=${ctx} place=${value} />` : null}
+        </div>`
       : null}
   </div>`;
 }
@@ -197,7 +194,7 @@ export function SaveFavorite({ ctx, place }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   if (!open) {
-    return html`<button type="button" class="link-btn place-save" onClick=${() => setOpen(true)}>☆ Enregistrer cette adresse</button>`;
+    return html`<button type="button" class="link-btn place-save" aria-label="Enregistrer cette adresse" onClick=${() => setOpen(true)}>☆ Enregistrer</button>`;
   }
   const taken = (ic) => (ctx.view.me.favorites || []).find((f) => f.icon === ic);
   const save = async () => {

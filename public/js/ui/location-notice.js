@@ -46,13 +46,13 @@ export function LocationNotice({ ctx, waiting = false }) {
   if (st === 'denied') {
     const again = ctx.position.stillDenied?.();
     return html`<${Banner} tone="warn" icon="📍">
-      <b>Localisation bloquée.</b> Parkavoo en a besoin pour trouver les places autour de vous et guider l'échange.
+      <b>Localisation bloquée.</b> Parkavoo en a besoin pour trouver les places autour de vous.
       ${again
         ? html`<p class="loc-again" role="alert">
             Toujours refusée par le téléphone${isIos() && !standalone() ? ' : c’est sûrement le réglage de ce site dans Safari (étape 1)' : ''}.
           </p>`
         : null}
-      <${Steps} />
+      <details class="loc-help" open=${!!again}><summary>Comment l'autoriser ?</summary><${Steps} /></details>
       <div class="row">
         <${Btn} kind="primary" onClick=${retry}>Réessayer</${Btn}>
         <${Btn} kind="ghost" onClick=${() => location.reload()}>Recharger</${Btn}>

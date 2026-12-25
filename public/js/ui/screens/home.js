@@ -2,17 +2,18 @@
 import { html, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Card, Banner } from '../components.js';
 import { AddressLine } from '../place-picker.js';
-import { DonateLink } from '../donate.js';
+import { donationUrl } from '../donate.js';
 import { SPACE_OPTIONS } from '../options.js';
 import { whenText, pluralize } from '../../core/format.js';
 import { COMFORT_LABELS } from '../../core/rules.js';
 import { LocationNotice } from '../location-notice.js';
 import { PushCard } from '../push-card.js';
-import { InviteCard } from '../referral.js';
+import { share } from '../referral.js';
 import { InstallCard, useInstallState, shouldShowInstallCard } from '../install.js';
-import { RateCard, SuspendedBanner } from '../trust.js';
+import { RateCard, SuspendedBanner, WarningBanner } from '../trust.js';
 import { FounderWelcome, founderWelcomePending } from '../founder.js';
-import { WatchBanner, FindCarButton, WalkToCar } from './extras.js';
+import { WatchBanner, watchPending, ParkingTools, WalkToCar, BESIDE_M } from './extras.js';
+import { distanceM } from '../../core/geo.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
 
@@ -24,8 +25,8 @@ export function QualityPrompt({ ctx, compact = false, onDone }) {
   };
   return html`<${Card} tone="highlight">
     <p class="q-title">Vous êtes garé ? Comment est l'espace autour de votre voiture ?</p>
-    <div class="q-grid">
-      ${SPACE_OPTIONS.map((o) => html`<button type="button" class="chip" onClick=${() => send(o.value)}><span class="chip-label">${o.label}</span><span class="chip-hint">${o.hint}</span></button>`)}
+    <div class=${`q-grid${compact ? '' : ' q-three'}`}>
+      ${SPACE_OPTIONS.map((o) => html`<button type="button" class="chip" title=${o.hint} onClick=${() => send(o.value)}><span class="chip-label">${o.label}</span></button>`)}
       ${compact ? null : html`<button type="button" class="chip chip-later" onClick=${() => send('later')}><span class="chip-label">PLUS TARD</span></button>`}
     </div>
   </${Card}>`;
@@ -51,28 +52,33 @@ export function Home({ ctx }) {
       <${WalkToCar} ctx=${ctx} />
     </div>`;
   }
-  const founderNew = !toRate && founderWelcomePending(view.me);
+  const founderNew = !toRate && !ctx.modal && founderWelcomePending(view.me);
   const watchesOn = (view.me.watches || []).filter((w) => w.on).length;
+  const invite = ctx.backend.mode === 'online' ? view.me.referral : null;
+  const donation = donationUrl(ctx.config);
+  const beside = !!pk && !!ctx.pos && distanceM(ctx.pos, pk) < BESIDE_M;
+  const askSpace = !!pk && ((!pk.quality && !pk.deferredAt) || requal);
+
+  // Un seul message à la fois, du plus urgent au moins urgent : les boutons restent toujours visibles.
+  let notice = null;
+  if (view.me.warning) notice = html`<${WarningBanner} ctx=${ctx} />`;
+  else if (watchPending(view)) notice = html`<${WatchBanner} ctx=${ctx} onClose=${() => force((x) => x + 1)} />`;
+  else if (askSpace) notice = html`<${QualityPrompt} ctx=${ctx} compact=${requal} onDone=${() => setRequal(false)} />`;
+  else if (toRate) notice = html`<${RateCard} key=${toRate.resId} ctx=${ctx} item=${toRate} onStart=${() => setRated(toRate)} onDone=${() => setRated(null)} />`;
+  else if (showReminder)
+    notice = html`<${Banner} tone="info" icon="⏱">
+      <b>Vous allez bientôt reprendre votre voiture ?</b> Annoncez votre départ quelques minutes avant.
+      <div class="row">
+        <${Btn} kind="give" onClick=${() => go('give-form')}>Annoncer</${Btn}>
+        <${Btn} kind="ghost" onClick=${() => (localStorage.setItem(REMINDER_KEY, String(Date.now())), force((x) => x + 1))}>Plus tard</${Btn}>
+      </div>
+    </${Banner}>`;
+  else if (installCard) notice = html`<${InstallCard} ctx=${ctx} />`;
+  else notice = html`<${PushCard} ctx=${ctx} place="home" />`;
 
   return html`<div class="home">
     <${LocationNotice} ctx=${ctx} />
     <${SuspendedBanner} ctx=${ctx} />
-    <${WatchBanner} ctx=${ctx} />
-    ${toRate
-      ? html`<${RateCard} key=${toRate.resId} ctx=${ctx} item=${toRate} onStart=${() => setRated(toRate)} onDone=${() => setRated(null)} />`
-      : null}
-    ${founderNew ? html`<${FounderWelcome} ctx=${ctx} onClose=${() => force((x) => x + 1)} />` : null}
-    ${pk && ((!pk.quality && !pk.deferredAt) || requal) ? html`<${QualityPrompt} ctx=${ctx} compact=${requal} onDone=${() => setRequal(false)} />` : null}
-    ${showReminder
-      ? html`<${Banner} tone="info" icon="⏱">
-          <b>Vous allez bientôt reprendre votre voiture ?</b> Annoncez votre départ quelques minutes avant pour nous laisser le temps de trouver un conducteur.
-          <div class="row">
-            <${Btn} kind="give" onClick=${() => go('give-form')}>Annoncer</${Btn}>
-            <${Btn} kind="ghost" onClick=${() => (localStorage.setItem(REMINDER_KEY, String(Date.now())), force((x) => x + 1))}>Plus tard</${Btn}>
-          </div>
-        </${Banner}>`
-      : null}
-
     <div class="actions">
       <${Btn} big kind="search" onClick=${() => go('search-form')}>
         <span class="act-icon" aria-hidden="true">⌕</span><span>Je cherche une place</span>
@@ -84,54 +90,36 @@ export function Home({ ctx }) {
         <span class="act-icon" aria-hidden="true">!</span><span>Je signale une place libre</span>
       </${Btn}>
     </div>
-    <div class="home-links">
-      <button type="button" class="home-link" onClick=${() => go('alert-form')}>
-        <span class="home-link-icon" aria-hidden="true">🔔</span>
-        <span><b>Alertes</b><span class="li-sub">${watchesOn ? pluralize(watchesOn, 'alerte active', 'alertes actives') : 'Prévenez-moi près de chez moi'}</span></span>
-      </button>
-      <button type="button" class="home-link" onClick=${() => go('leaderboard')}>
-        <span class="home-link-icon" aria-hidden="true">🏆</span>
-        <span><b>Classement</b><span class="li-sub">Qui aide le plus ici</span></span>
-      </button>
-    </div>
-
-    ${pk
-      ? html`<${Card}>
-          <div class="parking">
+    ${notice}
+    ${askSpace
+      ? null
+      : pk
+        ? html`<div class="parking">
             <span class="parking-icon" aria-hidden="true">🚗</span>
-            <div>
+            <div class="parking-text">
               <b>${pk.vehicle?.label || 'Ma voiture'}</b>
-              <div><${AddressLine} p=${pk} /></div>
-              <div class="muted">Garée depuis ${whenText(pk.since, ctx.now())}${pk.quality ? ` · espace ${COMFORT_LABELS[pk.quality].toLowerCase()}` : ''}</div>
+              <div class="parking-addr"><${AddressLine} p=${pk} /></div>
+              <div class="muted small">Garée depuis ${whenText(pk.since, ctx.now())}${pk.quality ? ` · espace ${COMFORT_LABELS[pk.quality].toLowerCase()}` : ''}${beside ? ' · juste à côté de vous' : ''}</div>
             </div>
           </div>
-          <${FindCarButton} ctx=${ctx} />
-          <div class="row">
-            <${Btn} kind="ghost" onClick=${() => setRequal(true)}>${pk.quality ? 'Modifier l’espace' : 'Qualifier ma place'}</${Btn}>
-            <${Btn} kind="ghost" onClick=${() => ctx.act('clearParking')}>Je ne suis plus garé</${Btn}>
-          </div>
-        </${Card}>`
-      : html`<${Card}>
-          <p class="muted">Vous venez de vous garer ? Enregistrez votre place pour pouvoir l'annoncer en un appui.</p>
-          <${Btn}
-            kind="ghost"
-            disabled=${!ctx.pos}
-            onClick=${() => ctx.pos && ctx.act('setParking', { lat: ctx.pos.lat, lng: ctx.pos.lng })}
-          >Ma voiture est garée à ma position</${Btn}>
-          ${!ctx.pos && !['denied', 'unavailable', 'error'].includes(ctx.posStatus) ? html`<p class="muted small">En attente de votre position…</p>` : null}
-        </${Card}>`}
-
-    ${installCard ? html`<${InstallCard} ctx=${ctx} />` : null}
-    ${!installCard && (!pk || pk.quality || pk.deferredAt) ? html`<${PushCard} ctx=${ctx} place="home" />` : null}
-    ${founderNew ? null : html`<${InviteCard} ctx=${ctx} />`}
-
-    ${view.nearby && (view.nearby.searchers || view.nearby.departures)
-      ? html`<p class="muted center small">
-          ${pluralize(view.nearby.searchers, 'conducteur cherche', 'conducteurs cherchent')} · ${pluralize(view.nearby.departures, 'départ annoncé', 'départs annoncés')} à moins de 2 km
-        </p>`
-      : null}
-    <p class="safety">Au volant : réglages à l'arrêt, jamais en double file. Les propositions arrivent avec un son.</p>
-    <p class="center small"><button type="button" class="link-btn" onClick=${() => go('feedback')}>💬 Une idée ? Un problème ? Donnez-nous votre avis</button></p>
-    <${DonateLink} ctx=${ctx} />
+          <${ParkingTools} ctx=${ctx} onSpace=${() => setRequal(true)} />`
+        : html`<${Btn} kind="ghost" class="btn-wide park-here" disabled=${!ctx.pos} onClick=${() => ctx.pos && ctx.act('setParking', { lat: ctx.pos.lat, lng: ctx.pos.lng })}>Ma voiture est garée à ma position</${Btn}>`}
+    <div class="home-links">
+      <${Tile} icon="🔔" label="Alertes" badge=${watchesOn || null} title=${watchesOn ? pluralize(watchesOn, 'alerte active', 'alertes actives') : null} onClick=${() => go('alert-form')} />
+      <${Tile} icon="🏆" label="Classement" onClick=${() => go('leaderboard')} />
+      ${invite?.code ? html`<${Tile} icon="🎁" label="Inviter" onClick=${() => share(ctx, invite.code)} />` : null}
+      <${Tile} icon="💬" label="Votre avis" onClick=${() => go('feedback')} />
+      ${donation ? html`<a class="home-link" href=${donation} target="_blank" rel="noopener"><span class="home-link-icon" aria-hidden="true">♥</span><b>Soutenir</b></a>` : null}
+    </div>
+    <p class="home-foot">
+      ${view.nearby && (view.nearby.searchers || view.nearby.departures)
+        ? html`${pluralize(view.nearby.searchers, 'conducteur cherche', 'conducteurs cherchent')} · ${pluralize(view.nearby.departures, 'départ annoncé', 'départs annoncés')} à moins de 2 km`
+        : "Au volant : réglages à l'arrêt, jamais en double file."}
+    </p>
+    ${founderNew && !view.me.warning ? html`<${FounderWelcome} ctx=${ctx} onClose=${() => force((x) => x + 1)} />` : null}
   </div>`;
 }
+
+const Tile = ({ icon, label, badge, title, onClick }) => html`<button type="button" class="home-link" aria-label=${title ? `${label} : ${title}` : undefined} onClick=${onClick}>
+  <span class="home-link-icon" aria-hidden="true">${icon}${badge ? html`<span class="tool-badge">${badge}</span>` : null}</span><b>${label}</b>
+</button>`;

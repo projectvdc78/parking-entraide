@@ -1,7 +1,7 @@
 // Membres fondateurs : les 10 000 premiers inscrits ont un numéro à eux, leur voiture en doré sur la
 // carte, et une carte à envoyer à leurs amis. Ni points ni priorité : tout le monde reste traité pareil.
 import { html, useEffect, useRef, useState } from '../../vendor/htm-preact.js';
-import { Btn, Card, Section } from './components.js';
+import { Btn, Modal, Section } from './components.js';
 import { inviteLink } from '../services/invite.js';
 import { t } from '../services/i18n-dom.js';
 import CONFIG from '../../config.js';
@@ -144,12 +144,12 @@ export function FounderWelcome({ ctx, onClose }) {
     localStorage.setItem(SEEN_KEY, me.id);
     onClose();
   };
-  return html`<${Card} class="founder-card">
+  return html`<${Modal} onClose=${close}><div class="founder-card">
     <p class="q-title">Vous êtes membre fondateur !</p>
     <p>Merci de faire partie des 10 000 premiers. Ce numéro est à vous, et votre voiture est en doré sur la carte.</p>
     <${FounderTicket} ctx=${ctx} />
-    <${Btn} kind="ghost" onClick=${close}>Continuer</${Btn}>
-  </${Card}>`;
+    <${Btn} kind="ghost" class="btn-wide" onClick=${close}>Continuer</${Btn}>
+  </div></${Modal}>`;
 }
 
 /** Dans « Mon profil ». */

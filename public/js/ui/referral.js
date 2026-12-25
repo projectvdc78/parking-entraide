@@ -3,23 +3,13 @@ import { html, useState } from '../../vendor/htm-preact.js';
 import { Btn, Section } from './components.js';
 import { shareInvite, cleanCode } from '../services/invite.js';
 
-async function share(ctx, code) {
+export async function share(ctx, code) {
   const r = await shareInvite(code);
   if (r === 'copied') ctx.toast('Lien d’invitation copié : collez-le dans un message.', 'success');
   else if (r === 'failed') ctx.toast(`Votre code : ${code}. Envoyez-le à vos amis.`, 'info', 8000);
 }
 
 /** Carte discrète sur l'accueil. */
-export function InviteCard({ ctx }) {
-  const ref = ctx.view.me.referral;
-  if (ctx.backend.mode !== 'online' || !ref?.code) return null;
-  return html`<div class="invite-card">
-    <span class="invite-icon" aria-hidden="true">🎁</span>
-    <div class="invite-text"><b>Invitez un ami</b><span class="muted small">+${ref.sponsorPoints} points après son premier échange</span></div>
-    <button type="button" class="btn btn-ghost btn-sm" onClick=${() => share(ctx, ref.code)}>Inviter</button>
-  </div>`;
-}
-
 export function ReferralSection({ ctx }) {
   const ref = ctx.view.me.referral;
   const [code, setCode] = useState('');

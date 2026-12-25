@@ -4,7 +4,7 @@
 
 export const RULES = {
   // Conditions d'utilisation (public/conditions.html) : changer la date demande à chacun de les accepter à nouveau
-  termsVersion: '2026-12-22',
+  termsVersion: '2026-12-25',
   // §5 — marge demandée par celui qui cherche (ajoutée à la longueur de son véhicule).
   // Deux choix seulement (« Serré » retiré à la demande de l'équipe).
   comfortMarginCm: { normal: 50, aise: 100 },
@@ -147,6 +147,23 @@ export const RULES = {
     windowDays: 90, // … sur cette durée
     suspendDays: 14, // durée de la suspension automatique
     maxBlocked: 100,
+    chatKeepDays: 90, // conversation jointe à un signalement : effacée après ce délai (ou dès que c'est classé)
+  },
+  // Messages entre celui qui arrive et celui qui part, pendant l'échange seulement (ajoutés à la
+  // demande de l'équipe). Filtrés par moderation.js ; gardés un jour pour pouvoir être signalés.
+  chat: {
+    maxLength: 160,
+    minIntervalS: 2,
+    maxPerWindow: 10, // messages au plus…
+    windowMin: 3, // … sur cette durée
+    maxPerExchange: 60,
+    repeatS: 30, // le même message tout prêt ne repart pas avant
+    strikesToMute: 3, // messages bloqués pour insulte : plus de texte libre pour cet échange
+    strikeWindowDays: 30,
+    waitMoreMin: 5, // « Je vous attends 5 minutes de plus » repousse vraiment l'heure limite
+    waitMoreMax: 6, // … au plus autant de fois
+    keepHours: 24,
+    freeTextMaxSpeed: 2, // m/s : au-dessus, on roule, l'appli ne propose plus d'écrire
   },
   partners: { keepDays: 30, max: 20 }, // derniers échanges gardés (pour noter ou signaler)
 
@@ -179,8 +196,27 @@ export const FLAG_REASONS = {
   no_show: "Ne s'est pas présenté",
   place: 'Place inexistante ou déjà prise',
   vehicle: 'Véhicule différent de celui annoncé',
+  message: 'Message insultant ou déplacé',
   rude: 'Comportement agressif ou insultant',
   dangerous: 'Conduite dangereuse',
   cheat: 'Faux profil ou triche aux points',
   other: 'Autre problème',
+};
+
+/** Messages tout prêts, en un appui (celui qui arrive : seeker ; celui qui part : giver). */
+export const QUICK_MESSAGES = {
+  seeker: [
+    { id: 'traffic', text: 'Je suis dans les bouchons, j’aurai un peu de retard.' },
+    { id: 'wait', text: 'Pouvez-vous m’attendre 5 minutes de plus ?' },
+    { id: 'soon', text: 'J’arrive dans 2 minutes.' },
+    { id: 'here', text: 'Je suis dans la rue, je vous cherche.' },
+    { id: 'thanks', text: 'Merci beaucoup !' },
+  ],
+  giver: [
+    { id: 'ok', text: 'D’accord, je vous attends.' },
+    { id: 'wait5', text: 'Je vous attends 5 minutes de plus.' },
+    { id: 'coming', text: 'J’arrive à ma voiture.' },
+    { id: 'incar', text: 'Je suis dans ma voiture.' },
+    { id: 'hurry', text: 'Je ne pourrai pas attendre longtemps.' },
+  ],
 };

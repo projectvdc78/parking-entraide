@@ -9,10 +9,11 @@
 // Règle d'or : une action vérifie tout AVANT de modifier l'état (elle lève une
 // EngineError sinon), pour ne jamais laisser l'état à moitié modifié.
 
-import { RULES, FLAG_REASONS } from './rules.js';
+import { RULES, FLAG_REASONS, QUICK_MESSAGES } from './rules.js';
 import { distanceM, driveEtaMin, walkMin, approximate, isValidPoint } from './geo.js';
 import { vehicleLabel, reliabilityLabel, clockText, distanceText, minutesText, COLORS } from './format.js';
 import { normalizePlate, maskPlate } from './plate.js';
+import { blockedReason, BLOCKED_TEXT } from './moderation.js';
 
 const MIN = 60000;
 const DAY = 24 * 60 * MIN;
@@ -68,6 +69,7 @@ export function createState(now) {
     searches: {},
     offers: {},
     reservations: {},
+    chats: {}, // reservationId -> messages entre les deux conducteurs (effacés un jour après)
     sharing: {}, // userId -> reservationId : partage de position en cours (§18/§19)
     positions: {}, // userId -> {lat, lng, acc, at} (non persisté côté serveur)
     inbox: {},
@@ -864,6 +866,7 @@ function endReservation(state, r, status, now) {
   r.status = status;
   r.endedAt = now;
   addPartners(state, r, now);
+  if (state.chats?.[r.id]) state.chats[r.id].endedAt = now;
   if (state.sharing[r.giverId] === r.id) delete state.sharing[r.giverId];
   if (state.sharing[r.seekerId] === r.id) delete state.sharing[r.seekerId];
 }
@@ -1550,6 +1553,7 @@ function removeUserData(state, userId) {
   }
   for (const [id, o] of Object.entries(state.offers)) if (o.seekerId === userId || o.giverId === userId) delete state.offers[id];
   for (const [id, r] of Object.entries(state.reservations)) if (r.giverId === userId || r.seekerId === userId) delete state.reservations[id];
+  for (const [id, c] of Object.entries(state.chats || {})) if (c.giverId === userId || c.seekerId === userId) delete state.chats[id];
   if (state.rewards.some((x) => x.giverId === userId || x.seekerId === userId)) {
     state.rewards = state.rewards.filter((x) => x.giverId !== userId && x.seekerId !== userId);
   }
@@ -1722,8 +1726,10 @@ function flagUser(state, userId, { resId, reason, details, block = true } = {}, 
   if (reason === 'other' && text.length < 5) fail('flag_details', 'Décrivez le problème en quelques mots.');
   const t = state.users[p.id];
   if (t) {
-    const flags = (t.flags || []).filter((f) => f.by !== userId);
-    flags.push({ by: userId, byPseudo: u.pseudo, reason, details: text, at: now, resId: p.resId });
+    // une personne = un signalement ouvert ; ceux déjà vérifiés par l'équipe restent dans le dossier
+    const flags = (t.flags || []).filter((f) => f.by !== userId || f.verdict);
+    const chat = chatExcerpt(state, p.resId, userId);
+    flags.push({ by: userId, byPseudo: u.pseudo, reason, details: text, at: now, resId: p.resId, ...(chat.length ? { chat } : {}) });
     t.flags = flags.slice(-50);
     checkSuspension(state, t, now);
   }
@@ -1736,7 +1742,7 @@ function checkSuspension(state, t, now) {
   const M = RULES.moderation;
   if (t.bot || isSuspended(t, now)) return;
   const since = Math.max(now - M.windowDays * DAY, t.suspendedAt || 0);
-  const by = new Set((t.flags || []).filter((f) => f.at > since).map((f) => f.by));
+  const by = new Set((t.flags || []).filter((f) => f.at > since && f.verdict !== 'nothing').map((f) => f.by));
   if (by.size < M.suspendAfter) return;
   t.suspendedAt = now;
   t.suspendedUntil = now + M.suspendDays * DAY;
@@ -1751,11 +1757,104 @@ function checkSuspension(state, t, now) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Messages pendant l'échange : celui qui arrive prévient d'un bouchon, celui qui part dit s'il attend.
+// Messages tout prêts en un appui, ou texte court filtré (moderation.js).
+// ---------------------------------------------------------------------------
+
+/** Conversation d'un échange, vue par celui qui signale (pour la page de modération). */
+function chatExcerpt(state, resId, reporterId) {
+  return (state.chats?.[resId]?.items || []).slice(-40).map((m) => ({ mine: m.by === reporterId, text: m.text, at: m.at }));
+}
+
+/** Messages bloqués pour insulte ces 30 derniers jours. */
+const recentStrikes = (u, now) => (u.chatStrikes || []).filter((t) => now - t < RULES.chat.strikeWindowDays * DAY);
+
+/**
+ * Envoie un message à l'autre conducteur. quick : identifiant d'un message tout prêt ; sinon text.
+ * Un message refusé par le filtre n'est pas une erreur : { sent: false, reason, message }
+ * (l'essai est compté, et au bout de quelques insultes le texte libre est coupé pour cet échange).
+ */
+function sendMessage(state, userId, { quick, text } = {}, now) {
+  const C = RULES.chat;
+  const u = getUser(state, userId);
+  const r = myReservation(state, userId);
+  const otherId = r.giverId === userId ? r.seekerId : r.giverId;
+  if (isBlocked(state, userId, otherId)) fail('chat_closed', 'Les messages sont coupés pour cet échange.');
+  const role = r.giverId === userId ? 'giver' : 'seeker';
+  const chat = state.chats?.[r.id];
+  const mine = (chat?.items || []).filter((m) => m.by === userId);
+  const last = mine[mine.length - 1];
+  let body;
+  if (quick != null) {
+    body = QUICK_MESSAGES[role].find((m) => m.id === quick)?.text;
+    if (!body) fail('chat_quick', 'Message inconnu.');
+    if (mine.some((m) => m.quick === quick && now - m.at < C.repeatS * 1000)) fail('chat_repeat', 'Message déjà envoyé.');
+  } else {
+    body = String(text ?? '')
+      .replace(/[<>\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, C.maxLength);
+    if (!body) fail('chat_empty', 'Écrivez un message.');
+    if ((chat?.strikes?.[userId] || 0) >= C.strikesToMute) fail('chat_muted', 'Messages écrits coupés pour cet échange : utilisez les messages tout prêts.');
+  }
+  if (last && now - last.at < C.minIntervalS * 1000) fail('chat_fast', 'Patientez une seconde avant le prochain message.');
+  if (mine.length >= C.maxPerExchange || mine.filter((m) => now - m.at < C.windowMin * MIN).length >= C.maxPerWindow) {
+    fail('chat_limit', 'Trop de messages : patientez quelques minutes.');
+  }
+  const c = ((state.chats ||= {})[r.id] ||= { giverId: r.giverId, seekerId: r.seekerId, startedAt: now, endedAt: null, seq: 0, items: [], seen: {}, strikes: {} });
+  const reason = quick == null ? blockedReason(body) : null;
+  if (reason) {
+    if (reason === 'insult') {
+      c.strikes[userId] = (c.strikes[userId] || 0) + 1;
+      u.chatStrikes = [...recentStrikes(u, now), now].slice(-20);
+    }
+    return { sent: false, reason, message: BLOCKED_TEXT[reason] };
+  }
+  c.seq += 1;
+  c.items.push({ id: c.seq, by: userId, at: now, text: body, ...(quick != null ? { quick } : {}) });
+  // « Je vous attends 5 minutes de plus » : l'heure limite est vraiment repoussée
+  if (quick === 'wait5' && !r.seekerArrivedAt && r.waitExtensions < C.waitMoreMax) {
+    r.toleranceUntil = Math.max(now, r.toleranceUntil) + C.waitMoreMin * MIN;
+    r.latePromptOpen = false;
+    r.waitExtensions += 1;
+  }
+  notify(state, now, otherId, 'message', `Message de ${u.pseudo} : ${body}`, 'info', { resId: r.id });
+  return { sent: true, id: c.seq };
+}
+
+/** Messages lus jusqu'à `id` : l'autre voit « Vu ». */
+function readMessages(state, userId, { id } = {}, now) {
+  const r = activeReservationOf(state, userId);
+  const c = r && state.chats?.[r.id];
+  if (!c) return;
+  const n = Math.min(Number(id) || 0, c.seq);
+  if (n > (c.seen[userId] || 0)) c.seen[userId] = n;
+}
+
+function chatView(state, r, userId, now) {
+  const c = state.chats?.[r.id];
+  const otherId = r.giverId === userId ? r.seekerId : r.giverId;
+  return {
+    messages: (c?.items || []).slice(-40).map((m) => ({ id: m.id, mine: m.by === userId, quick: m.quick || null, text: m.text, at: m.at })),
+    seen: c?.seen?.[userId] || 0,
+    otherSeen: c?.seen?.[otherId] || 0,
+    closed: isBlocked(state, userId, otherId),
+    textOff: (c?.strikes?.[userId] || 0) >= RULES.chat.strikesToMute,
+  };
+}
+
 function blockUser(state, userId, { resId } = {}, now) {
   const u = getUser(state, userId);
   const p = partnerOf(state, u, resId);
   blockEntry(u, { id: p.id, pseudo: p.pseudo, at: now, key: p.resId });
   return { pseudo: p.pseudo };
+}
+
+/** « J'ai compris » sous un avertissement de l'équipe. */
+function ackWarning(state, userId) {
+  delete getUser(state, userId).warning;
 }
 
 function unblockUser(state, userId, { key } = {}) {
@@ -1807,8 +1906,12 @@ function trustView(state, u, now) {
  * Modération par l'éditeur (page admin.html, protégée par le code ADMIN_CODE du serveur).
  *   list      -> comptes signalés ou suspendus, avec les signalements
  *   suspend   { userId, days } ; unsuspend { userId } ; clearFlags { userId }
+ *   review    { userId, id, verdict } -> un signalement vérifié : 'abuse' (la personne reçoit un
+ *             avertissement) ou 'nothing' (rien de grave : ne compte plus pour la suspension)
  */
-export function moderate(state, op, { userId, days, id } = {}, now) {
+const flagKey = (f) => `${f.resId || '-'}|${f.at}`;
+
+export function moderate(state, op, { userId, days, id, verdict } = {}, now) {
   if (op === 'feedback') {
     const feedback = (state.feedback || [])
       .slice()
@@ -1825,7 +1928,7 @@ export function moderate(state, op, { userId, days, id } = {}, now) {
   }
   if (op === 'list') {
     const users = Object.values(state.users)
-      .filter((u) => !u.bot && (u.flags?.length || u.suspendedUntil))
+      .filter((u) => !u.bot && (u.flags?.length || u.suspendedUntil || recentStrikes(u, now).length >= RULES.chat.strikesToMute))
       .map((u) => ({
         id: u.id,
         pseudo: u.pseudo,
@@ -1836,13 +1939,17 @@ export function moderate(state, op, { userId, days, id } = {}, now) {
         rating: publicRating(u),
         suspendedUntil: isSuspended(u, now) ? u.suspendedUntil : null,
         suspensions: u.suspensions || 0,
+        warnings: u.warnings || 0,
+        blockedMessages: recentStrikes(u, now).length,
         flags: (u.flags || [])
           .slice()
           .reverse()
-          .map((f) => ({ reason: FLAG_REASONS[f.reason] || f.reason, details: f.details, at: f.at, by: f.byPseudo })),
+          .map((f) => ({ id: flagKey(f), reason: FLAG_REASONS[f.reason] || f.reason, details: f.details, at: f.at, by: f.byPseudo, verdict: f.verdict || null, chat: f.chat || [] })),
       }))
-      .sort((a, b) => (b.flags[0]?.at || 0) - (a.flags[0]?.at || 0));
-    return { users, stats: publicStats(state, now), feedbackNew: (state.feedback || []).filter((f) => !f.done).length };
+      // à vérifier d'abord, puis du plus récent au plus ancien
+      .sort((a, b) => b.flags.some((f) => !f.verdict) - a.flags.some((f) => !f.verdict) || (b.flags[0]?.at || 0) - (a.flags[0]?.at || 0));
+    const toReview = users.reduce((n, u) => n + u.flags.filter((f) => !f.verdict).length, 0);
+    return { users, toReview, stats: publicStats(state, now), feedbackNew: (state.feedback || []).filter((f) => !f.done).length };
   }
   if (op === 'members') {
     // Tous les comptes (le plus récent d'abord) : pour retrouver et supprimer un profil de test.
@@ -1875,6 +1982,23 @@ export function moderate(state, op, { userId, days, id } = {}, now) {
   } else if (op === 'unsuspend') {
     u.suspendedUntil = null;
     u.suspendedAt = now; // les signalements d'avant ne la relancent pas
+  } else if (op === 'review') {
+    const f = (u.flags || []).find((x) => flagKey(x) === id);
+    if (!f) fail('flag_unknown', 'Signalement introuvable.');
+    if (verdict !== 'abuse' && verdict !== 'nothing') fail('verdict_invalid', 'Choisissez « problème confirmé » ou « rien de grave ».');
+    const before = f.verdict;
+    f.verdict = verdict;
+    f.reviewedAt = now;
+    delete f.chat; // vérifié : la conversation n'a plus de raison d'être gardée
+    if (verdict === 'abuse' && before !== 'abuse') {
+      u.warnings = (u.warnings || 0) + 1;
+      u.warning = { at: now, reason: FLAG_REASONS[f.reason] || FLAG_REASONS.other };
+      notify(state, now, u.id, 'warning', `Avertissement : un conducteur a signalé un problème et notre équipe l'a confirmé (motif : ${u.warning.reason}).`, 'alert');
+    } else if (verdict === 'nothing' && before === 'abuse') {
+      u.warnings = Math.max(0, (u.warnings || 0) - 1);
+      delete u.warning;
+    }
+    if (!before && state.users[f.by]) notify(state, now, f.by, 'info', `Votre signalement au sujet de ${u.pseudo} a été vérifié. Merci de votre aide.`, 'info');
   } else if (op === 'clearFlags') {
     u.flags = [];
   } else if (op === 'delete') {
@@ -1962,6 +2086,14 @@ function prune(state, now) {
   const idle = RULES.inactiveAccountDays * DAY;
   for (const u of Object.values(state.users)) {
     if (!u.bot && now - (u.lastSeenAt || u.createdAt) > idle && !accountBusy(state, u.id)) removeUserData(state, u.id);
+  }
+  for (const [id, c] of Object.entries(state.chats || {})) {
+    if (now - (c.endedAt || c.startedAt) > RULES.chat.keepHours * 60 * MIN && state.reservations[id]?.status !== 'active') delete state.chats[id];
+  }
+  const chatKeep = RULES.moderation.chatKeepDays * DAY;
+  for (const u of Object.values(state.users)) {
+    if (u.flags?.some((f) => f.chat && now - f.at > chatKeep)) for (const f of u.flags) if (f.chat && now - f.at > chatKeep) delete f.chat;
+    if (u.chatStrikes?.length && recentStrikes(u, now).length !== u.chatStrikes.length) u.chatStrikes = recentStrikes(u, now);
   }
   const keep = RULES.partners.keepDays * DAY;
   for (const u of Object.values(state.users)) {
@@ -2147,6 +2279,7 @@ function reservationView(state, r, userId, now) {
     dontBlock: role === 'seeker' && arrived && !r.giverReady,
     giverReminder: role === 'giver' && !r.giverReady && !!r.giverRemindedAt,
     nearSpot: role === 'seeker' ? seekerDistM != null && seekerDistM <= proximityLimitM(seekerPos) : null,
+    chat: chatView(state, r, userId, now),
     myConfirmed: role === 'giver' ? !!r.giverConfirmedAt : !!r.seekerConfirmedAt,
     otherConfirmed: role === 'giver' ? !!r.seekerConfirmedAt : !!r.giverConfirmedAt,
   };
@@ -2186,6 +2319,7 @@ export function buildView(state, userId, now) {
       referral: referralView(state, u, now),
       rating: { ...publicRating(u), minToShow: RULES.rating.minToShow },
       suspendedUntil: isSuspended(u, now) ? u.suspendedUntil : null,
+      warning: u.warning || null, // avertissement de l'équipe, affiché jusqu'à « J'ai compris »
       terms: { version: RULES.termsVersion, accepted: termsAccepted(u) },
       appLike: u.appLike ?? null,
       installed: !!u.installedAt,
@@ -2625,6 +2759,9 @@ export const ACTIONS = {
   flagUser,
   blockUser,
   unblockUser,
+  sendMessage,
+  readMessages,
+  ackWarning,
   setAppLike,
   markInstalled,
   saveFavorite,

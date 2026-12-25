@@ -53,6 +53,6 @@ export default {
     url: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
     // à pied (« Retrouver ma voiture »)
     footUrl: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/',
-    attribution: 'Itinéraire : OSRM / FOSSGIS, données © OpenStreetMap',
+    credit: 'Trajet : OSRM / FOSSGIS', // affiché avec les sources de la carte
   },
 };

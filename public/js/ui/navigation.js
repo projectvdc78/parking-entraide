@@ -1,7 +1,6 @@
-// Guidage jusqu'à la place : trajet sur la carte, prochaine consigne en grand, voix,
-// recalcul si l'on s'écarte du trajet, et ouverture possible dans Waze / Google Maps / Plans.
+// Guidage jusqu'à la place : prochaine consigne en grand sur la carte, voix, recalcul si l'on
+// s'écarte du trajet, et ouverture possible dans Waze / Google Maps / Plans.
 import { html, useEffect, useRef, useState } from '../../vendor/htm-preact.js';
-import CONFIG from '../../config.js';
 import { fetchRoute, externalNavLinks } from '../services/routing.js';
 import { routeProgress, isOffRoute, stepText, spokenDistance, stepIcon } from '../core/route.js';
 import { distanceM } from '../core/geo.js';
@@ -97,50 +96,50 @@ function useVoiceGuidance(nav, active) {
   }, [active, nav?.version, nav?.progress?.nextIndex, Math.round((nav?.progress?.toNextM || 0) / 10), nav?.arrived]);
 }
 
-function ExternalNav({ target, mode }) {
-  return externalNavLinks(target, mode).map((l) => html`<a class="btn btn-ghost btn-sm" href=${l.href} target="_blank" rel="noopener" data-nav=${l.id}>${l.label}</a>`);
+/** Liens vers Waze, Google Maps, Plans (nouvel onglet ou appli installée). */
+export function ExternalNav({ target, mode, big = false }) {
+  return externalNavLinks(target, mode).map(
+    (l) => html`<a class=${`btn btn-ghost${big ? ' btn-wide' : ' btn-sm'}`} href=${l.href} target="_blank" rel="noopener" data-nav=${l.id}>${l.label}</a>`,
+  );
+}
+
+/** Voix coupée ou rétablie (bouton sur la carte). */
+export function VoiceButton() {
+  const [, force] = useState(0);
+  if (!voiceSupported()) return null;
+  const on = voiceEnabled();
+  return html`<button
+    type="button"
+    class="map-btn"
+    aria-pressed=${on ? 'true' : 'false'}
+    aria-label=${on ? 'Couper la voix' : 'Activer la voix'}
+    onClick=${() => (unlockSpeech(), setVoiceEnabled(!on), force((x) => x + 1))}
+  >${on ? '🔊' : '🔇'}</button>`;
 }
 
 /**
- * Panneau de guidage.
- * @param {{ nav: object, voice?: boolean, onStop?: Function }} p  voice : consignes lues à voix haute
+ * Consigne en grand, posée en haut de la carte : on la lit d'un coup d'œil, et elle reste visible
+ * quand la carte est agrandie. Lue à voix haute si la voix est activée.
  */
-export function NavPanel({ nav, voice = true, onStop = null }) {
-  const [, force] = useState(0);
-  const voiceOn = voice && voiceSupported() && voiceEnabled();
-  useVoiceGuidance(nav, voiceOn);
+export function NavBanner({ nav }) {
+  useVoiceGuidance(nav, voiceSupported() && voiceEnabled());
   if (!nav) return null;
   const p = nav.progress;
   let main;
   if (nav.arrived) {
-    main = html`<div class="nav-next"><span class="nav-arrow" aria-hidden="true">${nav.target.goal === 'car' ? '🚗' : 'P'}</span><div class="nav-instruction">Vous êtes arrivé : ${goalOf(nav.target).here}.</div></div>`;
+    main = html`<span class="nav-arrow" aria-hidden="true">${nav.target.goal === 'car' ? '🚗' : 'P'}</span>
+      <div class="nav-text"><div class="nav-instruction">Vous êtes arrivé : ${goalOf(nav.target).here}.</div></div>`;
   } else if (p?.next) {
-    main = html`<div class="nav-next">
-        <span class="nav-arrow" aria-hidden="true">${ARROWS[stepIcon(p.next)]}</span>
-        <div>
-          <div class="nav-dist">${distanceText(p.toNextM)}</div>
-          <div class="nav-instruction">${stepText(p.next)}</div>
-        </div>
+    main = html`<span class="nav-arrow" aria-hidden="true">${ARROWS[stepIcon(p.next)]}</span>
+      <div class="nav-text">
+        <div class="nav-dist">${distanceText(p.toNextM)}</div>
+        <div class="nav-instruction">${stepText(p.next)}</div>
       </div>
-      <div class="muted small nav-meta">Reste ${distanceText(p.remainingM)} · environ ${minutesText(Math.max(1, Math.round(p.remainingS / 60)))}</div>`;
+      <div class="nav-left"><b>${minutesText(Math.max(1, Math.round(p.remainingS / 60)))}</b><span>${distanceText(p.remainingM)}</span></div>`;
   } else if (nav.status === 'error') {
-    main = html`<p class="nav-instruction">Itinéraire indisponible pour le moment (nouvel essai automatique).</p>`;
+    main = html`<div class="nav-text"><div class="nav-instruction small">Itinéraire indisponible pour le moment (nouvel essai automatique).</div></div>`;
   } else {
-    main = html`<p class="muted">${p === null && nav.status === 'ok' ? 'En attente de votre position…' : 'Calcul de l’itinéraire…'}</p>`;
+    main = html`<div class="nav-text"><div class="nav-instruction small">${p === null && nav.status === 'ok' ? 'En attente de votre position…' : 'Calcul de l’itinéraire…'}</div></div>`;
   }
-  const foot = nav.mode === 'foot';
-  return html`<div class=${`nav-panel${foot ? ' nav-foot' : ''}`} role="region" aria-label=${goalOf(nav.target).aria}>
-    ${main}
-    <div class="nav-actions">
-      ${voice && voiceSupported()
-        ? html`<button type="button" class="btn btn-ghost btn-sm" aria-pressed=${voiceOn ? 'true' : 'false'} onClick=${() => (unlockSpeech(), setVoiceEnabled(!voiceEnabled()), force((x) => x + 1))}>
-            ${voiceOn ? '🔊 Voix' : '🔇 Voix coupée'}
-          </button>`
-        : null}
-      <${ExternalNav} target=${nav.target} mode=${nav.mode} />
-      ${onStop ? html`<button type="button" class="btn btn-ghost btn-sm" onClick=${onStop}>Arrêter le guidage</button>` : null}
-    </div>
-    ${foot ? null : html`<p class="muted small">Avec Waze ou Google Maps, revenez sur Parkavoo en arrivant pour confirmer.</p>`}
-    ${CONFIG.routing?.attribution ? html`<p class="muted tiny">${CONFIG.routing.attribution}</p>` : null}
-  </div>`;
+  return html`<div class=${`nav-banner${nav.mode === 'foot' ? ' nav-foot' : ''}`} role="region" aria-label=${goalOf(nav.target).aria}>${main}</div>`;
 }

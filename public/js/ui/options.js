@@ -31,9 +31,9 @@ export const REPORT_OPTIONS = [
 
 /** §10 */
 export const DELAY_OPTIONS = [
-  { value: 'now', label: 'MAINTENANT' },
+  { value: 'now', label: 'Maintenant', wide: true },
   ...RULES.departureDelaysMin.filter((d) => d > 0).map((d) => ({ value: d, label: `${d} min` })),
-  { value: 'perso', label: 'PERSONNALISÉ' },
+  { value: 'perso', label: 'Autre' },
 ];
 
 export const DISTANCE_OPTIONS = [

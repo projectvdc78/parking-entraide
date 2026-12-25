@@ -3,12 +3,14 @@
 // En simulation, un « pilote automatique » peut déplacer la position vers une cible
 // (la place réservée en voiture, ou sa propre voiture à pied), à vitesse réglable.
 
-import { moveTowards, distanceM } from '../core/geo.js';
+import { moveTowards, distanceM, bearingDeg } from '../core/geo.js';
 
 const SIM_KEY = 'pe-sim-pos';
 const LAST_KEY = 'pe-last-pos'; // dernière position GPS connue (centrage de la carte au démarrage)
 const SPEED_KEY = 'pe-sim-speed';
 let MODE_KEY = 'pe-pos-mode';
+const HEADING_MIN_MPS = 1; // plus lent : le cap donné par le GPS n'a pas de sens
+const HEADING_MIN_M = 8; // sans cap fourni : direction entre deux points assez éloignés
 
 export class PositionService {
   constructor({ defaultCenter, allowSim = true, defaultMode = 'gps', timeScale = () => 1, scope = '' }) {
@@ -43,12 +45,33 @@ export class PositionService {
     for (const cb of this.listeners) cb(this.get());
   }
 
-  /** Position courante : { lat, lng, acc, sim } ou null. */
+  /** Position courante : { lat, lng, acc, sim, heading, speed } ou null. heading : cap en degrés, ou null. speed : m/s. */
   get() {
-    if (this.mode === 'sim') return { lat: this.simPos.lat, lng: this.simPos.lng, acc: 5, sim: true };
+    if (this.mode === 'sim') return { lat: this.simPos.lat, lng: this.simPos.lng, acc: 5, sim: true, heading: this.simHeading ?? null, speed: this.simSpeed || 0 };
     const f = this.gps.fix;
     if (!f || Date.now() - f.at > 120000) return null;
-    return { lat: f.lat, lng: f.lng, acc: f.acc, sim: false };
+    return { lat: f.lat, lng: f.lng, acc: f.acc, sim: false, heading: f.heading, speed: f.speed };
+  }
+
+  /** Position envoyée au serveur : ni le cap, ni la vitesse. */
+  forServer() {
+    const p = this.get();
+    return p && { lat: p.lat, lng: p.lng, acc: p.acc, sim: p.sim };
+  }
+
+  /** Cap et vitesse : ceux du GPS s'il les donne, sinon calculés entre deux positions assez éloignées. */
+  motion(coords, now) {
+    const p = { lat: coords.latitude, lng: coords.longitude };
+    const prev = this.anchor;
+    let speed = Number.isFinite(coords.speed) && coords.speed >= 0 ? coords.speed : null;
+    let heading = this.gps.fix?.heading ?? null;
+    const d = prev ? distanceM(prev, p) : 0;
+    const far = prev && d >= Math.max(HEADING_MIN_M, Math.min(coords.accuracy || 0, 40) / 2);
+    if (speed == null) speed = far && now > prev.at ? Math.min(d / ((now - prev.at) / 1000), 60) : now - (prev?.at || now) > 10000 ? 0 : this.gps.fix?.speed || 0;
+    if (Number.isFinite(coords.heading) && speed >= HEADING_MIN_MPS) heading = coords.heading;
+    else if (far) heading = bearingDeg(prev, p);
+    if (!prev || far) this.anchor = { ...p, at: now };
+    return { heading, speed };
   }
 
   /** Dernière position connue (même ancienne), seulement pour centrer la carte. */
@@ -97,7 +120,7 @@ export class PositionService {
         if (id !== this.watchId) return;
         this.gps = {
           status: 'ok',
-          fix: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now() },
+          fix: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now(), ...this.motion(p.coords, Date.now()) },
           error: null,
         };
         this.saveLast(this.gps.fix);
@@ -258,6 +281,7 @@ export class PositionService {
     const now = Date.now();
     const dt = Math.min(now - this.lastStep, 5000);
     this.lastStep = now;
+    this.simSpeed = 0;
     if (this.mode !== 'sim' || !this.target || !this.speed) return;
     let meters = (this.target.mPerMin * this.speed * this.timeScale() * dt) / 60000;
     let next = this.simPos;
@@ -271,6 +295,9 @@ export class PositionService {
       this.pathIdx++;
     }
     if (next.lat === this.simPos.lat && next.lng === this.simPos.lng) return;
+    const moved = distanceM(this.simPos, next);
+    if (moved > 0.5) this.simHeading = bearingDeg(this.simPos, next);
+    this.simSpeed = dt ? (moved * 1000) / dt : 0;
     this.simPos = next;
     localStorage.setItem(SIM_KEY, JSON.stringify(this.simPos));
     this.emit();

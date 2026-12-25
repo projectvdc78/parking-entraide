@@ -18,7 +18,7 @@
 import { createState } from '../public/js/core/engine.js';
 
 /** Collections « identifiant → objet » : une ligne par objet. */
-export const LIVE_COLLECTIONS = ['users', 'vehicles', 'parkings', 'spots', 'searches', 'offers', 'reservations', 'sharing', 'inbox'];
+export const LIVE_COLLECTIONS = ['users', 'vehicles', 'parkings', 'spots', 'searches', 'offers', 'reservations', 'chats', 'sharing', 'inbox'];
 const COLLECTIONS = new Set(LIVE_COLLECTIONS);
 const NOT_STORED = new Set(['positions']);
 

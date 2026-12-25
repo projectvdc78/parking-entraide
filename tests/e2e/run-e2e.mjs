@@ -224,7 +224,30 @@ async function shot(page, label) {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${page.label}-${label}.png` });
 }
 
-async function onboard(page, pseudo, vehicle, { viaGoogle = null, plate } = {}) {
+/** Tout tient sur une page, même sur un petit téléphone : aucun bouton à aller chercher en défilant. */
+async function fits(page, what) {
+  const before = page.viewportSize();
+  for (const size of [{ width: 360, height: 640 }, { width: 375, height: 560 }]) {
+    await page.setViewportSize(size);
+    // (« position simulée » et sa vitesse n'existent que dans les tests)
+    const tag = await page.addStyleTag({ content: '.sim-controls{display:none!important}' });
+    await page.waitForTimeout(150);
+    const hidden = await page.evaluate(() => {
+      const panel = document.querySelector('.panel').getBoundingClientRect();
+      return [...document.querySelectorAll('.panel button, .panel a')]
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return r.height && (r.bottom > innerHeight + 1 || r.top < panel.top - 1);
+        })
+        .map((e) => e.innerText.trim());
+    });
+    await tag.evaluate((t) => t.remove());
+    assert.deepEqual(hidden, [], `${what} (${size.width}×${size.height}) : boutons cachés`);
+  }
+  await page.setViewportSize(before);
+}
+
+async function onboard(page, pseudo, vehicle, { viaGoogle = null, plate, keepFounder = false } = {}) {
   if (viaGoogle) {
     await googleClick(page, viaGoogle);
     await until(page, 'pseudo demandé après Google', async () => /Choisissez votre pseudonyme/.test(await text(page)), 10);
@@ -237,6 +260,12 @@ async function onboard(page, pseudo, vehicle, { viaGoogle = null, plate } = {}) 
   await acceptTerms(page);
   await click(page, 'Créer mon profil', 600);
   await finishVehicle(page, vehicle, plate);
+  if (!keepFounder) await closeFounder(page);
+}
+
+/** Fenêtre « Vous êtes membre fondateur » (une seule fois par téléphone). */
+async function closeFounder(page) {
+  if (await button(page, /^Continuer$/).isVisible()) await click(page, /^Continuer$/, 300);
 }
 
 /** Case « J'ai 18 ans ou plus et j'accepte les conditions d'utilisation » : obligatoire pour créer le profil. */
@@ -294,12 +323,15 @@ async function scenarioOnline(browser) {
   await onboard(paul, 'Paul', 'Renault Captur 2023 rouge', { plate: 'gh 482 kl' });
   await onboard(lea, 'Léa', 'Peugeot 208 2021 blanche', { plate: 'FT-317-BX' });
 
+  await fits(paul, 'accueil');
   await announce(paul, '10 min');
+  await fits(paul, 'départ annoncé');
   await searchHere(lea);
   await until(lea, 'proposition reçue', async () => /je veux cette place/i.test(await text(lea)), 20);
   await until(lea, 'itinéraire affiché avec la proposition', async () => /Itinéraire sur la carte : [\d,]+ k?m par la route/.test(await text(lea)), 10);
   assert.ok((await lea.locator('path.route-line').count()) >= 1, 'trajet dessiné sur la carte');
   await shot(lea, 'proposition');
+  await fits(lea, 'proposition');
   await click(lea, 'Je veux cette place', 800);
 
   await until(paul, 'demande au donneur (§16)', async () => /Peugeot 208 blanche souhaite récupérer votre place/.test(await text(paul)), 20);
@@ -318,15 +350,59 @@ async function scenarioOnline(browser) {
   // Guidage de Léa jusqu'à la place : prochaine consigne, voix, trajet, liens Waze / Google Maps
   // (le point de départ simulé est tiré au hasard : virage à droite ou à gauche)
   await until(lea, 'guidage affiché', async () => /Tournez à (droite|gauche), Rue de la Place/.test(await text(lea)), 10);
-  assert.match(await text(lea), /Reste [\d,]+ k?m · environ \d+ min/);
+  assert.match(await lea.locator('.nav-banner .nav-left').innerText(), /^\d+ min\s+[\d,]+ k?m$/, 'temps et distance restants');
   assert.ok((await lea.locator('path.route-line').count()) >= 1, 'trajet sur la carte pendant la réservation');
   const spoken = await lea.evaluate(() => window.__spoken);
   assert.ok(spoken.some((t) => /^C'est parti : \d+ min jusqu'à la place\. Dans [\d,]+ (mètres|kilomètres?), tournez à (droite|gauche), Rue de la Place\.$/.test(t)), `voix : ${JSON.stringify(spoken)}`);
+  // la carte suit Léa : flèche dans le sens de la marche ; tout le trajet sur demande, puis recentrage
+  const onMap = () =>
+    lea.evaluate(() => {
+      const m = document.querySelector('.map').getBoundingClientRect();
+      const a = document.querySelector('.me-mark').getBoundingClientRect();
+      const top = document.querySelector('.nav-banner').getBoundingClientRect().bottom;
+      return { x: a.left > m.left && a.right < m.right, y: a.top > top - 10 && a.bottom < m.bottom, zoom: Number(/\/(\d+)\/\d+\/\d+\.png/.exec([...document.querySelectorAll('.leaflet-tile')].at(-1)?.src || '')?.[1] || 0) };
+    });
+  await until(lea, 'flèche de direction', async () => (await lea.locator('.me-mark.turned').count()) === 1, 15);
+  assert.deepEqual([(await onMap()).x, (await onMap()).y], [true, true], 'Léa visible sur la carte, sous la consigne');
+  await click(lea, 'Voir tout le trajet', 500);
+  await click(lea, 'Me recentrer', 500);
+  assert.equal(await button(lea, 'Voir tout le trajet').isVisible(), true);
+  await fits(lea, 'échange, celui qui arrive');
+  await fits(paul, 'échange, celui qui part');
+
+  // Messages : Léa est dans les bouchons, Paul l'attend 5 minutes de plus
+  const limit = async () => /tolérance jusqu'à (\d+ h \d+)/.exec(await text(lea))[1];
+  const before = await limit();
+  await click(lea, /Message/, 400);
+  await click(lea, /Je suis dans les bouchons/, 600);
+  await until(lea, 'message affiché', async () => /Je suis dans les bouchons/.test(await lea.locator('.bubble.mine').innerText()), 5);
+  await until(paul, 'message reçu', async () => /Je suis dans les bouchons, j’aurai un peu de retard/.test(await paul.locator('.msg-strip').innerText().catch(() => '')), 15);
+  await fits(paul, 'message reçu');
+  await shot(paul, 'message');
+  await click(paul, /Répondre/, 400);
+  await click(paul, /Je vous attends 5 minutes de plus/, 600);
+  // un message insultant n'est pas envoyé
+  await paul.waitForTimeout(2000); // 2 s au moins entre deux messages
+  await paul.getByLabel('Votre message').fill('Dépêche-toi connard');
+  await click(paul, /^Envoyer$/, 600);
+  assert.match(await paul.locator('.chat-warn').innerText(), /Message non envoyé : pas d’insulte/);
+  await paul.getByLabel('Votre message').fill('Je suis devant la <b>pharmacie</b>');
+  await click(paul, /^Envoyer$/, 600);
+  await until(lea, 'réponses de Paul', async () => /Je vous attends 5 minutes de plus[\s\S]*Je suis devant la/.test(await lea.locator('.chat-list').innerText()), 15);
+  assert.doesNotMatch(await lea.locator('.chat-list').innerText(), /connard/);
+  await until(paul, '« Vu »', async () => /Vu/.test(await paul.locator('.chat-list').innerText()), 15);
+  await shot(lea, 'conversation');
+  for (const p of [paul, lea]) await p.keyboard.press('Escape');
+  await lea.waitForTimeout(300);
+  assert.notEqual(await limit(), before, 'heure limite repoussée');
+
+  await click(lea, /Waze, Maps/, 400);
   const waze = await lea.locator('a[data-nav="waze"]').getAttribute('href');
   assert.equal(waze, 'https://waze.com/ul?ll=48.856600,2.352200&navigate=yes');
   assert.match(await lea.locator('a[data-nav="gmaps"]').getAttribute('href'), /destination=48\.856600,2\.352200&travelmode=driving/);
+  await click(lea, 'Rester dans Parkavoo', 300);
   assert.equal(lea.routeCalls.length, 1, 'un seul calcul : la proposition et la réservation partagent le trajet');
-  assert.equal(await paul.locator('.nav-panel').count(), 0, 'pas de guidage pour celui qui part');
+  assert.equal(await paul.locator('.nav-banner').count(), 0, 'pas de guidage pour celui qui part');
   await shot(lea, 'reservation');
   await shot(paul, 'reservation');
 
@@ -427,6 +503,7 @@ async function scenarioGoogle(browser) {
   await acceptTerms(a);
   await click(a, 'Créer mon profil', 600);
   await finishVehicle(a, 'Renault Captur 2023 rouge');
+  await closeFounder(a);
   await a.locator('button.me').click();
   await until(a, 'compte lié affiché', async () => /Lié à votre compte Google/.test(await text(a)), 5);
   await shot(a, 'profil-google');
@@ -435,6 +512,7 @@ async function scenarioGoogle(browser) {
   const b = await phone(browser, base, 'google-b', { mode: 'online' });
   await googleClick(b, await g.token({ sub: 'G-100', given_name: 'Paul' }));
   await until(b, 'profil retrouvé', async () => /JE CHERCHE UNE PLACE/i.test(await text(b)), 10);
+  await closeFounder(b);
   await b.locator('button.me').click();
   await b.waitForTimeout(300);
   assert.equal(await b.locator('.overlay input.input').first().inputValue(), 'PaulG');
@@ -520,7 +598,7 @@ async function scenarioPushRefreshMap(browser) {
 
     // 2. Carte : plus grande, et en plein écran sur demande
     const h = await zoe.locator('.map').evaluate((el) => el.getBoundingClientRect().height);
-    assert.ok(h >= 0.45 * 800, `carte de l'accueil assez grande (${h}px)`);
+    assert.ok(h >= 0.3 * 800, `carte de l'accueil assez grande (${h}px)`);
     await click(zoe, 'Agrandir la carte', 400);
     assert.ok((await zoe.locator('.map').evaluate((el) => el.getBoundingClientRect().height)) > 700, 'carte en plein écran');
     assert.equal(await zoe.locator('.panel').isVisible(), false);
@@ -620,10 +698,10 @@ async function scenarioReportGuidance(browser) {
   await until(bob, 'consigne vocale', async () => (await bob.evaluate(() => window.__spoken)).some((t) => /tournez à (droite|gauche)/.test(t)), 5);
 
   // la voix se coupe d'un appui
-  await click(bob, /^🔊 Voix$/);
-  assert.match(await text(bob), /Voix coupée/);
+  await click(bob, 'Couper la voix');
+  assert.ok(await button(bob, 'Activer la voix').isVisible());
   await click(bob, 'Arrêter le guidage', 400);
-  assert.equal(await bob.locator('.nav-panel').count(), 0);
+  assert.equal(await bob.locator('.nav-banner').count(), 0);
   assert.equal(await bob.locator('path.route-line').count(), 0, 'trajet effacé');
   await click(bob, 'Arrêter la recherche', 600);
   return [ana, bob];
@@ -676,7 +754,7 @@ async function scenarioExtras(browser) {
   await zoe.locator('.time-range input').nth(0).fill('00:00');
   await zoe.locator('.time-range input').nth(1).fill('00:00');
   await click(zoe, 'Créer l’alerte', 800);
-  await until(zoe, 'alerte créée', async () => /1 alerte active/.test(await text(zoe)), 10);
+  await until(zoe, 'alerte créée', async () => (await button(zoe, 'Alertes : 1 alerte active').count()) === 1, 10);
   await announce(max, '10 min');
   await until(zoe, 'alerte reçue', async () => /Une place va se libérer à \d+ m de « Maison » \(dans 10 min\)/.test(await text(zoe)), 40);
   await click(zoe, 'Chercher une place là-bas', 600);
@@ -726,7 +804,7 @@ async function scenarioReferralInstall(browser) {
   const paul = await phone(browser, base, 'paul-parrain', { mode: 'online', pos: { lat: 48.85, lng: 2.34 } });
   // membres fondateurs : annoncé avant l'inscription, avec le vrai prochain numéro
   await until(paul, 'prochain numéro de fondateur', async () => /Prochain numéro : n° \d+/.test(await text(paul)), 10);
-  await onboard(paul, 'Paul', 'Renault Captur 2023 rouge');
+  await onboard(paul, 'Paul', 'Renault Captur 2023 rouge', { keepFounder: true });
   assert.match(await text(paul), /Vous êtes membre fondateur/);
   const label = await paul.locator('canvas.founder-ticket').getAttribute('aria-label');
   const founder = Number(/^Carte de membre fondateur n° (\d+)$/.exec(label)[1]);
@@ -742,7 +820,7 @@ async function scenarioReferralInstall(browser) {
   await shot(paul, 'fondateur');
   await click(paul, /^Continuer$/, 300);
   assert.doesNotMatch(await text(paul), /Vous êtes membre fondateur/);
-  assert.match(await text(paul), /Invitez un ami/);
+  assert.ok(await button(paul, 'Inviter').isVisible());
   await paul.locator('button.me').click();
   await paul.waitForTimeout(300);
   assert.equal(await paul.locator('canvas.founder-ticket').getAttribute('aria-label'), label, 'même numéro dans le profil');

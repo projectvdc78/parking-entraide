@@ -148,37 +148,38 @@ p {
   padding: 4px;
   font-size: 0.85rem;
 }
+/* Tout sur une page : le panneau prend la place de son contenu, la carte prend tout le reste.
+   Si l'écran est vraiment petit, la carte garde une hauteur minimale et le panneau défile. */
 .map-wrap {
   position: relative;
-  flex: 0 0 auto;
+  flex: 1 1 0;
+  min-height: 24vh;
+  min-height: 24dvh;
   /* garde les couches de Leaflet (z-index jusqu'à 1000) sous les fenêtres de l'appli */
   isolation: isolate;
 }
+.guiding .map-wrap {
+  min-height: 32vh;
+  min-height: 32dvh;
+}
+.screen-search-form .map-wrap,
+.screen-give-form .map-wrap,
+.screen-report-form .map-wrap,
+.screen-alert-form .map-wrap {
+  min-height: 16vh;
+  min-height: 16dvh;
+}
+.map-is-full .map-wrap {
+  min-height: 0;
+}
 .map {
-  width: 100%;
+  position: absolute;
+  inset: 0;
   background: #dbe4ee;
-  transition: height 0.25s ease;
 }
 .map-canvas {
   width: 100%;
   height: 100%;
-}
-/* carte plus grande qu'avant ; le bouton « Agrandir » l'ouvre en plein écran */
-.map-large {
-  height: 55vh;
-  height: 55dvh;
-}
-.map-medium {
-  height: 48vh;
-  height: 48dvh;
-}
-.map-small {
-  height: 36vh;
-  height: 36dvh;
-}
-.map-full {
-  height: calc(100vh - 56px);
-  height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
 }
 .map-is-full .panel {
   display: none;
@@ -194,9 +195,70 @@ p {
   color: var(--ink);
   font-weight: 800;
   font-size: 0.9rem;
+  min-height: 44px;
+  min-width: 44px;
   padding: 8px 12px;
   box-shadow: var(--shadow);
   cursor: pointer;
+}
+.guiding .map-grow-text {
+  display: none;
+}
+/* boutons ronds sur la carte : recentrer, tout le trajet, voix */
+.map-tools {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  z-index: 445;
+  display: grid;
+  gap: 8px;
+}
+.guiding .map-tools {
+  top: auto;
+  bottom: 24px;
+}
+.map-is-full .map-tools {
+  top: auto;
+  bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+}
+.map-btn {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.25rem;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.map-btn svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.map-btn.on {
+  background: var(--blue);
+  color: #fff;
+}
+/* en guidage : deux doigts suffisent pour zoomer, les boutons laissent voir la route */
+.guiding .leaflet-control-zoom {
+  display: none;
+}
+/* fond de carte adouci : la route et la flèche ressortent */
+.guiding .leaflet-tile-pane {
+  filter: saturate(0.55) brightness(1.05);
+}
+.leaflet-container .leaflet-control-attribution {
+  font-size: 10px;
+  line-height: 1.3;
+  padding: 0 4px;
 }
 .map-shrink {
   position: absolute;
@@ -335,7 +397,7 @@ p {
 .sim-badge {
   position: absolute;
   left: 8px;
-  bottom: 52px; /* au-dessus du bouton « Agrandir » */
+  bottom: 58px; /* au-dessus du bouton « Agrandir » */
   z-index: 440;
   background: rgb(109 40 217 / 90%);
   color: #fff;
@@ -349,6 +411,13 @@ p {
   overflow-y: auto;
   padding: 12px 12px calc(16px + var(--safe-b));
   -webkit-overflow-scrolling: touch;
+}
+.map-wrap ~ .panel {
+  flex: 0 1 auto;
+  padding: 8px 12px calc(8px + var(--safe-b));
+}
+.map-wrap ~ .panel .sticky-actions {
+  bottom: calc(-8px - var(--safe-b));
 }
 .screen-onboarding .panel {
   padding-top: 16px;
@@ -380,9 +449,20 @@ p {
   outline: 3px solid #f59e0b;
   outline-offset: 2px;
 }
+.btn-wide {
+  width: 100%;
+}
+/* précision sous le texte d'un gros bouton */
+.btn-sub {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
 .btn-big {
   width: 100%;
-  min-height: 64px;
+  min-height: 58px;
   font-size: 1.12rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -738,10 +818,95 @@ p {
 .sticky-actions {
   position: sticky;
   bottom: calc(-16px - var(--safe-b));
-  background: linear-gradient(to bottom, rgb(241 245 249 / 0%), var(--bg) 18%);
-  padding: 12px 0 calc(8px + var(--safe-b));
+  background: linear-gradient(to bottom, rgb(241 245 249 / 0%), var(--bg) 14%);
+  padding: 8px 0 calc(6px + var(--safe-b));
   display: grid;
   gap: 4px;
+}
+/* deux boutons côte à côte : le principal est plus large */
+.sticky-actions.duo {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.duo .btn {
+  margin: 0;
+  padding: 8px 12px;
+}
+.duo .btn-ghost {
+  white-space: nowrap;
+}
+.duo .btn-big {
+  font-size: 1rem;
+  line-height: 1.15;
+}
+.duo-even .btn {
+  padding: 8px;
+  font-size: 0.95rem;
+  line-height: 1.15;
+}
+.row > .btn-big {
+  width: auto;
+  flex: 1 1 0;
+  margin: 0;
+}
+.duo-even {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+/* rangée de boutons « icône + mot » : tous visibles d'un coup */
+.tools {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 5px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tool-ico {
+  position: relative;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.tool-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.tool-danger {
+  color: var(--red);
+}
+.tool-badge {
+  position: absolute;
+  top: -6px;
+  left: calc(100% - 6px);
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
 }
 /* L'hébergeur (Netlify, offre gratuite) affiche un badge « Powered by Netlify » en bas à droite,
    impossible à masquer : on garde la place en dessous pour que les boutons restent au-dessus. */
@@ -948,19 +1113,29 @@ p {
 .proposal-card {
   background: #fff;
   border: 3px solid var(--blue);
-  border-radius: 20px;
-  padding: 16px;
+  border-radius: 18px;
+  padding: 10px 12px;
   display: grid;
-  gap: 8px;
+  gap: 4px;
   box-shadow: var(--shadow);
+}
+.proposal-card .sticky-actions {
+  background: #fff;
+  padding: 4px 0 2px;
+  bottom: calc(-8px - var(--safe-b));
+}
+.proposal-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 .proposal-title {
   font-weight: 900;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   color: var(--blue);
 }
 .proposal-big {
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   font-weight: 700;
 }
 .countdown {
@@ -969,7 +1144,7 @@ p {
   border-radius: 999px;
   background: var(--bg);
   overflow: hidden;
-  margin: 6px 0;
+  margin: 4px 0;
 }
 .countdown-bar {
   position: absolute;
@@ -987,14 +1162,57 @@ p {
 }
 
 /* ---------- réservation ---------- */
+/* message reçu, en haut du panneau */
+.msg-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 2px solid var(--blue);
+  border-radius: 14px;
+  background: #eff6ff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.msg-ico {
+  font-size: 1.4rem;
+}
+.msg-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  font-size: 1.05rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.msg-text b {
+  font-size: 0.8rem;
+  color: var(--blue);
+}
+.msg-reply {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.reservation .banner {
+  margin: 0 0 6px;
+  padding: 7px 10px;
+}
 .res-head {
   display: grid;
-  gap: 2px;
-  margin-bottom: 8px;
+  gap: 1px;
+  margin-bottom: 6px;
 }
 .res-tag {
-  font-weight: 900;
-  font-size: 1.1rem;
+  font-weight: 800;
   color: var(--blue);
 }
 .res-tag.green {
@@ -1003,15 +1221,27 @@ p {
 .spot-vehicle {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   background: #fff;
   border-radius: 14px;
-  padding: 10px 12px;
+  padding: 7px 10px;
   box-shadow: var(--shadow);
 }
 .spot-vehicle .swatch {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+.spot-text {
+  flex: 1;
+  min-width: 0;
+}
+.spot-who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.2;
 }
 .plate-line {
   display: flex;
@@ -1020,14 +1250,16 @@ p {
   margin: 3px 0;
 }
 .vehicle-label {
-  font-size: 1.2rem;
+  font-size: 1.08rem;
+  line-height: 1.2;
 }
 .giver-status {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 10px 0 4px;
+  gap: 8px;
+  margin: 0;
   font-size: 1.05rem;
+  line-height: 1.25;
 }
 .gs-dot {
   width: 14px;
@@ -1050,7 +1282,7 @@ p {
   font-weight: 800;
   color: var(--green);
   text-align: center;
-  margin: 10px 0;
+  margin: 6px 0 2px;
 }
 .sim-controls {
   display: flex;
@@ -1063,26 +1295,29 @@ p {
 }
 
 /* ---------- guidage jusqu'à la place ---------- */
-.nav-panel {
-  background: #1e3a8a;
-  color: #fff;
-  border-radius: 14px;
-  padding: 10px 12px;
-  margin: 8px 0 10px;
-  box-shadow: var(--shadow);
-}
-.nav-panel .muted {
-  color: #c7d2fe;
-}
-.nav-next {
+/* consigne posée en haut de la carte : lisible d'un coup d'œil */
+.nav-banner {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 446;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 14px;
+  background: #1e3a8a;
+  color: #fff;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 35%);
+}
+.nav-banner.nav-foot {
+  background: #5b21b6;
 }
 .nav-arrow {
   flex: 0 0 auto;
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
   background: #fff;
   color: #1e3a8a;
@@ -1092,37 +1327,40 @@ p {
   font-weight: 900;
   line-height: 1;
 }
+.nav-text {
+  flex: 1;
+  min-width: 0;
+}
 .nav-dist {
-  font-size: 1.6rem;
+  font-size: 1.45rem;
   font-weight: 900;
-  line-height: 1.1;
+  line-height: 1.05;
 }
 .nav-instruction {
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.nav-meta {
-  margin-top: 6px;
+.nav-left {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: end;
+  padding-left: 10px;
+  border-left: 1px solid rgb(255 255 255 / 30%);
+  font-size: 0.85rem;
 }
-.nav-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.nav-panel .btn-ghost {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.35);
-}
-.nav-panel p.small {
-  margin: 6px 0 0;
-}
-.nav-panel p.tiny {
-  margin: 2px 0 0;
+.nav-left b {
+  font-size: 1.1rem;
 }
 .nav-report {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
+}
+.nav-report p {
+  margin: 2px 0;
 }
 .leaflet-overlay-pane path.route-line {
   stroke-linecap: round;
@@ -1154,6 +1392,128 @@ p {
 }
 .modal-success {
   border-top: 6px solid var(--green);
+}
+.modal-chat {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 90dvh;
+  padding: 12px 12px calc(8px + var(--safe-b));
+}
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.chat-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.chat-close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.chat-list {
+  flex: 1 1 auto;
+  min-height: 84px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.chat-empty {
+  margin: auto;
+  text-align: center;
+}
+.bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--bg);
+  font-size: 1.05rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.bubble.mine {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--blue);
+  color: #fff;
+}
+.bubble-at {
+  display: block;
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+.chat-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.quick {
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 2px solid var(--blue);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.quick:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.quick:disabled {
+  opacity: 0.5;
+}
+.chat-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.chat-form .input {
+  flex: 1;
+  min-width: 0;
+}
+.chat-warn,
+.chat-off {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  background: var(--bg);
+}
+.chat-warn {
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 600;
+}
+.chat-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  margin-top: 4px;
+  font-size: 0.8rem;
 }
 @keyframes up {
   from {
@@ -1417,8 +1777,8 @@ p {
   border: 0;
 }
 .pin {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1472,18 +1832,49 @@ p {
   color: #fff;
   font-size: 1.4rem;
 }
-.pin-me {
-  width: 20px;
-  height: 20px;
-  margin: 8px;
-  border-radius: 50%;
-  background: #2563eb;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 6px rgb(37 99 235 / 25%);
+/* ma position : flèche dans le sens de la marche, ou point si le cap est inconnu */
+.me-mark {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  color: #2563eb;
 }
-.pin-me.sim {
-  background: var(--violet);
-  box-shadow: 0 0 0 6px rgb(109 40 217 / 25%);
+.me-mark.sim {
+  color: var(--violet);
+}
+.me-halo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.22;
+}
+.me-dot {
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: currentColor;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 40%);
+}
+.me-turn {
+  display: none;
+  position: absolute;
+  inset: 0;
+  transition: transform 0.4s ease-out;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 40%));
+}
+.me-mark.turned .me-turn {
+  display: block;
+}
+.me-mark.turned .me-dot,
+.me-mark.turned .me-halo {
+  display: none;
+}
+.me-arrow {
+  display: block;
+  width: 48px;
+  height: 48px;
 }
 .leaflet-container {
   font: inherit;
@@ -1946,33 +2337,69 @@ textarea:focus {
   min-height: 44px;
 }
 /* accueil : alertes et classement */
+.home .btn-big {
+  min-height: 54px;
+  margin: 0;
+  padding: 6px 14px;
+}
+.q-three {
+  grid-template-columns: repeat(3, 1fr) !important;
+}
+.q-three .chip-later {
+  grid-column: auto !important;
+}
+.founder-card .btn {
+  width: 100%;
+}
+.home .actions {
+  gap: 7px;
+  margin: 0 0 8px;
+}
+.home .banner,
+.home .card {
+  margin: 0 0 8px;
+  padding: 9px 11px;
+}
+.home .card p,
+.home .banner p {
+  margin: 0 0 4px;
+}
 .home-links {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 10px 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 8px 0 0;
 }
 .home-link {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 1px;
+  padding: 6px 2px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #fff;
   color: var(--ink);
   font: inherit;
-  text-align: left;
+  font-size: 0.78rem;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
-  box-shadow: var(--shadow);
-}
-.home-link > span:last-child {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 .home-link-icon {
-  font-size: 1.4rem;
+  position: relative;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+.home-foot {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.home-foot:empty {
+  display: none;
 }
 /* alertes */
 .days {
@@ -2092,8 +2519,8 @@ textarea:focus {
   margin: 0 0 6px;
 }
 /* retrouver ma voiture */
-.walk-card .nav-panel {
-  margin: 0;
+.walk-card p {
+  margin: 0 0 6px;
 }
 /* donner son avis */
 .feedback-text {
@@ -2163,4 +2590,143 @@ textarea:focus {
 }
 .terms-gate {
   padding-top: 8px;
+}
+
+/* ---------- tout sur une page : formulaires resserrés quand la carte est affichée ---------- */
+.map-wrap ~ .panel .section {
+  margin: 0 0 8px;
+}
+.map-wrap ~ .panel .section-title {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.map-wrap ~ .panel .chips {
+  margin: 4px 0;
+  gap: 6px;
+}
+.map-wrap ~ .panel .chip {
+  min-height: 46px;
+  padding: 5px 4px;
+}
+.map-wrap ~ .panel .chip-label {
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.map-wrap ~ .panel .place-actions {
+  margin-top: 6px;
+}
+.map-wrap ~ .panel .place-action {
+  min-height: 44px;
+  padding: 6px 8px;
+}
+.map-wrap ~ .panel .place-chosen {
+  align-items: center;
+  margin-top: 6px;
+  padding: 5px 10px;
+  flex-wrap: wrap;
+}
+.place-chosen .place-text {
+  flex: 1;
+  min-width: 0;
+}
+.place-chosen .place-save {
+  margin: 0;
+  padding: 6px 0;
+  white-space: nowrap;
+}
+.place-chosen .fav-form {
+  flex: 1 1 100%;
+}
+.map-wrap ~ .panel .check {
+  margin: 4px 0;
+}
+.hint-line {
+  margin: 2px 0 0;
+}
+.map-wrap ~ .panel .status-line {
+  margin: 0 0 6px;
+}
+.search-facts,
+.giving .card {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.search-facts p,
+.giving .card p {
+  margin: 4px 0 0;
+}
+.loc-help summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 4px 0;
+}
+.chip-wide {
+  grid-column: span 2;
+}
+.screen-search-form .map-grow-text,
+.screen-give-form .map-grow-text,
+.screen-report-form .map-grow-text,
+.screen-alert-form .map-grow-text,
+.screen-reservation .map-grow-text {
+  display: none;
+}
+.reservation .btn-big {
+  font-size: 1.02rem;
+  line-height: 1.15;
+  padding: 8px;
+}
+.home .chip {
+  min-height: 46px;
+  padding: 4px;
+}
+/* petits écrans (iPhone SE dans Safari…) : on resserre encore pour que tout reste visible */
+@media (max-height: 620px) {
+  .topbar {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 3px);
+    padding-bottom: 3px;
+  }
+  .map-wrap {
+    min-height: 88px;
+  }
+  .guiding .map-wrap {
+    min-height: 150px;
+  }
+  .home .btn-big {
+    min-height: 46px;
+    padding: 2px 14px;
+  }
+  .home .actions {
+    gap: 5px;
+  }
+  .act-icon {
+    height: 32px;
+  }
+  .tool {
+    min-height: 48px;
+    padding: 2px 4px;
+  }
+  .home-link {
+    padding: 3px 2px;
+  }
+  .home-foot {
+    display: none;
+  }
+  .reservation .btn-big {
+    min-height: 50px;
+    margin: 4px 0;
+  }
+  .map-wrap ~ .panel .chip {
+    min-height: 40px;
+    padding: 2px 4px;
+  }
+  .map-wrap ~ .panel .section-title .step {
+    width: 22px;
+    height: 22px;
+  }
+  .duo .btn-big {
+    min-height: 48px;
+  }
 }

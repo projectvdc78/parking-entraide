@@ -45,6 +45,13 @@ export function destinationPoint(p, meters, bearingDeg) {
   return offsetM(p, Math.sin(b) * meters, Math.cos(b) * meters);
 }
 
+/** Direction de `a` vers `b`, en degrés (0 = nord, 90 = est). */
+export function bearingDeg(a, b) {
+  const dx = rad(b.lng - a.lng) * Math.cos(rad((a.lat + b.lat) / 2));
+  const dy = rad(b.lat - a.lat);
+  return ((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360;
+}
+
 /** Avance de `meters` mètres de `from` vers `to` (sans dépasser `to`). */
 export function moveTowards(from, to, meters) {
   const d = distanceM(from, to);

@@ -46,7 +46,7 @@ async function boot() {
   const backend = new RemoteBackend(apiBase);
   const position = new PositionService({ defaultCenter: CONFIG.defaultCenter, allowSim: simAllowed, defaultMode: 'gps', scope: 'online' });
   if (position.mode === 'sim') position.seedSimFromGps();
-  backend.positionProvider = () => position.get();
+  backend.positionProvider = () => position.forServer();
 
   // Écran déjà connu : affichage immédiat, actualisation en arrière-plan
   if (backend.lastView) backend.init().catch(() => {});

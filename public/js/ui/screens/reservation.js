@@ -1,33 +1,30 @@
 // §17 à §28 — échange en cours, côté donneur et côté conducteur qui arrive.
 import { html, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Banner, Card, Modal, Swatch, Stepper, Plate } from '../components.js';
+import { Btn, Banner, Modal, Swatch, Stepper, Plate, Tools } from '../components.js';
 import { COLOR_SWATCH, clockText, minutesText, distanceText } from '../../core/format.js';
 import { distanceM } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
-import { NavPanel } from '../navigation.js';
+import { ExternalNav } from '../navigation.js';
 import { RatingBadge } from '../trust.js';
-import { FounderBadge } from '../founder.js';
+import { ChatSheet, MessageStrip, unreadMessages } from '../chat.js';
 
-function VehicleToSpot({ vehicle, pseudo, reliabilityLabel, rating, founder }) {
-  return html`<div class="spot-vehicle">
+/** La voiture à reconnaître : couleur, modèle, plaque, en une ligne. */
+function VehicleToSpot({ other }) {
+  const { vehicle, pseudo, reliabilityLabel, rating } = other;
+  return html`<div class="spot-vehicle" role="group" aria-label="À reconnaître">
     <${Swatch} color=${COLOR_SWATCH[vehicle?.color] || '#94a3b8'} />
-    <div>
-      <div class="muted small">À reconnaître</div>
+    <div class="spot-text">
       <b class="vehicle-label">${vehicle?.label || 'Véhicule'}</b>
-      ${vehicle?.plateHint ? html`<div class="plate-line"><span class="muted small">Plaque</span> <${Plate} plate=${vehicle.plateHint} /></div>` : null}
-      <div class="muted small">${pseudo} · fiabilité ${reliabilityLabel.toLowerCase()}</div>
-      <${RatingBadge} rating=${rating} />
-      <${FounderBadge} n=${founder} />
+      <div class="spot-who">
+        <span class="muted small">${pseudo} · fiabilité ${reliabilityLabel.toLowerCase()}${rating?.avg != null ? html` · <${RatingBadge} rating=${rating} />` : null}</span>
+        ${vehicle?.plateHint ? html`<${Plate} plate=${vehicle.plateHint} />` : null}
+      </div>
     </div>
   </div>`;
 }
 
-/** Signaler l'autre conducteur pendant l'échange (absent, agressif, véhicule différent…). */
-function FlagLink({ ctx, r }) {
-  return html`<button type="button" class="link-btn flag-link" onClick=${() => ctx.setModal({ type: 'flag', data: { resId: r.id, pseudo: r.other.pseudo } })}>
-    Signaler un problème avec ${r.other.pseudo}
-  </button>`;
-}
+const messageTool = (ctx, r) => ({ icon: '💬', label: 'Message', badge: unreadMessages(r.chat).length || null, onClick: () => ctx.setUi({ chat: true }) });
+const flag = (ctx, r) => ctx.setModal({ type: 'flag', data: { resId: r.id, pseudo: r.other.pseudo } });
 
 function SimControls({ ctx }) {
   if (ctx.position.mode !== 'sim') return null;
@@ -74,41 +71,57 @@ function SeekerView({ ctx, r }) {
   const [sheet, setSheet] = useState(null);
   const g = r.giverStatus;
   const lateLeft = Math.max(0, Math.ceil((r.toleranceUntil - ctx.now()) / 1000));
+  const here = r.nearSpot || r.seeker.arrived;
+  const guided = ctx.nav?.progress?.next && !ctx.nav.arrived && !here && !r.myConfirmed; // la carte affiche déjà distance et temps
   return html`<div class="reservation">
+    <${MessageStrip} ctx=${ctx} r=${r} />
+    ${r.otherConfirmed && !r.myConfirmed
+      ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Place transmise ». Garez-vous puis confirmez.</${Banner}>`
+      : r.dontBlock
+        ? html`<${Banner} tone="warn" icon="↻">${r.other.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : refaites un tour si nécessaire. L'échange reste actif.</${Banner}>`
+        : r.lateWarning
+          ? html`<${Banner} tone="danger" icon="!">Vous avez du retard : prévenez ${r.other.pseudo}. Sans nouvelles, l'échange risque d'être annulé dans ${Math.max(1, Math.ceil(lateLeft / 60))} min.</${Banner}>`
+          : null}
     <div class="res-head">
-      <span class="res-tag">Place trouvée</span>
-      <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}</span>
+      <div class=${`giver-status gs-${g.code}`}><span class="gs-dot" aria-hidden="true"></span><b>${g.text}</b></div>
+      <div class="muted small">
+        <span class="res-tag">Place trouvée</span> · arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}
+        ${guided ? null : html` · ${r.seeker.arrived ? 'vous êtes à proximité' : `encore ${minutesText(r.seeker.etaMin)}`}`}
+      </div>
     </div>
-    ${ctx.nav && !r.myConfirmed ? html`<${NavPanel} nav=${ctx.nav} />` : null}
-    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} founder=${r.other.founder} />
-    <div class=${`giver-status gs-${g.code}`}>
-      <span class="gs-dot" aria-hidden="true"></span><b>${g.text}</b>
-    </div>
-    ${ctx.nav?.progress?.next && !ctx.nav.arrived && !r.seeker.arrived && !r.myConfirmed
-      ? null // le guidage affiche déjà la distance et le temps par la route : pas deux chiffres différents
-      : html`<div class="eta-line">Vous : <b>${r.seeker.arrived ? 'à proximité de la place' : `environ ${minutesText(r.seeker.etaMin)}`}</b>${r.seeker.distM != null && !r.seeker.arrived ? html` <span class="muted">(${distanceText(r.seeker.distM)})</span>` : null}</div>`}
-
-    ${r.lateWarning
-      ? html`<${Banner} tone="danger" icon="!">Vous avez du retard. L'échange risque d'être annulé si vous n'arrivez pas dans les ${Math.ceil(lateLeft / 60)} prochaines minutes.</${Banner}>`
-      : null}
-    ${r.dontBlock
-      ? html`<${Banner} tone="warn" icon="↻">${r.other.pseudo} n'est pas encore prêt. Ne bloquez pas la rue : continuez et refaites un tour si nécessaire. L'échange reste actif.</${Banner}>`
-      : null}
-    ${r.otherConfirmed && !r.myConfirmed ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Place transmise ». Garez-vous puis confirmez.</${Banner}>` : null}
-    ${r.other.position?.approx ? html`<p class="muted small">Position de ${r.other.pseudo} approximative tant qu'il n'est pas près de sa voiture (confidentialité).</p>` : null}
-
+    <${VehicleToSpot} other=${r.other} />
     ${r.myConfirmed
       ? html`<${Banner} tone="info" icon="…">En attente de la confirmation de ${r.other.pseudo} (« Place transmise »). Sans réponse, la transmission sera validée automatiquement dans ${RULES.singleConfirmCloseMin} min.</${Banner}>`
-      : html`<${Btn} big kind="search" disabled=${!r.nearSpot && !r.seeker.arrived} busy=${ctx.busy === 'confirmTransmission'} onClick=${() => ctx.act('confirmTransmission')}>
-          Je suis garé
+      : html`<${Btn} big kind="search" disabled=${!here} busy=${ctx.busy === 'confirmTransmission'} onClick=${() => ctx.act('confirmTransmission')}>
+          <span>Je suis garé${here ? null : html`<span class="btn-sub">à toucher une fois sur la place</span>`}</span>
         </${Btn}>`}
-    ${!r.nearSpot && !r.seeker.arrived && !r.myConfirmed ? html`<p class="muted small center">Disponible quand le GPS vous détecte à proximité de la place.</p>` : null}
-    <div class="row">
-      <${Btn} kind="ghost" onClick=${() => setSheet('cant')}>Je ne peux pas me garer</${Btn}>
-      <${Btn} kind="ghost" onClick=${() => setSheet('cancel')}>Annuler l'échange</${Btn}>
-    </div>
-    <${FlagLink} ctx=${ctx} r=${r} />
+    <${Tools}
+      items=${[
+        messageTool(ctx, r),
+        ctx.nav && { icon: '🧭', label: 'Waze, Maps', onClick: () => setSheet('gps') },
+        { icon: '⚠️', label: 'Problème', onClick: () => setSheet('problem') },
+        { icon: '✕', label: 'Annuler', tone: 'danger', onClick: () => setSheet('cancel') },
+      ]}
+    />
     <${SimControls} ctx=${ctx} />
+    ${sheet === 'gps' && ctx.nav
+      ? html`<${Modal} onClose=${() => setSheet(null)}>
+          <h2>Ouvrir le trajet dans…</h2>
+          <div class="stack"><${ExternalNav} target=${ctx.nav.target} mode=${ctx.nav.mode} big /></div>
+          <p class="muted small">Revenez sur Parkavoo en arrivant pour confirmer « Je suis garé ».</p>
+          <${Btn} kind="ghost" class="btn-wide" onClick=${() => setSheet(null)}>Rester dans Parkavoo</${Btn}>
+        </${Modal}>`
+      : null}
+    ${sheet === 'problem'
+      ? html`<${Modal} onClose=${() => setSheet(null)}>
+          <h2>Quel est le problème ?</h2>
+          <div class="stack">
+            <${Btn} kind="ghost" onClick=${() => setSheet('cant')}>Je ne peux pas me garer</${Btn}>
+            <${Btn} kind="ghost" onClick=${() => (setSheet(null), flag(ctx, r))}>Signaler ${r.other.pseudo}</${Btn}>
+            <${Btn} kind="ghost" onClick=${() => setSheet(null)}>Retour</${Btn}>
+          </div>
+        </${Modal}>`
+      : null}
     ${sheet === 'cant' ? html`<${CantParkSheet} ctx=${ctx} onClose=${() => setSheet(null)} />` : null}
     ${sheet === 'cancel'
       ? html`<${Modal} onClose=${() => setSheet(null)}>
@@ -129,33 +142,41 @@ function GiverView({ ctx, r }) {
   // Même règle que le serveur (§20) : le bouton « prêt » attend que le GPS vous place près de la voiture.
   const carDist = ctx.pos ? distanceM(ctx.pos, r.spot) : null;
   const farFromCar = carDist != null && carDist > RULES.giverPreciseWithinM + Math.min(ctx.pos.acc || 0, RULES.maxAccuracyBonusM);
+  const plate = r.other.vehicle?.plateHint ? ` (plaque ${r.other.vehicle.plateHint.replaceAll('-', '\u2011')})` : '';
   return html`<div class="reservation">
+    <${MessageStrip} ctx=${ctx} r=${r} />
+    ${r.otherConfirmed && !r.myConfirmed
+      ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Je suis garé ».</${Banner}>`
+      : r.seeker.arrived && !r.myConfirmed
+        ? html`<${Banner} tone="success" icon="📍">${r.other.pseudo} est à proximité : vérifiez que c'est bien la ${r.other.vehicle?.label || 'bonne voiture'}${plate}.</${Banner}>`
+        : r.giverReminder && !r.giverReady
+          ? html`<${Banner} tone="warn" icon="⏱">Votre conducteur arrive dans environ ${minutesText(r.seeker.etaMin)}. Pensez à rejoindre votre voiture.</${Banner}>`
+          : null}
     <div class="res-head">
-      <span class="res-tag green">${`${r.other.pseudo} vient prendre votre place`}</span>
-      <span class="muted small">Arrivée prévue ${clockText(r.expectedAt)}</span>
+      <div class=${`giver-status ${r.seeker.arrived ? 'gs-pret' : 'gs-rejoint'}`}><span class="gs-dot" aria-hidden="true"></span><b>${r.seeker.text}</b></div>
+      <div class="muted small"><span class="res-tag green">${`${r.other.pseudo} vient prendre votre place`}</span> · arrivée prévue ${clockText(r.expectedAt)}</div>
     </div>
-    <${VehicleToSpot} vehicle=${r.other.vehicle} pseudo=${r.other.pseudo} reliabilityLabel=${r.other.reliabilityLabel} rating=${r.other.rating} founder=${r.other.founder} />
-    <div class=${`giver-status ${r.seeker.arrived ? 'gs-pret' : 'gs-rejoint'}`}><span class="gs-dot" aria-hidden="true"></span><b>${r.seeker.text}</b></div>
-
-    ${r.giverReminder && !r.giverReady
-      ? html`<${Banner} tone="warn" icon="⏱">Votre conducteur arrive dans environ ${minutesText(r.seeker.etaMin)}. Pensez à rejoindre votre voiture.</${Banner}>`
-      : null}
-    ${r.seeker.arrived && !r.myConfirmed ? html`<${Banner} tone="success" icon="📍">${r.other.pseudo} est à proximité : vérifiez que c'est bien la ${r.other.vehicle?.label || 'bonne voiture'}${r.other.vehicle?.plateHint ? ` (plaque ${r.other.vehicle.plateHint})` : ''}.</${Banner}>` : null}
-    ${r.otherConfirmed && !r.myConfirmed ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Je suis garé ».</${Banner}>` : null}
-
-    ${!r.giverReady
-      ? html`<${Btn} big kind="give" disabled=${farFromCar} busy=${ctx.busy === 'giverReady'} onClick=${() => ctx.act('giverReady')}>Je suis dans ma voiture et prêt à partir</${Btn}>
-          ${farFromCar ? html`<p class="muted small center">Rejoignez d'abord votre voiture (encore ${distanceText(carDist)}).</p>` : null}`
-      : html`<p class="ready-ok">✓ Vous êtes prêt : ${r.other.pseudo} le voit sur son écran.</p>`}
+    <${VehicleToSpot} other=${r.other} />
+    ${r.giverReady
+      ? html`<p class="ready-ok">✓ Vous êtes prêt : ${r.other.pseudo} le voit sur son écran.</p>`
+      : html`<${Btn} big kind="give" disabled=${farFromCar} busy=${ctx.busy === 'giverReady'} onClick=${() => ctx.act('giverReady')}>
+          <span>Je suis dans ma voiture et prêt${farFromCar ? html`<span class="btn-sub">rejoignez d'abord votre voiture (encore ${distanceText(carDist)})</span>` : null}</span>
+        </${Btn}>`}
     ${r.myConfirmed
       ? html`<${Banner} tone="info" icon="…">En attente de la confirmation de ${r.other.pseudo} (« Je suis garé »). Vous pouvez reprendre la route : la transmission sera validée automatiquement dans ${RULES.singleConfirmCloseMin} min.</${Banner}>`
-      : html`<${Btn} big kind="primary" disabled=${!r.seeker.arrived} busy=${ctx.busy === 'confirmTransmission'} onClick=${() => ctx.act('confirmTransmission')}>Place transmise</${Btn}>`}
-    ${!r.seeker.arrived ? html`<p class="muted small center">« Place transmise » sera disponible quand ${r.other.pseudo} sera à proximité.</p>` : null}
-    ${r.noPoints && !r.myConfirmed ? html`<${Banner} tone="info" icon="★">${`Cet échange ne rapportera pas de points : ${r.noPoints}. Merci de continuer à aider !`}</${Banner}>` : null}
-    <div class="row">
-      <${Btn} kind="ghost" onClick=${() => setSheet('leave')}>Je dois partir</${Btn}>
-    </div>
-    <${FlagLink} ctx=${ctx} r=${r} />
+      : r.giverReady || r.seeker.arrived
+        ? html`<${Btn} big kind="primary" disabled=${!r.seeker.arrived} busy=${ctx.busy === 'confirmTransmission'} onClick=${() => ctx.act('confirmTransmission')}>
+            <span>Place transmise${r.seeker.arrived ? null : html`<span class="btn-sub">quand ${r.other.pseudo} sera à côté de vous</span>`}</span>
+          </${Btn}>`
+        : null}
+    ${r.noPoints && !r.myConfirmed ? html`<p class="muted small center">${`Cet échange ne rapportera pas de points : ${r.noPoints}. Merci de continuer à aider !`}</p>` : null}
+    <${Tools}
+      items=${[
+        messageTool(ctx, r),
+        { icon: '⚠️', label: 'Signaler', onClick: () => flag(ctx, r) },
+        { icon: '✕', label: 'Je dois partir', tone: 'danger', onClick: () => setSheet('leave') },
+      ]}
+    />
     <${SimControls} ctx=${ctx} />
 
     ${r.latePrompt
@@ -192,5 +213,6 @@ function GiverView({ ctx, r }) {
 
 export function Reservation({ ctx }) {
   const r = ctx.view.reservation;
-  return r.role === 'seeker' ? html`<${SeekerView} ctx=${ctx} r=${r} />` : html`<${GiverView} ctx=${ctx} r=${r} />`;
+  return html`${r.role === 'seeker' ? html`<${SeekerView} ctx=${ctx} r=${r} />` : html`<${GiverView} ctx=${ctx} r=${r} />`}
+    ${ctx.ui.chat ? html`<${ChatSheet} ctx=${ctx} r=${r} onClose=${() => ctx.setUi({ chat: false })} />` : null}`;
 }

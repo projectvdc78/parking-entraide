@@ -140,7 +140,7 @@ describe('API — stockage mémoire', () => {
     const store = memoryStore();
     const api = createApi({ store, clock: () => clock.t, adminCode: ' Moderation-2027-xyz ', failDelayMs: 0 });
     const c = client(api);
-    const { lea } = await fullFlow(api, clock);
+    const { paul, lea } = await fullFlow(api, clock);
     assert.equal((await c.call('/api/admin', { code: 'mauvais-code-12345', op: 'list' })).status, 403);
     // Léa signale Paul
     const ex = (await lea.rpc('sync')).view.exchanges[0];
@@ -152,6 +152,16 @@ describe('API — stockage mémoire', () => {
     assert.equal(u.pseudo, 'Paul');
     assert.deepEqual(u.flags.map((f) => [f.reason, f.details, f.by]), [['Comportement agressif ou insultant', 'Insultes', 'Léa']]);
     assert.equal(r.body.stats.members, 2);
+    // L'éditeur vérifie : problème confirmé -> Paul est averti, sans savoir qui l'a signalé
+    assert.equal(r.body.toReview, 1);
+    const review = (verdict) => c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'review', userId: u.id, id: u.flags[0].id, verdict });
+    assert.equal((await review('nimporte')).status, 400);
+    assert.equal((await review('abuse')).status, 200);
+    const warning = (await paul.rpc('sync')).view.me.warning;
+    assert.equal(warning.reason, 'Comportement agressif ou insultant');
+    assert.doesNotMatch(JSON.stringify(warning), /Léa/);
+    r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'list' });
+    assert.deepEqual([r.body.toReview, r.body.users[0].warnings, r.body.users[0].flags[0].verdict], [0, 1, 'abuse']);
     r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'suspend', userId: u.id, days: 14 });
     assert.equal(r.status, 200);
     r = await c.call('/api/admin', { code: 'Moderation-2027-xyz', op: 'list' });

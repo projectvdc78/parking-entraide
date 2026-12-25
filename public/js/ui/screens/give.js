@@ -3,7 +3,7 @@ import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Chips, Section, Stepper, Banner, Countdown, Card, Modal } from '../components.js';
 import { LocationNotice } from '../location-notice.js';
 import { SPACE_OPTIONS, DELAY_OPTIONS } from '../options.js';
-import { clockText, whenText, minutesText, meters, pluralize } from '../../core/format.js';
+import { clockText, minutesText, meters, pluralize } from '../../core/format.js';
 import { destinationPoint } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { RatingBadge } from '../trust.js';
@@ -44,7 +44,7 @@ export function GiveForm({ ctx }) {
         ? html`<div class="place-chosen">
             <span class="place-ico" aria-hidden="true">🚗</span>
             <span class="place-text">
-              <b>${pk.vehicle?.label || 'Ma voiture'} · garée depuis ${whenText(pk.since, ctx.now())}</b>
+              <b>${pk.vehicle?.label || 'Ma voiture'}</b>
               <${AddressLine} p=${pk} />
             </span>
           </div>`
@@ -63,33 +63,35 @@ export function GiveForm({ ctx }) {
     </${Section}>
 
     ${car
-      ? html`<${Section} title="Comment est l'espace autour de votre voiture ?" step="2">
+      ? html`<${Section} title="Espace autour de votre voiture" step="2">
           <${Chips} options=${SPACE_OPTIONS} value=${draft.quality} onChange=${(q) => setDraft({ ...draft, quality: q })} columns=${2} label="Espace autour de la voiture" />
-          <p class="muted small">Pas besoin de mesurer : une estimation suffit.</p>
         </${Section}>`
       : null}
 
     ${car && draft.quality
-      ? html`<${Section} title="Dans combien de temps maximum êtes-vous prêt à libérer votre place ?" step="3">
-          <${Chips} options=${DELAY_OPTIONS} value=${draft.delay} onChange=${(d) => setDraft({ ...draft, delay: d })} columns=${3} label="Délai" />
+      ? html`<${Section} title="Vous partez au plus tard dans…" step="3">
+          <${Chips} options=${DELAY_OPTIONS} value=${draft.delay} onChange=${(d) => setDraft({ ...draft, delay: d })} columns=${4} label="Délai" />
           ${draft.delay === 'perso'
             ? html`<${Stepper} value=${draft.customDelay} min=${1} max=${60} step=${1} unit="min" onChange=${(v) => setDraft({ ...draft, customDelay: v })} />`
             : null}
-          <p class="muted small">Ce délai comprend le temps pour rejoindre votre voiture et le temps que vous acceptez d'attendre.</p>
+          ${draft.delay === 'now' ? null : html`<p class="muted small">Comptez le temps de rejoindre votre voiture.</p>`}
         </${Section}>`
       : null}
 
     ${draft.delay === 'now'
       ? html`<div>
-          <${Banner} tone="warn" icon="!">Si personne de l'application ne récupère réellement votre place, vous ne gagnerez pas de points. Vous recevrez seulement un « Merci » pour le signalement.</${Banner}>
+          <${Banner} tone="warn" icon="!">Des points seulement si un conducteur de l'application prend votre place. Sinon, un simple « Merci ».</${Banner}>
           <div class="sticky-actions">
             <${Btn} big kind="give" busy=${ctx.busy === 'announceDeparture'} onClick=${() => submit(true)}>J'attends un conducteur</${Btn}>
-            <${Btn} kind="ghost" onClick=${() => submit(false)}>Je pars sans attendre (signalement)</${Btn}>
+            <div class="duo-even">
+              <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
+              <${Btn} kind="ghost" onClick=${() => submit(false)}>Je pars sans attendre</${Btn}>
+            </div>
           </div>
         </div>`
-      : html`<div class="sticky-actions">
-          <${Btn} big kind="give" disabled=${!car || !draft.quality || draft.delay == null} busy=${ctx.busy === 'announceDeparture'} onClick=${() => submit(true)}>Annoncer mon départ</${Btn}>
+      : html`<div class="sticky-actions duo">
           <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
+          <${Btn} big kind="give" disabled=${!car || !draft.quality || draft.delay == null} busy=${ctx.busy === 'announceDeparture'} onClick=${() => submit(true)}>Annoncer mon départ</${Btn}>
         </div>`}
   </div>`;
 }
@@ -123,7 +125,7 @@ export function Giving({ ctx }) {
     ${cooldown
       ? html`<${Banner} tone="info" icon="★">Vous avez reçu des points récemment : une transmission avant ${clockText(cooldown)} ne rapportera pas de points (règle anti-triche). Merci de continuer à aider !</${Banner}>`
       : null}
-    <div class="row">
+    <div class="sticky-actions duo-even">
       <${Btn} kind="ghost" onClick=${() => setConfirmLeave(true)}>Je pars sans attendre</${Btn}>
       <${Btn} kind="ghost" onClick=${() => ctx.act('giverCancel', { leave: false })}>Finalement je reste</${Btn}>
     </div>

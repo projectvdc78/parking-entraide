@@ -89,7 +89,7 @@ export function RateCard({ ctx, item, onStart, onSent, onDone, inModal = false }
 
 /** Signaler un conducteur (avec qui on a eu un échange). data : { resId, pseudo } */
 export function FlagModal({ ctx, data, onClose }) {
-  const [reason, setReason] = useState(null);
+  const [reason, setReason] = useState(data.reason || null);
   const [details, setDetails] = useState('');
   const [block, setBlock] = useState(true);
   const needDetails = reason === 'other' && details.trim().length < 5;
@@ -102,7 +102,7 @@ export function FlagModal({ ctx, data, onClose }) {
   };
   return html`<${Modal} onClose=${onClose}>
     <h2>Signaler ${data.pseudo}</h2>
-    <p class="muted small">Votre signalement est anonyme. Plusieurs signalements de conducteurs différents suspendent le compte.</p>
+    <p class="muted small">Votre signalement est anonyme. Vos messages avec ${data.pseudo} y sont joints : notre équipe vérifie, puis avertit ou suspend le compte.</p>
     <${Chips}
       options=${Object.entries(FLAG_REASONS).map(([value, label]) => ({ value, label }))}
       value=${reason}
@@ -125,6 +125,17 @@ export function FlagModal({ ctx, data, onClose }) {
       <${Btn} kind="danger" disabled=${!reason || needDetails} busy=${ctx.busy === 'flagUser'} onClick=${send}>Envoyer le signalement</${Btn}>
     </div>
   </${Modal}>`;
+}
+
+/** Avertissement de l'équipe après un signalement vérifié : affiché jusqu'à « J'ai compris ». */
+export function WarningBanner({ ctx }) {
+  const w = ctx.view.me.warning;
+  if (!w) return null;
+  return html`<${Banner} tone="danger" icon="!">
+    <b>Avertissement de l'équipe Parkavoo.</b> Un conducteur a signalé un problème, confirmé après vérification : ${w.reason}. Si cela se reproduit, votre compte pourra être suspendu.
+    Une erreur ? <a href=${`mailto:${ctx.config.contactEmail}?subject=Avertissement sur mon compte Parkavoo`}>${ctx.config.contactEmail}</a>
+    <div class="row"><${Btn} kind="ghost" onClick=${() => ctx.act('ackWarning')}>J'ai compris</${Btn}></div>
+  </${Banner}>`;
 }
 
 /** Compte suspendu après des signalements. */

@@ -22,7 +22,7 @@ export function Chips({ options, value, onChange, columns, size = 'md', label })
         type="button"
         role="radio"
         aria-checked=${value === o.value ? 'true' : 'false'}
-        class=${`chip${value === o.value ? ' on' : ''}`}
+        class=${`chip${value === o.value ? ' on' : ''}${o.wide ? ' chip-wide' : ''}`}
         onClick=${() => onChange(o.value)}
       >
         <span class="chip-label">${o.label}</span>
@@ -68,6 +68,18 @@ export function Countdown({ until, from, now, label }) {
   return html`<div class="countdown" aria-label=${label}>
     <div class="countdown-bar" style=${`width:${pct}%`}></div>
     <span class="countdown-text">${label ? `${label} : ` : ''}${Math.ceil(left / 1000)} s</span>
+  </div>`;
+}
+
+/** Rangée de boutons « icône + mot », toujours tous visibles. items : [{ icon, label, onClick, badge, tone }] */
+export function Tools({ items }) {
+  return html`<div class="tools">
+    ${items.filter(Boolean).map(
+      (t) => html`<button type="button" class=${`tool${t.tone ? ` tool-${t.tone}` : ''}`} onClick=${t.onClick}>
+        <span class="tool-ico" aria-hidden="true">${t.icon}${t.badge ? html`<span class="tool-badge">${t.badge}</span>` : null}</span>
+        <span class="tool-label">${t.label}</span>
+      </button>`,
+    )}
   </div>`;
 }
 

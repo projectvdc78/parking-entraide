@@ -181,17 +181,42 @@ d'abonnement refusées par le service (téléphone désabonné) sont oubliées a
 ### Guidage GPS jusqu'à la place
 
 Rien à configurer. Dès qu'une place est proposée, l'itinéraire en voiture apparaît sur la carte ;
-pendant la réservation, le conducteur qui arrive est guidé dans l'appli : flèche et prochaine consigne
-en grand (« 120 m — Tournez à droite, rue de Rivoli »), distance et temps restants, **consignes à voix
-haute** (coupables d'un appui), carte qui suit la voiture, **nouvel itinéraire** si l'on s'écarte du trajet,
-et l'écran reste allumé. Boutons **Waze**, **Google Maps** (et **Plans** sur iPhone) pour un guidage avec
-trafic en temps réel. Même guidage pour rejoindre une place signalée (bouton « Y aller »).
+pendant la réservation, le conducteur qui arrive est guidé dans l'appli : prochaine consigne en grand
+**en haut de la carte** (« 120 m — Tournez à droite, rue de Rivoli »), distance et temps restants, **consignes à voix
+haute** (bouton haut-parleur sur la carte), **nouvel itinéraire** si l'on s'écarte du trajet, et l'écran reste allumé.
+Bouton « Waze, Maps » pour ouvrir le trajet dans **Waze**, **Google Maps** ou **Plans** (iPhone), avec le trafic en
+temps réel. Même guidage pour rejoindre une place signalée (bouton « Y aller »).
+
+**La carte suit le conducteur** (`public/js/ui/map.js`, `mapMode` dans `app.js`) : flèche tournée dans le sens de la
+marche (cap du GPS, sinon calculé entre deux positions : `services/position.js`), posée sur la route à moins de 25 m du
+trajet, qui glisse d'un point à l'autre ; la route devant soi reste visible ; zoom plus fort à l'approche. Un bouton
+montre tout le trajet, un autre recentre ; carte déplacée à la main : elle revient toute seule après 15 s de guidage.
+Le cap et la vitesse ne sont jamais envoyés au serveur. Celui qui part voit la carte se resserrer quand l'autre approche.
+
+### Tout sur une page
+
+Accueil, formulaires, recherche, proposition et échange tiennent sans défiler dès 360 × 640 et 375 × 560 (vérifié par le
+test `fits` du parcours navigateur) : le panneau prend la hauteur de son contenu, la carte prend le reste. L'accueil
+n'affiche qu'un message à la fois, du plus urgent au moins urgent.
+
+### Messages entre les deux conducteurs
+
+Pendant un échange, bouton « Message » : messages tout prêts (`QUICK_MESSAGES`, `core/rules.js`) en un appui, ou texte de
+160 caractères, à l'arrêt seulement (champ fermé au-dessus de 2 m/s). « Je vous attends 5 minutes de plus » repousse
+vraiment l'heure limite. Message reçu : son, notification, bandeau « Répondre », et lecture à voix haute pour celui qui
+conduit. Réglages : `RULES.chat`.
+
+- **Filtre** (`core/moderation.js`, sur le serveur) : insultes, menaces, téléphone, e-mail, réseaux, liens et argent. Un
+  message bloqué n'est ni transmis ni gardé. Après 3 messages insultants : messages tout prêts seulement.
+- **Signalement** : la conversation est jointe. L'équipe la lit sur `/admin.html`, puis choisit « Problème confirmé :
+  avertir » (avertissement avec le motif, sans le nom de l'auteur) ou « Rien de grave » (ne compte plus pour la suspension).
+- **Durée** : effacés 24 h après l'échange ; copie d'un signalement effacée après la décision, 90 jours au plus.
 
 Les itinéraires viennent du serveur OSRM public d'OpenStreetMap (FOSSGIS, `routing.openstreetmap.de`),
 gratuit et sans clé, mais à usage raisonnable (pas de garantie de service). Pour un vrai lancement : un
 service dédié (Géoplateforme IGN, GraphHopper, Mapbox… ou votre propre serveur OSRM), réglé dans
 `routing` de `public/config.js` (un autre format de réponse demande une adaptation de
-`public/js/services/routing.js`). Si le service ne répond pas, l'appli le dit et propose Waze / Google Maps.
+`public/js/services/routing.js`). Si le service ne répond pas, l'appli le dit ; le bouton « Waze, Maps » reste utilisable.
 
 ### Choisir un endroit (recherche, départ, signalement)
 
@@ -236,7 +261,7 @@ voiture garée sur l'accueil et dans le formulaire de départ.
   conducteur qui cherche) ou qu'une place est signalée dans la zone, la personne reçoit une notification
   (au plus une toutes les 10 min par alerte, rien si elle cherche déjà) et un bandeau « Chercher une place
   là-bas » qui pré-remplit la recherche. 5 alertes au plus.
-- **Retrouver ma voiture** : sur la carte « Ma voiture » de l'accueil, guidage **à pied** (serveur OSRM
+- **Retrouver ma voiture** : sur l'accueil quand la voiture est garée, guidage **à pied** (serveur OSRM
   `routed-foot`, `routing.footUrl` dans `public/config.js`), voix, Google Maps / Plans à pied, écran
   allumé, et le guidage reprend après un rafraîchissement.
 - **Classement du quartier** (bouton « Classement ») : conducteurs à moins de 3 km, 30 derniers jours,
@@ -305,13 +330,13 @@ récompensés au plus par parrain. Valeurs dans `RULES.referral` (`public/js/cor
   l'échange reste possible, sans points, ni fiabilité, ni classement ; le donneur est prévenu à l'avance.
 - **Signaler** : seulement quelqu'un avec qui on a eu un échange (en cours, ou dans les 30 derniers
   jours) ; motif obligatoire (absent, place inexistante, véhicule différent, agressif, conduite dangereuse,
-  triche, autre avec précisions). Un signalement par personne et par compte signalé.
+  message insultant, triche, autre avec précisions). Un signalement par personne et par compte signalé.
 - **Bloquer** : la personne ne vous est plus jamais proposée, dans les deux sens (débloquer dans
   « Mon profil »).
 - **Suspension automatique** : 3 conducteurs différents en 90 jours → 14 jours sans pouvoir chercher,
   annoncer ni signaler de place. Valeurs dans `RULES.rating` et `RULES.moderation`.
 - **Modération** : page **`/admin.html`** (non référencée) : comptes signalés, motifs, précisions,
-  suspendre 14 jours ou 1 an, lever une suspension, effacer les signalements ; et la liste de **tous les
+  messages échangés, avertir ou classer, suspendre 14 jours ou 1 an, lever une suspension, effacer les signalements ; et la liste de **tous les
   membres** (pseudo, dates, points, nombre de véhicules et d'échanges, sans plaque ni position) avec un
   bouton **Supprimer** (même effacement que « Supprimer mon compte », refusé pendant un échange en cours),
   utile pour retirer les profils de test. Elle s'ouvre avec le code de
@@ -355,7 +380,7 @@ Google n'est pas un secret).
 ## Membres fondateurs
 
 Les 10 000 premiers inscrits (`RULES.founders.max`) reçoivent un numéro, dans l'ordre d'inscription : badge visible par
-l'autre conducteur, voiture dorée sur la carte, carte (image) à partager. Ni points ni priorité. Le compteur
+l'autre conducteur (messages) et dans le classement, voiture dorée sur la carte, carte (image) à partager. Ni points ni priorité. Le compteur
 `state.founders` ne redescend jamais : un numéro n'est donné qu'une fois, même si le compte est supprimé. Les comptes créés
 avant cette nouveauté ont été numérotés en premier. L'écran d'inscription affiche le prochain numéro, lu dans
 `/api/stats` ; le site aussi, à partir de 100 fondateurs. Ils n'en parlent plus quand tout est donné. Le serveur accepte 12 000 comptes (`MAX_USERS`).
@@ -456,10 +481,11 @@ public/                      application (aucune étape de build)
     plate.js                 plaques : mise au format, masquage
     vehicles-db.js           base de dimensions (échantillon à vérifier)
     geo.js, format.js
+    moderation.js            filtre des messages (insultes, coordonnées, argent)
   js/backend/remote.js       appels à l'API + actualisation
   js/services/               GPS / position simulée, adresses, sons et notifications, Google
   js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap) ;
-                             trust.js : notes, signalements, blocages ; referral.js, install.js
+                             chat.js : messages ; trust.js : notes, signalements, blocages ; referral.js, install.js
   admin.html, js/admin.js    page de modération (code ADMIN_CODE)
   vendor/                    Preact/htm et Leaflet embarqués (aucun CDN)
 server/
@@ -518,7 +544,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-152 tests (moteur, conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+185 tests (moteur, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -531,7 +557,8 @@ npm run test:e2e
 ```
 
 Onze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
-(avec le guidage jusqu'à la place : consigne, voix, trajet sur la carte, liens Waze / Google Maps,
+(avec le guidage jusqu'à la place : consigne, voix, carte qui suit, liens Waze / Google Maps, les messages et leur filtre,
+aucun bouton caché sur un petit téléphone,
 puis les notes en étoiles, « Vous aimez Parkavoo ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)

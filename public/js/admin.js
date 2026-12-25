@@ -44,6 +44,32 @@ async function act(op, userId, label, extra = {}) {
   }
 }
 
+/** Un signalement : motif, précisions, messages échangés, puis la décision de l'équipe. */
+function flagItem(u, f) {
+  const decide = (verdict, label) =>
+    el('button', { class: verdict === 'abuse' ? 'danger' : '', onclick: () => act('review', u.id, label, { id: f.id, verdict }) }, verdict === 'abuse' ? 'Problème confirmé : avertir' : 'Rien de grave');
+  const verdict = f.verdict === 'abuse' ? 'Problème confirmé, conducteur averti' : f.verdict === 'nothing' ? 'Classé : rien de grave' : null;
+  return el(
+    'li',
+    { class: f.verdict ? 'reviewed' : 'to-review' },
+    el('b', {}, f.reason),
+    ` — par ${f.by}, le ${day(f.at)}`,
+    f.details ? el('span', { class: 'details' }, `« ${f.details} »`) : null,
+    f.chat.length
+      ? el(
+          'div',
+          { class: 'talk' },
+          el('div', { class: 'meta' }, 'Leurs messages :'),
+          f.chat.map((m) => el('p', { class: m.mine ? 'by-reporter' : 'by-reported' }, el('b', {}, `${m.mine ? f.by : u.pseudo} : `), m.text)),
+        )
+      : f.verdict
+        ? null
+        : el('div', { class: 'meta' }, 'Aucun message échangé.'),
+    verdict ? el('div', { class: 'verdict' }, verdict) : null,
+    el('div', { class: 'actions' }, f.verdict !== 'abuse' ? decide('abuse', `${u.pseudo} a reçu un avertissement.`) : null, f.verdict !== 'nothing' ? decide('nothing', 'Signalement classé.') : null),
+  );
+}
+
 function userCard(u) {
   const rating = u.rating.avg != null ? `note ${String(u.rating.avg).replace('.', ',')}/5 (${u.rating.count} avis)` : `${u.rating.count} avis`;
   return el(
@@ -52,11 +78,10 @@ function userCard(u) {
     el('h3', {}, u.pseudo),
     el('div', { class: 'meta' }, `Inscrit le ${day(u.createdAt)} · ${u.points} points · fiabilité ${u.reliability} % · ${rating}${u.lastSeenAt ? ` · vu le ${day(u.lastSeenAt)}` : ''}`),
     u.suspendedUntil ? el('div', { class: 'susp' }, `Suspendu jusqu'au ${day(u.suspendedUntil)} (suspensions : ${u.suspensions})`) : null,
-    el(
-      'ul',
-      {},
-      u.flags.map((f) => el('li', {}, el('b', {}, f.reason), ` — par ${f.by}, le ${day(f.at)}`, f.details ? el('span', { class: 'details' }, `« ${f.details} »`) : null)),
-    ),
+    u.warnings || u.blockedMessages
+      ? el('div', { class: 'warned' }, [u.warnings ? plural(u.warnings, 'avertissement', 'avertissements') : null, u.blockedMessages ? `${plural(u.blockedMessages, 'message insultant bloqué', 'messages insultants bloqués')} par le filtre ces 30 derniers jours` : null].filter(Boolean).join(' · '))
+      : null,
+    u.flags.length ? el('ul', { class: 'flags' }, u.flags.map((f) => flagItem(u, f))) : null,
     el(
       'div',
       { class: 'actions' },
@@ -64,7 +89,7 @@ function userCard(u) {
         ? el('button', { onclick: () => act('unsuspend', u.id, `Suspension de ${u.pseudo} levée.`) }, 'Lever la suspension')
         : el('button', { class: 'danger', onclick: () => act('suspend', u.id, `${u.pseudo} suspendu 14 jours.`, { days: 14 }) }, 'Suspendre 14 jours'),
       el('button', { class: 'danger', onclick: () => confirm(`Suspendre ${u.pseudo} pendant 1 an ?`) && act('suspend', u.id, `${u.pseudo} suspendu 1 an.`, { days: 365 }) }, 'Suspendre 1 an'),
-      el('button', { onclick: () => confirm(`Effacer les signalements de ${u.pseudo} ?`) && act('clearFlags', u.id, `Signalements de ${u.pseudo} effacés.`) }, 'Effacer les signalements'),
+      !u.flags.length ? null : el('button', { onclick: () => confirm(`Effacer les signalements de ${u.pseudo} ?`) && act('clearFlags', u.id, `Signalements de ${u.pseudo} effacés.`) }, 'Effacer les signalements'),
     ),
   );
 }
@@ -149,6 +174,7 @@ async function load() {
   const out = await call('list');
   const s = out.stats;
   $('stats').replaceChildren(
+    el('span', { class: out.toReview ? 'todo' : '' }, out.toReview ? plural(out.toReview, 'signalement à vérifier', 'signalements à vérifier') : 'Aucun signalement à vérifier'),
     el('span', {}, plural(s.members, 'membre', 'membres')),
     el('span', {}, plural(s.installs, 'installation', 'installations')),
     el('span', {}, plural(s.exchanges, 'place transmise', 'places transmises')),

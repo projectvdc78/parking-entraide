@@ -1,6 +1,6 @@
 // §32 — signaler une place libre vue en passant.
 import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Chips, Section, Banner } from '../components.js';
+import { Btn, Chips, Section } from '../components.js';
 import { LocationNotice } from '../location-notice.js';
 import { REPORT_OPTIONS } from '../options.js';
 import { RULES } from '../../core/rules.js';
@@ -49,13 +49,13 @@ export function ReportForm({ ctx }) {
       />
       <label class="check">
         <input type="checkbox" checked=${draft.useRef} onChange=${(e) => setDraft({ ...draft, useRef: e.target.checked })} />
-        <span>Prendre ma voiture comme repère (${def.label}, ${meters(def.lengthCm)})</span>
+        <span>Comparer à ma voiture (${def.label}, ${meters(def.lengthCm)})</span>
       </label>
     </${Section}>
-    <${Banner} tone="info" icon="i">PLACE SIGNALÉE – DISPONIBILITÉ NON GARANTIE. Le signalement expire après ${RULES.reportTtlMin} min. Un « Merci » peut vous être envoyé, mais pas de points.</${Banner}>
-    <div class="sticky-actions">
-      <${Btn} big kind="report" disabled=${!draft.place || !draft.quality} busy=${ctx.busy === 'reportSpot'} onClick=${send}>Signaler cette place</${Btn}>
+    <p class="muted small">Place affichée ${RULES.reportTtlMin} min, sans garantie qu'elle soit encore libre. Un « Merci » peut vous être envoyé, mais pas de points.</p>
+    <div class="sticky-actions duo">
       <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
+      <${Btn} big kind="report" disabled=${!draft.place || !draft.quality} busy=${ctx.busy === 'reportSpot'} onClick=${send}>Signaler cette place</${Btn}>
     </div>
   </div>`;
 }

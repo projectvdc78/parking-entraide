@@ -49,6 +49,8 @@ const TITLES = {
   proposal: 'Une place va se libérer pour vous',
   request: 'Un conducteur veut votre place',
   arrived: 'Votre conducteur arrive',
+  message: 'Nouveau message',
+  warning: 'Avertissement',
   late_prompt: 'Votre conducteur est en retard',
   ready: 'La place va se libérer',
   confirm: 'Transmission de la place',
@@ -68,7 +70,7 @@ export function notificationPayload(n, lang = 'fr') {
     tag: `pe-${n.id}`,
     kind: n.kind,
     level: n.level,
-    urgent: n.level === 'alert',
+    urgent: n.level === 'alert' || n.kind === 'message', // « je suis dans les bouchons » doit arriver tout de suite
   };
 }
 

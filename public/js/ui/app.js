@@ -19,9 +19,10 @@ import { Profile } from './screens/profile.js';
 import { VehicleWizard } from './screens/vehicle.js';
 import { readSession, writeSession } from './session-state.js';
 import { refreshPush, onPushMessage } from '../services/push.js';
-import { useRoute } from './navigation.js';
-import { remainingLine } from '../core/route.js';
-import { unlockSpeech } from '../services/voice.js';
+import { useRoute, NavBanner, VoiceButton } from './navigation.js';
+import { unreadMessages } from './chat.js';
+import { remainingLine, snapToRoute } from '../core/route.js';
+import { speak, unlockSpeech, voiceEnabled } from '../services/voice.js';
 import { keepScreenOn } from '../services/wake-lock.js';
 import { pendingReferral, clearPendingReferral, installHelpRequested, clearInstallHelp } from '../services/invite.js';
 import { InstallHelp } from './install.js';
@@ -31,8 +32,29 @@ import { reverseAddress } from '../services/geocode.js';
 import { DonateLink } from './donate.js';
 import { getLang } from '../services/i18n-dom.js';
 
-const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready']);
-const SCREEN_ONLY = new Set(['proposal', 'request']); // déjà affichés en plein écran : pas de bandeau
+const SOUND_KINDS = new Set(['proposal', 'request', 'late_prompt', 'arrived', 'reminder', 'late', 'reassigned', 'cant_park', 'ready', 'message', 'warning']);
+const SCREEN_ONLY = new Set(['proposal', 'request', 'message']); // déjà affichés à l'écran : pas de bandeau
+
+const SNAP_M = 25; // en voiture, à moins de 25 m du trajet : le repère est posé sur la route
+const FREE_MS = 15000; // en guidage, carte déplacée à la main : elle revient sur vous après 15 s
+
+/** Ma position telle que la carte la montre : sur la route et dans son sens pendant le guidage en voiture. */
+function shownPosition(pos, nav) {
+  if (!pos) return null;
+  if (nav?.mode !== 'car' || nav.target.kind === 'preview' || !nav.progress || nav.progress.offRouteM > SNAP_M) return pos;
+  const on = snapToRoute(nav.route, nav.progress);
+  const gap = pos.heading == null || on.heading == null ? 0 : Math.abs(((pos.heading - on.heading + 540) % 360) - 180);
+  // à contresens du trajet et en mouvement : on montre la vraie direction
+  return { ...pos, lat: on.lat, lng: on.lng, heading: on.heading == null || (gap > 100 && pos.speed > 2) ? pos.heading : on.heading };
+}
+
+/** Zoom du suivi : plus près de l'arrivée, plus de détails. */
+function followZoom(screen, nav, pos) {
+  if (!nav) return 16;
+  const left = nav.progress?.remainingM ?? 1000;
+  if (left <= 150 || nav.arrived) return 18;
+  return nav.mode === 'car' && pos.speed > 16 ? 16 : 17;
+}
 
 function pickScreen(view, ui, hasAccount = false) {
   // compte connu mais écran pas encore reçu du serveur : on patiente, sans repasser par l'inscription
@@ -69,7 +91,7 @@ function navTargetFor(screen, view, ui) {
 
 function mapSpec(screen, view, ui, pos, nav) {
   const L = [];
-  const me = pos ? { type: 'me', lat: pos.lat, lng: pos.lng, sim: pos.sim, title: pos.sim ? 'Vous (position simulée)' : 'Vous' } : null;
+  const me = pos ? { lat: pos.lat, lng: pos.lng } : null;
   const reports = (view?.reports || []).map((r) => ({
     type: 'report',
     lat: r.lat,
@@ -83,7 +105,6 @@ function mapSpec(screen, view, ui, pos, nav) {
     case 'home': {
       if (view.parking) L.push({ type: 'parking', lat: view.parking.lat, lng: view.parking.lng, title: 'Ma voiture', gold: !!view.me.founder });
       if (nav?.target.kind === 'car') {
-        size = 'large';
         fit = { key: `walk:${nav.route ? 1 : 0}`, points: [nav.target, me, ...bbox(nav.route)] };
         break;
       }
@@ -120,7 +141,7 @@ function mapSpec(screen, view, ui, pos, nav) {
       L.push({ type: 'radius', lat: s.dest.lat, lng: s.dest.lng, radiusM: s.extendedLimitM, dashed: true, color: '#64748b' });
       L.push(...reports);
       if (view.proposal) L.push({ type: 'spot', lat: view.proposal.spot.lat, lng: view.proposal.spot.lng, title: 'Place proposée' });
-      if (nav?.kind === 'report') fit = { key: `navrep:${nav.id}:${nav.route ? 1 : 0}`, points: [nav.target, me, ...bbox(nav.route)] };
+      if (nav?.target.kind === 'report') fit = { key: `navrep:${nav.target.id}:${nav.route ? 1 : 0}`, points: [nav.target, me, ...bbox(nav.route)] };
       else if (view.proposal) fit = { key: `prop:${view.proposal.offerId}:${nav?.route ? 1 : 0}`, points: [s.dest, view.proposal.spot, me, ...bbox(nav?.route)] };
       else fit = { key: `search:${s.id}`, points: [destinationPoint(s.dest, s.extendedLimitM, 0), destinationPoint(s.dest, s.extendedLimitM, 180), me] };
       break;
@@ -140,7 +161,6 @@ function mapSpec(screen, view, ui, pos, nav) {
       break;
     }
     case 'reservation': {
-      size = 'large';
       const r = view.reservation;
       L.push({ type: 'spot', lat: r.spot.lat, lng: r.spot.lng, title: 'La place' });
       const o = r.other.position;
@@ -149,8 +169,9 @@ function mapSpec(screen, view, ui, pos, nav) {
         else if (o.approx) L.push({ type: 'approx', lat: o.lat, lng: o.lng, radiusM: o.radiusM });
         else L.push({ type: 'walker', lat: o.lat, lng: o.lng, title: r.other.pseudo });
       }
-      // recadrage quand la position de l’autre conducteur (ou l'itinéraire) apparaît
-      fit = { key: `res:${r.id}:${o ? 1 : 0}:${me ? 1 : 0}:${nav?.route ? 1 : 0}`, points: [r.spot, o, me, ...bbox(nav?.route)] };
+      // recadrage quand l'autre conducteur (ou l'itinéraire) apparaît, puis à mesure qu'il approche
+      const near = o ? Math.round(2 * Math.log2(Math.max(60, distanceM(r.spot, o)))) : 0;
+      fit = { key: `res:${r.id}:${near}:${me ? 1 : 0}:${nav?.route ? 1 : 0}`, points: [r.spot, o, me, ...bbox(nav?.route)] };
       break;
     }
     case 'report-form': {
@@ -164,11 +185,6 @@ function mapSpec(screen, view, ui, pos, nav) {
       size = 'hidden';
   }
   if (nav?.route) L.unshift({ type: 'route', points: remainingLine(nav.route, nav.progress), preview: nav.target.kind === 'preview' });
-  if (me) {
-    if (pos.acc > 30 && !pos.sim) L.push({ type: 'accuracy', lat: pos.lat, lng: pos.lng, radiusM: pos.acc });
-    L.push(me);
-  }
-  if (ui.pick) size = 'large';
   if (!fit && me) fit = { key: `me:${screen}`, points: [me], zoom: 16 };
   return { layers: L, fit, size };
 }
@@ -214,6 +230,8 @@ export function App({ backend, position, modeInfo }) {
   const seen = useRef(null);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const uiRef = useRef(ui);
+  uiRef.current = ui;
 
   const setUi = useCallback((patch) => setUiState((u) => ({ ...u, ...(typeof patch === 'function' ? patch(u) : patch) })), []);
   const go = useCallback((screen, draft = null) => setUiState((u) => ({ ...u, screen, draft, pick: null })), []);
@@ -237,11 +255,14 @@ export function App({ backend, position, modeInfo }) {
       localStorage.setItem(key, String(seen.current));
       for (const n of fresh) {
         if (first && v.now - n.at > 30000) continue;
-        if (!SCREEN_ONLY.has(n.kind) && n.kind !== 'transmitted') toast(n.text, n.level === 'alert' ? 'alert' : n.level);
+        const shown = SCREEN_ONLY.has(n.kind) && !(n.kind === 'message' && uiRef.current.overlay);
+        if (!shown && n.kind !== 'transmitted') toast(n.text, n.level === 'alert' ? 'alert' : n.level);
         if (SOUND_KINDS.has(n.kind) || n.level === 'alert') {
           beep(n.level === 'success' ? 'success' : n.level === 'warn' ? 'warn' : 'alert');
           vibrate(n.level);
         }
+        // en conduisant, on écoute le message au lieu de le lire
+        if (n.kind === 'message' && v.reservation?.role === 'seeker' && voiceEnabled()) speak(n.text);
         systemNotify(n.text, n.id);
         if (n.kind === 'transmitted') setModal({ type: 'success', data: n.data || {}, text: n.text });
       }
@@ -287,7 +308,7 @@ export function App({ backend, position, modeInfo }) {
 
   // Position transmise : seulement quand c'est utile (recherche, réservation, actions localisées)
   useEffect(() => {
-    backend.positionProvider = () => position.get();
+    backend.positionProvider = () => position.forServer();
     backend.shouldSendPosition = (action) => {
       const v = viewRef.current;
       return !!(v && (v.search || v.reservation)) || ['startSearch', 'respondOffer', 'giverRespond', 'reportSpot', 'announceDeparture', 'setParking', 'cantPark', 'confirmTransmission'].includes(action);
@@ -362,6 +383,7 @@ export function App({ backend, position, modeInfo }) {
   useEffect(() => {
     if (ui.nav && screen !== 'searching') setUi({ nav: null });
     if (ui.walk && screen !== 'home') setUi({ walk: false });
+    if (ui.chat && screen !== 'reservation') setUi({ chat: false });
   }, [screen]);
   useEffect(() => {
     if (ui.walk && view?.me && !view.parking) setUi({ walk: false }); // voiture retirée entre-temps
@@ -430,15 +452,41 @@ export function App({ backend, position, modeInfo }) {
     if (modal || view?.giving?.request) setMapFull(false);
   }, [modal, view?.giving?.request?.offerId]);
 
+  // message reçu : on referme la carte agrandie, qui le cacherait
+  const unread = unreadMessages(view?.reservation?.chat).length;
+  useEffect(() => {
+    if (unread) setMapFull(false);
+  }, [unread]);
+
   const spec = useMemo(
     () => (screen === 'onboarding' || screen === 'loading' ? { layers: [], size: 'hidden' } : mapSpec(screen, view, ui, pos, nav)),
     [screen, view, ui, pos, nav?.route, nav?.progress?.alongM, nav?.target?.kind],
   );
   const picking = !!ui.pick && spec.size !== 'hidden';
   const full = (mapFull || picking) && spec.size !== 'hidden';
+
+  // Carte : 'auto' = elle me suit (guidage, accueil) ou montre l'essentiel ; 'overview' = tout le trajet ;
+  // 'free' = déplacée à la main. En guidage, elle revient toute seule sur moi.
+  const guiding = !!nav && nav.target.kind !== 'preview' && !picking;
+  const [mapMode, setMapMode] = useState('auto');
+  const [recenter, setRecenter] = useState(0);
+  const modeTimer = useRef(null);
+  const changeMapMode = (mode) => {
+    clearTimeout(modeTimer.current);
+    setMapMode(mode);
+    if (mode === 'auto') setRecenter((n) => n + 1);
+    else if (guiding) modeTimer.current = setTimeout(() => changeMapMode('auto'), FREE_MS);
+  };
+  useEffect(() => {
+    clearTimeout(modeTimer.current);
+    setMapMode('auto');
+  }, [screen, guiding, picking]);
+  const shown = shownPosition(pos, nav);
+  const canFollow = !!shown && !picking && (guiding || screen === 'home');
+  const follow = canFollow && mapMode === 'auto' ? { key: `${screen}:${guiding ? 1 : 0}:${recenter}:${full ? 1 : 0}`, zoom: followZoom(screen, guiding ? nav : null, pos), ahead: guiding } : null;
   // en plein écran, on recadre sur les mêmes éléments (clé différente = nouveau cadrage) ;
-  // pendant le choix d'un endroit, c'est la personne qui déplace la carte
-  const fit = picking ? null : spec.fit && full ? { ...spec.fit, key: `${spec.fit.key}:full` } : spec.fit;
+  // pendant le choix d'un endroit ou après un déplacement à la main, la carte ne bouge pas toute seule
+  const fit = picking || follow || mapMode === 'free' || !spec.fit ? null : { ...spec.fit, key: `${spec.fit.key}:${recenter}:${mapMode}:${full ? 1 : 0}` };
 
   // Choix d'un endroit sur la carte : repère au centre, adresse du centre affichée en bas
   const [pickCenter, setPickCenter] = useState(null);
@@ -498,7 +546,7 @@ export function App({ backend, position, modeInfo }) {
   else body = html`<${Home} ctx=${ctx} />`;
 
   const me = view?.me;
-  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${full ? ' map-is-full' : ''}`}>
+  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${full ? ' map-is-full' : ''}${guiding ? ' guiding' : ''}`}>
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
         <span class="brand-name wordmark"><i class="pk">P</i>arkav<i class="oo">oo</i></span>
@@ -522,8 +570,27 @@ export function App({ backend, position, modeInfo }) {
             picking=${picking}
             onCenter=${setPickCenter}
             centerOn=${centerReq}
-            follow=${nav?.route && nav.target.kind !== 'preview' ? pos : null}
+            me=${shown}
+            follow=${follow}
+            onDrag=${() => !picking && changeMapMode('free')}
+            credit=${nav?.route ? CONFIG.routing.credit : null}
           />
+          ${guiding ? html`<${NavBanner} nav=${nav} />` : null}
+          ${picking
+            ? null
+            : html`<div class="map-tools">
+                ${guiding ? html`<${VoiceButton} />` : null}
+                ${guiding && mapMode === 'auto' && nav.route
+                  ? html`<button type="button" class="map-btn" aria-label="Voir tout le trajet" onClick=${() => changeMapMode('overview')}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-.01M18 5a2 2 0 1 0 0-.01M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7" /></svg>
+                    </button>`
+                  : null}
+                ${mapMode !== 'auto' && (shown || spec.fit)
+                  ? html`<button type="button" class="map-btn on" aria-label="Me recentrer" onClick=${() => changeMapMode('auto')}>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="2" /><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" /></svg>
+                    </button>`
+                  : null}
+              </div>`}
           ${picking
             ? html`<div class="pick-hint">Déplacez la carte pour placer le repère</div>
                 ${pos
@@ -546,7 +613,7 @@ export function App({ backend, position, modeInfo }) {
             ? null
             : full
               ? html`<button type="button" class="map-shrink" onClick=${() => setMapFull(false)}>Réduire la carte</button>`
-              : html`<button type="button" class="map-grow" aria-label="Agrandir la carte" onClick=${() => setMapFull(true)}>⤢ Agrandir</button>`}
+              : html`<button type="button" class="map-grow" aria-label="Agrandir la carte" onClick=${() => setMapFull(true)}>⤢<span class="map-grow-text"> Agrandir</span></button>`}
         </div>`
       : null}
     <main class="panel" ref=${panelRef}>${body}</main>

@@ -1,9 +1,9 @@
 // Alertes programmées, classement du quartier, « Retrouver ma voiture » et adresses favorites.
 import { html, useEffect, useState } from '../../../vendor/htm-preact.js';
-import { Btn, Section, Card, Banner } from '../components.js';
+import { Btn, Section, Card, Banner, Tools } from '../components.js';
 import { PlacePicker, FAV_ICONS, favPlace } from '../place-picker.js';
 import { PushCard } from '../push-card.js';
-import { NavPanel } from '../navigation.js';
+import { ExternalNav } from '../navigation.js';
 import { pushEnabledHere } from '../../services/push.js';
 import { reverseAddress } from '../../services/geocode.js';
 import { comfortChoice, DISTANCE_OPTIONS } from '../options.js';
@@ -192,14 +192,18 @@ export function AlertsSection({ ctx, onNavigate }) {
 
 const DISMISS_KEY = 'pe-watch-dismissed';
 
-/** Accueil : « Une place se libère près de Maison » avec un bouton pour lancer la recherche. */
-export function WatchBanner({ ctx }) {
-  const { view } = ctx;
-  const [, force] = useState(0);
+/** Dernière alerte « une place se libère près de… » pas encore refermée. */
+export function watchPending(view) {
   const dismissed = Number(localStorage.getItem(DISMISS_KEY) || 0);
-  const hit = [...(view.inbox || [])].reverse().find((n) => n.kind === 'watch' && n.data?.dest && n.id > dismissed && view.now - n.at < 15 * 60000);
+  return [...(view.inbox || [])].reverse().find((n) => n.kind === 'watch' && n.data?.dest && n.id > dismissed && view.now - n.at < 15 * 60000) || null;
+}
+
+/** Accueil : « Une place se libère près de Maison » avec un bouton pour lancer la recherche. */
+export function WatchBanner({ ctx, onClose }) {
+  const { view } = ctx;
+  const hit = watchPending(view);
   if (!hit) return null;
-  const close = () => (localStorage.setItem(DISMISS_KEY, String(hit.id)), force((x) => x + 1));
+  const close = () => (localStorage.setItem(DISMISS_KEY, String(hit.id)), onClose?.());
   const search = () => {
     const v = view.vehicles.find((x) => x.id === view.me.defaultVehicleId) || view.vehicles[0];
     if (!v) return;
@@ -221,31 +225,35 @@ export function WatchBanner({ ctx }) {
 // Retrouver ma voiture
 // ---------------------------------------------------------------------------
 
-/** Bouton de la carte « Ma voiture » : distance à pied et lancement du guidage. */
-export function FindCarButton({ ctx }) {
+export const BESIDE_M = 25; // plus près : pas besoin de guidage
+
+/** Voiture garée : la retrouver à pied, dire l'espace autour, ou indiquer qu'on est reparti. */
+export function ParkingTools({ ctx, onSpace }) {
   const pk = ctx.view.parking;
-  if (!pk) return null;
   const d = ctx.pos ? distanceM(ctx.pos, pk) : null;
-  if (d != null && d < 25) return html`<p class="muted small">📍 Votre voiture est juste à côté de vous.</p>`;
-  return html`<${Btn} kind="primary" disabled=${!ctx.pos} onClick=${() => (ctx.setUi({ walk: true }), ctx.panelTop())}>
-    🚶 Retrouver ma voiture${d != null ? ` · ${distanceText(d)}` : ''}
-  </${Btn}>`;
+  return html`<${Tools}
+      items=${[
+        d != null && d >= BESIDE_M && { icon: '🚶', label: `Retrouver ma voiture · ${distanceText(d)}`, onClick: () => (ctx.setUi({ walk: true }), ctx.panelTop()) },
+        { icon: '📏', label: pk.quality ? 'Modifier l’espace' : 'Qualifier ma place', onClick: onSpace },
+        { icon: '✕', label: 'Je ne suis plus garé', onClick: () => ctx.act('clearParking') },
+      ]}
+    />`;
 }
 
-/** Guidage à pied jusqu'à la voiture (en haut de l'accueil). */
+/** Guidage à pied jusqu'à la voiture : la consigne est sur la carte, le reste tient en deux boutons. */
 export function WalkToCar({ ctx }) {
   const { nav, setUi } = ctx;
   if (!ctx.ui.walk || nav?.target.kind !== 'car') return null;
   const stop = () => setUi({ walk: false });
-  return html`<${Card} tone="highlight" class="walk-card">
+  return html`<div class="walk-card">
     <p class="q-title">🚶 Retrouver ma voiture</p>
-    <${NavPanel} nav=${nav} onStop=${stop} />
     ${nav.arrived
-      ? html`<${Btn} kind="primary" onClick=${stop}>J'ai retrouvé ma voiture</${Btn}>`
-      : nav.progress
-        ? html`<p class="muted small">À pied : ${distanceText(nav.progress.remainingM)}, environ ${minutesText(Math.max(1, Math.round(nav.progress.remainingS / 60)))}.</p>`
-        : null}
-  </${Card}>`;
+      ? html`<${Btn} big kind="primary" onClick=${stop}>J'ai retrouvé ma voiture</${Btn}>`
+      : html`${nav.progress
+            ? html`<p class="muted small">À pied : ${distanceText(nav.progress.remainingM)}, environ ${minutesText(Math.max(1, Math.round(nav.progress.remainingS / 60)))}.</p>`
+            : null}
+          <div class="row"><${ExternalNav} target=${nav.target} mode="foot" /><${Btn} kind="ghost" onClick=${stop}>Arrêter le guidage</${Btn}></div>`}
+  </div>`;
 }
 
 // ---------------------------------------------------------------------------

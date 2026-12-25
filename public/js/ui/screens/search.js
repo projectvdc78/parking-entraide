@@ -7,7 +7,7 @@ import { PlacePicker } from '../place-picker.js';
 import { distanceText, minutesText, clockText, meters, pluralize } from '../../core/format.js';
 import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
-import { NavPanel } from '../navigation.js';
+import { ExternalNav } from '../navigation.js';
 import { RatingBadge } from '../trust.js';
 
 export function SearchForm({ ctx }) {
@@ -36,16 +36,15 @@ export function SearchForm({ ctx }) {
       dest: draft.dest,
       maxDistM: draft.maxDistM,
       comfort: draft.comfort,
-      pos,
+      pos: { lat: pos.lat, lng: pos.lng, acc: pos.acc, sim: pos.sim },
     });
   };
 
   return html`<div class="form">
     <${LocationNotice} ctx=${ctx} />
-    <${Section} title="Je cherche une place">
+    <${Section} title="Où allez-vous ?">
       <${PlacePicker}
         ctx=${ctx}
-        label="Où allez-vous ?"
         placeholder="Adresse, gare, magasin…"
         pickTitle="Où allez-vous ?"
         value=${draft.dest}
@@ -55,6 +54,7 @@ export function SearchForm({ ctx }) {
     ${view.vehicles.length > 1
       ? html`<${Section} title="Avec quel véhicule ?">
           <${Chips}
+            columns=${2}
             options=${view.vehicles.map((v) => ({ value: v.id, label: v.label }))}
             value=${draft.vehicleId}
             onChange=${(id) => {
@@ -65,16 +65,16 @@ export function SearchForm({ ctx }) {
           />
         </${Section}>`
       : null}
-    <${Section} title="Distance maximale entre la place et la destination">
+    <${Section} title="Place à moins de…">
       <${Chips} options=${DISTANCE_OPTIONS} value=${draft.maxDistM} onChange=${(m) => setDraft({ ...draft, maxDistM: m })} columns=${4} label="Distance" />
     </${Section}>
     <${Section} title="Votre marge pour vous garer">
       <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${draft.comfort} onChange=${(c) => setDraft({ ...draft, comfort: c })} columns=${2} label="Marge" />
-      <p class="hint-box">${vehicle.label} : ${meters(vehicle.lengthCm)} + ${margin} cm = besoin estimé de <b>${meters(vehicle.lengthCm + margin)}</b></p>
+      <p class="muted small hint-line">${vehicle.label} : ${meters(vehicle.lengthCm)} + ${margin} cm = <b>${meters(vehicle.lengthCm + margin)}</b></p>
     </${Section}>
-    <div class="sticky-actions">
-      <${Btn} big kind="search" disabled=${!draft.dest} busy=${ctx.busy === 'startSearch'} onClick=${start}>Lancer la recherche</${Btn}>
+    <div class="sticky-actions duo">
       <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
+      <${Btn} big kind="search" disabled=${!draft.dest} busy=${ctx.busy === 'startSearch'} onClick=${start}>Lancer la recherche</${Btn}>
     </div>
   </div>`;
 }
@@ -110,8 +110,8 @@ export function Searching({ ctx }) {
     ${guiding
       ? html`<div class="nav-report">
           <div class="report-tag">PLACE SIGNALÉE – DISPONIBILITÉ NON GARANTIE</div>
-          <${NavPanel} nav=${ctx.nav} onStop=${() => ctx.setUi({ nav: null })} />
           <p class="muted small">Votre recherche continue : si un conducteur vous propose sa place, elle s'affichera aussitôt.</p>
+          <div class="row"><${ExternalNav} target=${ctx.nav.target} mode=${ctx.nav.mode} /><${Btn} kind="ghost" onClick=${() => ctx.setUi({ nav: null })}>Arrêter le guidage</${Btn}></div>
         </div>`
       : null}
     <div class="status-line">
@@ -121,7 +121,7 @@ export function Searching({ ctx }) {
         <div class="muted small">depuis ${waited} min · ${s.dest.label || 'destination choisie'}</div>
       </div>
     </div>
-    <${Card}>
+    <div class="search-facts">
       <div class="facts">
         <span>Rayon <b>${distanceText(s.maxDistM)}</b></span>
         <span>Marge <b>${COMFORT_LABELS[s.comfort]}</b></span>
@@ -132,13 +132,14 @@ export function Searching({ ctx }) {
           ? `${pluralize(s.departuresNearby, 'départ annoncé', 'départs annoncés')} près de votre destination. Vous serez averti dès qu'une place compatible vous est attribuée.`
           : "Aucun départ annoncé pour l'instant près de votre destination. Nous vous prévenons dès qu'une place compatible se libère."}
       </p>
-      <p class="muted small">Le cercle pointillé montre jusqu'où une place peut vous être proposée s'il y a peu de candidats.</p>
-    </${Card}>
+    </div>
     ${view.reports.length
       ? html`<${Section} title="Places signalées près de la destination">${view.reports.slice(0, 5).map((r) => html`<${ReportItem} ctx=${ctx} r=${r} key=${r.id} />`)}</${Section}>`
       : null}
-    <${Btn} kind="ghost" busy=${ctx.busy === 'cancelSearch'} onClick=${() => ctx.act('cancelSearch')}>Arrêter la recherche</${Btn}>
-    <p class="safety">Ne manipulez pas le téléphone en conduisant : une alerte sonore vous prévient.</p>
+    <div class="sticky-actions">
+      <p class="muted small center">Au volant, ne touchez pas au téléphone : une alerte sonore vous prévient.</p>
+      <${Btn} kind="ghost" class="btn-wide" busy=${ctx.busy === 'cancelSearch'} onClick=${() => ctx.act('cancelSearch')}>Arrêter la recherche</${Btn}>
+    </div>
   </div>`;
 }
 
@@ -159,16 +160,20 @@ export function Proposal({ ctx }) {
     <div class="proposal-card" role="alertdialog" aria-label="Proposition de place">
       <div class="proposal-title">Une place compatible va se libérer</div>
       <div class="proposal-big">${`À ${distanceText(p.distDestM)} de votre destination`}</div>
-      <div class="proposal-big">Vous pouvez y arriver dans environ ${minutesText(p.etaMin)}</div>
-      <div class="muted">${delayText}</div>
-      ${p.giverRating ? html`<div class="small">Conducteur qui part : <${RatingBadge} rating=${p.giverRating} /></div>` : null}
-      ${ctx.nav?.route ? html`<div class="muted small">Itinéraire sur la carte : ${distanceText(ctx.nav.route.distanceM)} par la route</div>` : null}
+      <div class="proposal-big">Vous y seriez dans environ ${minutesText(p.etaMin)}</div>
+      <div class="muted small">${delayText}</div>
+      <div class="muted small proposal-more">
+        ${ctx.nav?.route ? html`<span>Itinéraire sur la carte : ${distanceText(ctx.nav.route.distanceM)} par la route</span>` : null}
+        ${p.giverRating?.avg != null ? html`<span>Conducteur qui part : <${RatingBadge} rating=${p.giverRating} /></span>` : null}
+      </div>
       ${p.outOfRadius
         ? html`<${Banner} tone="info" icon="↔">Vous aviez demandé ${distanceText(p.maxDistM)}. Voulez-vous quand même la voir ?</${Banner}>`
         : null}
       <${Countdown} until=${p.expiresAt} from=${p.expiresAt - RULES.offerTimeoutS * 1000} now=${ctx.now} label="Temps pour répondre" />
-      <${Btn} big kind="search" busy=${ctx.busy === 'respondOffer'} onClick=${() => ctx.act('respondOffer', { offerId: p.offerId, accept: true })}>Je veux cette place</${Btn}>
-      <${Btn} kind="ghost" onClick=${() => ctx.act('respondOffer', { offerId: p.offerId, accept: false })}>Non merci</${Btn}>
+      <div class="sticky-actions duo">
+        <${Btn} kind="ghost" onClick=${() => ctx.act('respondOffer', { offerId: p.offerId, accept: false })}>Non merci</${Btn}>
+        <${Btn} big kind="search" busy=${ctx.busy === 'respondOffer'} onClick=${() => ctx.act('respondOffer', { offerId: p.offerId, accept: true })}>Je veux cette place</${Btn}>
+      </div>
     </div>
   </div>`;
 }

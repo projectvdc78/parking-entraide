@@ -1,8 +1,8 @@
 // Guidage jusqu'à la place : lecture de l'itinéraire, consignes, progression, écart au trajet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseOsrm, stepText, spokenDistance, stepIcon, routeProgress, isOffRoute, remainingLine } from '../public/js/core/route.js';
-import { destinationPoint, distanceM } from '../public/js/core/geo.js';
+import { parseOsrm, stepText, spokenDistance, stepIcon, routeProgress, isOffRoute, remainingLine, snapToRoute } from '../public/js/core/route.js';
+import { bearingDeg, destinationPoint, distanceM } from '../public/js/core/geo.js';
 import { fakeOsrm, parseOsrmUrl } from './route-fake.js';
 
 const A = { lat: 48.8566, lng: 2.3522 };
@@ -95,4 +95,16 @@ test('le tracé restant raccourcit et commence à la position du conducteur', ()
 test('faux service : coordonnées relues dans la requête', () => {
   const q = parseOsrmUrl('https://x/route/v1/driving/2.352200,48.856600;2.355000,48.859000?overview=full');
   assert.deepEqual(q, { from: { lng: 2.3522, lat: 48.8566 }, to: { lng: 2.355, lat: 48.859 } });
+});
+
+test('cap : direction entre deux points, et sens de la route là où se trouve le conducteur', () => {
+  for (const [deg, name] of [[0, 'nord'], [90, 'est'], [180, 'sud'], [270, 'ouest']]) {
+    assert.ok(Math.abs(bearingDeg(A, destinationPoint(A, 200, deg)) - deg) < 0.5, name);
+  }
+  // GPS à 10 m à côté de la route : posé dessus, tourné dans le sens de la marche
+  const at = (p) => snapToRoute(route, routeProgress(route, p));
+  const a = at(destinationPoint(destinationPoint(A, 150, 0), 10, 90));
+  assert.ok(distanceM(a, destinationPoint(A, 150, 0)) < 2, JSON.stringify(a));
+  assert.ok(a.heading < 1 || a.heading > 359, `vers le nord : ${a.heading}`);
+  assert.ok(Math.abs(at(destinationPoint(destinationPoint(corner, 100, 90), 8, 0)).heading - 90) < 1, "vers l'est après le virage");
 });
