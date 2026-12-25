@@ -58,5 +58,35 @@
     "dire": [[0.2, "Trouve la seule place libre."], [7.3, "Elle était là !"], [10.4, "Sauf que dans la rue, tu n'as pas la vue du ciel."], [14.4, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [18.2, "Tu as mis combien de secondes ? Dis-le en commentaire."]],
     "sons": [["tic", 1.9], ["tic", 2.9], ["tic", 3.9], ["tic", 4.9], ["tic", 5.9], ["ding", 7.1], ["vent", 10], ["vent", 14], ["ding", 16.5], ["pop", 17.9]],
     "legende": "5 secondes, pas une de plus ⏱️ Tu l'as vue ? #defi #jeu #parking #observation #voiture"
+  },
+  "borne": {
+    "n": 25, "titre": "Une place de recharge, sans recharger ?",
+    "dire": [[0.35, "Une place de recharge, mais ta voiture ne charge pas. C'est permis ?"], [5.3, "C'est interdit. Trente-cinq euros d'amende."], [9.35, "Pour te garer, il y a plus simple."], [11.9, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [15.75, "Et hop, la place est prise."], [18.4, "Je pars, tu te gares."], [20.4, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["pop", 1.5], ["pop", 1.7], ["tic", 2.2], ["tic", 3.2], ["tic", 4.2], ["ding", 5.2], ["pop", 6.4], ["pop", 18.3]],
+    "legende": "Tu le savais ? ⚡🚗 #codedelaroute #permis #voitureelectrique #parking #lesaviezvous"
+  },
+  "gps": {
+    "n": 26, "titre": "Le GPS au 10e tour",
+    "dire": [[0.4, "Vous êtes arrivé.", 1.12], [3.8, "Vous êtes encore arrivé.", 1.12], [7.2, "On est déjà passés ici.", 1.12], [10.6, "Je démissionne.", 1.12], [14.3, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [18.2, "Je pars, tu te gares."], [20.2, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["notif", 0.05], ["vent", 3.4], ["notif", 3.5], ["vent", 6.8], ["notif", 6.9], ["vent", 10.2], ["non", 10.3], ["vent", 12.6], ["vent", 14], ["ding", 16.6], ["pop", 18]],
+    "legende": "Mon GPS au 10e tour du quartier 😤😂 Et le tien, il dit quoi ? #gps #humour #parking #voiture #galere"
+  },
+  "rue": {
+    "n": 27, "titre": "Une journée dans ta rue",
+    "dire": [[0.3, "Une journée dans ta rue."], [3.4, "Le matin, tout le monde part."], [6.9, "À midi, ça va, ça vient."], [10.3, "À dix-neuf heures, tout le monde cherche."], [14.0, "Et lui, à vingt-deux heures, il tourne encore."], [17.1, "Le principe ? Quelqu'un part, quelqu'un se gare."], [20.7, "Je pars, tu te gares."], [22.5, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["tic", 0.1], ["vent", 3.4], ["vent", 4.4], ["vent", 5.2], ["tic", 6.6], ["pop", 8.5], ["tic", 10.1], ["vent", 10.6], ["vent", 11.4], ["vent", 12.2], ["tic", 13.7], ["pop", 15], ["vent", 16.8], ["ding", 19.2], ["pop", 20.5]],
+    "legende": "C'est exactement ta rue ou pas ? 🌅🌙 #rue #ville #parking #quotidien #voiture"
+  },
+  "depart": {
+    "n": 28, "titre": "3 gestes avant de démarrer",
+    "dire": [[0.2, "Tu t'en vas ? Trois gestes avant de démarrer."], [3.5, "D'abord, tu dis quand tu pars, à celui qui cherche une place."], [7.7, "Ensuite, quelqu'un vient : tu acceptes."], [11.7, "Il arrive, tu pars."], [15.3, "Et tu gagnes dix points."], [18.9, "Je pars, tu te gares."], [20.9, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["vent", 3.2], ["tic", 4.9], ["ding", 6.3], ["vent", 7.4], ["notif", 7.8], ["ding", 10], ["vent", 11.4], ["pop", 14], ["vent", 15], ["ding", 15.9], ["pop", 18.7]],
+    "legende": "3 gestes, et quelqu'un arrête de tourner 🙌 #astuce #parking #entraide #appli #voiture"
+  },
+  "pires": {
+    "n": 29, "titre": "Les pires moments pour chercher une place",
+    "dire": [[0.15, "Les pires moments pour chercher une place."], [3.1, "Numéro quatre : le dimanche soir, voiture pleine."], [6.5, "Numéro trois : le jour du marché."], [9.7, "Numéro deux : quand il pleut des cordes."], [12.9, "Numéro un : avec une envie pressante."], [16.5, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [20.2, "Je pars, tu te gares."], [22.1, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["vent", 2.8], ["pop", 2.9], ["vent", 6.2], ["pop", 6.3], ["pop", 7.9], ["vent", 9.4], ["pop", 9.5], ["vent", 12.6], ["ding", 12.7], ["pop", 14.1], ["vent", 16.2], ["ding", 18.8], ["pop", 20]],
+    "legende": "C'est quoi TON pire moment ? 😩👇 #top #humour #parking #voiture #galere"
   }
 }

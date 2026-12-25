@@ -222,4 +222,93 @@ Object.assign(VIDEOS, {
     [10, 14].forEach((a) => wipe(t, a));
   } },
 });
+// ---------- lot 3 (25 décembre) ----------
+/** Une place de recharge : borne, câble rangé et voiture qui ne charge pas. */
+function borne(t, rev) {
+  street(2600); parked([[60, COLORS[2]], [1040, COLORS[5]]]); c.fillStyle = '#16a34a'; c.fillRect(330, 1316, 440, 30); c.fillStyle = '#fff'; c.fillRect(322, 1316, 10, 30); c.fillRect(768, 1316, 10, 30);
+  c.strokeStyle = '#0b1220'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(272, 1130); c.bezierCurveTo(350, 1150, 330, 1290, 286, 1256); c.stroke(); c.fillStyle = '#e2e8f0'; rr(190, 1010, 96, 312, 24); c.fill(); c.fillStyle = '#0b1220'; rr(204, 1030, 68, 78, 12); c.fill();
+  c.fillStyle = Math.floor(t * 2) % 2 ? '#4ade80' : '#22c55e'; c.beginPath(); c.moveTo(244, 1038); c.lineTo(218, 1074); c.lineTo(236, 1074); c.lineTo(230, 1102); c.lineTo(258, 1062); c.lineTo(240, 1062); c.fill();
+  car(552, 1330, 390, '#0ea5e9'); if (rev) alpha(rev, () => { c.strokeStyle = '#f87171'; c.lineWidth = 12; rr(338, 1156, 432, 204, 40); c.stroke(); });
+}
+/** Un GPS qui parle ; rage de 0 (poli) à 1 (furieux). */
+function gps(x, y, s, { t = 0, rage = 0, talk = 0, rot = 0 } = {}) {
+  at(x + Math.sin(t * 47) * 9 * rage, y + Math.sin(t * 5) * 6, s, () => {
+    c.fillStyle = '#334155'; c.beginPath(); c.moveTo(-46, 200); c.lineTo(46, 200); c.lineTo(84, 330); c.lineTo(-84, 330); c.fill(); c.shadowColor = 'rgb(0 0 0 / 50%)'; c.shadowBlur = 50; c.fillStyle = '#020617'; rr(-330, -220, 660, 440, 70); c.fill(); c.shadowBlur = 0;
+    c.save(); rr(-298, -188, 596, 376, 46); c.clip(); c.fillStyle = `rgb(${Math.round(lerp(29, 185, rage))} ${Math.round(lerp(78, 28, rage))} ${Math.round(lerp(216, 28, rage))})`; c.fillRect(-300, -190, 600, 380); c.strokeStyle = 'rgb(255 255 255 / 16%)'; c.lineWidth = 34; c.beginPath(); c.moveTo(-320, 120); c.lineTo(330, 40); c.moveTo(-170, -200); c.lineTo(-90, 200); c.moveTo(190, -200); c.lineTo(230, 200); c.stroke();
+    for (const d of [-104, 104]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(d, -38, 52, t % 2.7 < 0.1 ? 5 : lerp(60, 48, rage), 0, 0, 7); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(d + Math.sin(t * 1.7) * 12, -30, 24, 0, 7); c.fill(); }
+    if (rage > 0.25) { c.strokeStyle = INK; c.lineWidth = 22; c.lineCap = 'round'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(d * 172, -128 + 6 * rage); c.lineTo(d * 48, lerp(-126, -78, rage)); c.stroke(); } }
+    c.fillStyle = INK; c.strokeStyle = '#fff'; c.lineWidth = 15; c.lineCap = 'round'; if (talk) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 96, 62, 14 + 26 * Math.abs(Math.sin(t * 13)), 0, 0, 7); c.fill(); } else { c.beginPath(); if (rage < 0.4) c.arc(0, 66, 60, 0.35, Math.PI - 0.35); else c.arc(0, 150, 60, Math.PI + 0.45, -0.45); c.stroke(); }
+    c.restore();
+  }, rot);
+}
+// La rue de 7 h à 22 h : l'heure en fonction du temps, puis le ciel en fonction de l'heure.
+const HEURES = [[0, 7], [3, 7.4], [6.3, 9.2], [6.8, 12], [9.5, 13.4], [10.1, 19], [13, 19.9], [13.7, 22], [17, 22.3]];
+const heure = (t) => { for (let i = 1; i < HEURES.length; i++) if (t < HEURES[i][0]) return lerp(HEURES[i - 1][1], HEURES[i][1], seg(t, HEURES[i - 1][0], HEURES[i][0])); return 22.3; };
+const teinte = (a, b, k) => (a[0] !== '#' ? (k < 0.5 ? a : b) : `rgb(${[1, 3, 5].map((j) => Math.round(lerp(parseInt(a.slice(j, j + 2), 16), parseInt(b.slice(j, j + 2), 16), k))).join(' ')})`);
+function ciel(h) {
+  if (h > 9 && h < 17) { sky = 'jour'; return; } const [a, b, k] = h < 12 ? ['soir', 'jour', seg(h, 6.4, 9)] : h < 19 ? ['jour', 'soir', seg(h, 17, 19)] : ['soir', 'nuit', seg(h, 19.6, 21.8)];
+  SKIES.mix = SKIES[a].map((x, i) => teinte(x, SKIES[b][i], k)); sky = 'mix';
+}
+const quitte = (t, a, x, col) => { const g = io(seg(t, a, a + 1.2)); if (g < 1) car(x + g * 1300, 1326 + 150 * io(seg(t, a, a + 0.4)), 250, col, { roll: g * 50, beam: g > 0 ? 1 : 0 }); };
+const rentre = (t, a, x, col) => { const g = io(seg(t, a, a + 1.3)); if (g > 0) car(lerp(-300, x, g), lerp(1476, 1326, io(seg(t, a + 0.8, a + 1.3))), 250, col, { roll: g * 40, beam: g < 1 ? 1 : 0 }); };
+/** Étal de marché, posé sur une place de parking. */
+function etal(x, col, fruits) {
+  c.fillStyle = '#e2e8f0'; for (const d of [-138, 126]) c.fillRect(x + d, 1040, 12, 290); c.fillStyle = '#92400e'; rr(x - 150, 1216, 300, 108, 10); c.fill(); c.fillStyle = '#78350f'; c.fillRect(x - 150, 1262, 300, 8);
+  for (let i = 0; i < 14; i++) { c.fillStyle = fruits[i % fruits.length]; c.beginPath(); c.arc(x - 122 + (i % 7) * 41, 1206 - Math.floor(i / 7) * 30, 23, 0, 7); c.fill(); }
+  for (let i = 0; i < 6; i++) { c.fillStyle = i % 2 ? '#fff' : col; c.beginPath(); c.moveTo(x - 150 + i * 50, 980); c.lineTo(x - 100 + i * 50, 980); c.lineTo(x - 112 + i * 56 + 1, 1060); c.arc(x - 140 + i * 56, 1060, 28, 0, Math.PI); c.fill(); }
+}
+function pluie(t) { c.strokeStyle = 'rgb(191 219 254 / 55%)'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i < 130; i++) { const y = (rnd(i) * H + t * (1500 + rnd(i + 200) * 700)) % (H + 80) - 60, x = (rnd(i + 400) * (W + 300) - y * 0.12 + W + 300) % (W + 300) - 40; c.moveTo(x, y); c.lineTo(x - 9, y + 62); } c.stroke(); }
+const rang = (n, u) => pill(`N° ${n}`, W / 2, 250, seg(u, 0, 0.3), { bg: n === 1 ? RED : GOLD, color: n === 1 ? '#fff' : INK, size: n === 1 ? 72 : 56 });
+
+Object.assign(VIDEOS, {
+  // question de code (article R417-10) : la place de recharge
+  borne: question({ q: ['Place de recharge,', 'mais ta voiture', 'ne charge pas ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Cette place sert à recharger,', 'pas à se garer.'], pv: '35 €', pont: ['Pour te garer,', 'il y a plus simple.'], scene: borne, at: [880, 1050], sky: 'jour', fin: 'Tu le savais ?' }),
+
+  // humour : le GPS qui n'en peut plus
+  gps: { dur: 23.2, draw(t) {
+    if (t < 14) {
+      const cuts = [0, 3.4, 6.8, 10.2], n = cuts.filter((x) => t >= x).length - 1, u = t - cuts[n], cam = 700 * t, rage = [0, 0.3, 0.65, 1][n]; street(cam); row(cam); car(500 + Math.sin(t * 2) * 26, 1580, 430, '#f8fafc', { roll: cam / 26, beam: 1 });
+      const bye = n === 3 ? seg(u, 2.3, 3.5) : 0; gps(540 + bye * 900, 960 - Math.sin(bye * Math.PI) * 40 + bye * bye * 700, 0.98 - bye * 0.2, { t, rage: rage * (1 - bye), talk: u > 0.35 && u < 2, rot: bye * 5 });
+      pill(['1er tour', '4e tour', '7e tour', '10e tour'][n], W / 2, 250, seg(u, 0, 0.25), { bg: n === 3 ? RED : GOLD, color: n === 3 ? '#fff' : INK, size: 58 });
+      caption([['« Vous êtes', 'arrivé. »'], ['« Vous êtes', 'ENCORE arrivé. »'], ['« On est déjà', 'passés ici. »'], ['« Je', 'démissionne. »']][n], 430, t, cuts[n] + 0.2, [3.4, 6.8, 10.2, 14][n], { size: 108 });
+    } else { principe(t, 14, 17.8); fin(t, 17.8, 'Et ton GPS, il dit quoi ?'); }
+    [3.4, 6.8, 10.2, 14].forEach((a) => wipe(t, a));
+  } },
+
+  // une rue, de 7 h à 22 h
+  rue: { dur: 25, sky: 'jour', draw(t) {
+    if (t < 16.8) {
+      const h = heure(t), X = [135, 405, 675, 945]; ciel(h); street(5200); car(X[0], 1326, 250, '#a8a29e');
+      if (t < 6.4) { quitte(t, 3.3, X[1], RED); quitte(t, 4.3, X[2], '#0ea5e9'); quitte(t, 5.1, X[3], '#f59e0b'); }
+      if (t >= 6.4) { const b = t - 6.4; if (b < 2) rentre(t, 6.5, X[2], '#16a34a'); else quitte(t, 8.4, X[2], '#16a34a'); rentre(t, 7.2, X[1], '#7c3aed'); rentre(t, 8.7, X[3], '#f59e0b'); if (t >= 9.3) rentre(t, 9.3, X[2], '#dc2626'); }
+      if (t > 10.2 && t < 13.9) ['#f8fafc', '#38bdf8', '#fb923c', '#a3e635'].forEach((k, i) => { const g = seg(t, 10.2 + i * 0.75, 11.9 + i * 0.75); if (g > 0 && g < 1) car(lerp(-300, W + 300, g), 1580, 330, k, { roll: g * 60, beam: 1 }); });
+      if (t > 13.9) { const g = seg(t, 13.9, 17.4), x = lerp(-260, 900, g); car(x, 1580, 380, '#f8fafc', { roll: g * 40, beam: 1 }); if (t > 15) bubble('Allez, un dernier…', Math.max(380, Math.min(700, x)), 1440, seg(t, 15, 15.3)); }
+      const m = Math.floor((h % 1) * 12) * 5; clock(`${Math.floor(h)} h ${String(m).padStart(2, '0')}`, seg(t, 0.1, 0.4));
+      caption(['Une journée', 'dans ta rue'], 450, t, 0.3, 3.1, { size: 108 }); caption(['Le matin, tout', 'le monde part.'], 450, t, 3.3, 6.3, { size: 108 }); caption(['À midi,', 'ça va, ça vient.'], 450, t, 6.7, 9.8, { size: 108 }); caption(['À 19 h, tout', 'le monde cherche.'], 450, t, 10.2, 13.5, { size: 104 }); caption(['Et lui, à 22 h,', 'il tourne encore.'], 450, t, 13.9, 16.8, { size: 108 });
+    } else { sky = 'jour'; rappel(t, 16.8); fin(t, 20.3, 'Et dans ta rue ?'); }
+    wipe(t, 16.8);
+  } },
+
+  // annoncer son départ, en trois gestes (à l'arrêt, avant de démarrer)
+  depart: { dur: 23.5, sky: 'soir', draw(t) {
+    if (t < 3.2) { street(3100); parked([[130, COLORS[1]], [960, COLORS[2]]]); car(560, 1326, 340, RED); person(lerp(-60, 400, io(seg(t, 0, 2.8))), 1560, 1.5, t < 2.8 ? t * 9 : Math.PI, '#facc15'); caption(['Tu t\'en vas ?', 'Trois gestes', 'avant de démarrer.'], 340, t, 0.1, 3.2, { size: 100 }); }
+    else if (t < 7.4) { navy(); phone(IM.annonce, W / 2, lerp(2300, PY, out(seg(t, 3.2, 3.7))), PW); tapOn(0.826, 0.711, seg(t, 4.8, 5.5)); tapOn(0.5, 0.882, seg(t, 6.2, 6.9)); pill('1', 110, 200, seg(t, 3.4, 3.7), { bg: GOLD, color: INK, size: 72 }); caption(['Tu dis', 'quand tu pars'], 170, t, 3.4, 7.4, { size: 88 }); }
+    else if (t < 11.4) { navy(); phone(IM.demande, W / 2, lerp(2300, PY, out(seg(t, 7.4, 7.9))), PW); tapOn(0.5, 0.772, seg(t, 9.9, 10.6)); pill('2', 110, 200, seg(t, 7.6, 7.9), { bg: GOLD, color: INK, size: 72 }); caption(['Quelqu\'un vient :', 'tu acceptes'], 170, t, 7.6, 11.4, { size: 70 }); }
+    else if (t < 15) { swap(t - 12); pill('3', W / 2, 220, seg(t, 11.6, 11.9), { bg: GOLD, color: INK, size: 84 }); caption(['Il arrive, tu pars.'], 440, t, 11.6, 15, { size: 104 }); if (t > 14) bubble('Merci !', 540, 1176, seg(t, 14, 14.3)); }
+    else { navy(); phone(IM.points, W / 2, lerp(2300, PY, out(seg(t, 15, 15.5))), PW); tapOn(0.735, 0.78, seg(t, 16.9, 17.6)); caption(['Et tu gagnes', '10 points'], 170, t, 15.2, 18.6, { size: 88, color: GOLD }); fin(t, 18.5, 'Tu pars à quelle heure ?'); }
+    [3.2, 7.4, 11.4, 15].forEach((a) => wipe(t, a));
+  } },
+
+  // classement : les pires moments pour chercher une place
+  pires: { dur: 24.6, sky: 'soir', draw(t) {
+    if (t < 2.8) { const cam = 760 * t; street(cam); row(cam); car(500, 1560, 440, '#f8fafc', { roll: cam / 26, beam: 1 }); caption(['Les pires moments', 'pour chercher', 'une place'], 380, t, 0.05, 2.8, { size: 104 }); }
+    else if (t < 6.2) { const u = t - 2.8, cam = 420 * u + 900; street(cam); row(cam); const y = 1560 + Math.sin(u * 14) * 4; c.fillStyle = '#b45309'; rr(368, y - 262, 170, 96, 14); c.fill(); c.fillStyle = '#16a34a'; rr(548, y - 236, 120, 70, 14); c.fill(); c.fillStyle = '#ec4899'; rr(398, y - 332, 130, 66, 14); c.fill(); c.strokeStyle = '#fde68a'; c.lineWidth = 7; c.beginPath(); c.moveTo(372, y - 160); c.quadraticCurveTo(460, y - 372, 560, y - 160); c.stroke(); car(520, y, 470, '#38bdf8', { roll: cam / 26, beam: 1 }); rang(4, u); caption(['Le dimanche soir,', 'voiture pleine'], 440, t, 3, 6.2, { size: 104 }); }
+    else if (t < 9.4) { const u = t - 6.2; sky = 'jour'; street(1500); etal(180, '#dc2626', ['#ef4444', '#f97316']); etal(540, '#16a34a', ['#84cc16', '#facc15']); etal(900, '#2563eb', ['#a855f7', '#fb7185']); car(lerp(-300, 620, out(seg(u, 0.2, 1.8))), 1590, 440, '#f8fafc', { roll: out(seg(u, 0.2, 1.8)) * 40, beam: 1, blink: u > 1.6 && Math.floor(u * 4) % 2 }); if (u > 1.7) bubble('Et les tomates, combien ?', 560, 1425, seg(u, 1.7, 2)); rang(3, u); caption(['Le jour', 'du marché'], 440, t, 6.4, 9.4, { size: 112 }); }
+    else if (t < 12.6) { const u = t - 9.4, cam = 520 * u + 2000; sky = 'nuit'; street(cam); row(cam); car(500, 1560, 440, '#facc15', { roll: cam / 26, beam: 1 }); for (const d of [-150, 130]) { c.fillStyle = 'rgb(191 219 254 / 60%)'; for (let i = 0; i < 6; i++) { const k = (u * 2.4 + i / 6) % 1; c.beginPath(); c.arc(500 + d - 40 - k * 130, 1552 - Math.sin(k * Math.PI) * (30 + i * 13), 9, 0, 7); c.fill(); } } pluie(t); rang(2, u); caption(['Quand il pleut', 'des cordes'], 440, t, 9.6, 12.6, { size: 112 }); }
+    else if (t < 16.2) { const u = t - 12.6; street(700); parked([[130, COLORS[0]], [470, COLORS[3]], [940, COLORS[5]]], 1326, 300); c.fillStyle = '#e2e8f0'; rr(630, 990, 170, 326, 12); c.fill(); c.fillStyle = '#1d4ed8'; rr(664, 1080, 102, 236, 8); c.fill(); pill('WC', 715, 1030, 1, { size: 44 }); const k = (u % 1.8) / 1.8; car(lerp(-300, W + 300, k) + Math.sin(t * 60) * 5, 1580 - Math.abs(Math.sin(t * 22)) * 14, 420, '#f8fafc', { roll: k * 60, beam: 1 }); rang(1, u); caption(['Avec une envie', 'pressante'], 460, t, 12.8, 16.2, { size: 112 }); pill('Vite, vite, vite !', W / 2, 760, seg(u, 1.5, 1.8), { bg: '#fff', color: INK, size: 60 }); }
+    else { principe(t, 16.2, 19.9); fin(t, 19.8, 'Et toi, ton pire moment ?'); }
+    [2.8, 6.2, 9.4, 12.6, 16.2].forEach((a) => wipe(t, a));
+  } },
+});
+
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));

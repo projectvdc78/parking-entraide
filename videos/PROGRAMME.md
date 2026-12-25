@@ -29,6 +29,7 @@
 |---|---|---|
 | Devant un garage, même le sien | R417-10 | 35 € |
 | Double file | R417-10 | 35 € |
+| Place de recharge sans recharger | R417-10 | 35 € |
 | Contresens du stationnement | R417-1 | 35 € |
 | Plus de 7 jours au même endroit | R417-12 | 35 € |
 | Trottoir, passage piéton | R417-11 | 135 € |
@@ -38,7 +39,7 @@
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
@@ -48,11 +49,11 @@ Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, 
 - [x] Défi : trouve la place libre dans l'image avant la fin du compte à rebours
 
 **Jour 2**
-- [ ] Question : garder une place debout pour un ami, on a le droit ? (à vérifier)
-- [ ] Humour : le GPS qui s'énerve au dixième tour
-- [ ] Histoire : une journée vue par une rue, de 7 h à 22 h
-- [ ] Appli : annoncer son départ, étape par étape
-- [ ] Classement : les pires moments pour chercher une place
+- [x] Question : se garer sur une place de recharge sans recharger ? (vérifié ; remplace « garder une place debout pour un ami », règle introuvable dans deux sources françaises)
+- [x] Humour : le GPS qui s'énerve au dixième tour
+- [x] Histoire : une journée vue par une rue, de 7 h à 22 h
+- [x] Appli : annoncer son départ, étape par étape
+- [x] Classement : les pires moments pour chercher une place
 
 **Jour 3**
 - [ ] Question : se garer sur une piste cyclable le temps d'une course ? (à vérifier)
