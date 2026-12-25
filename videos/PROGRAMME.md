@@ -9,11 +9,11 @@
 5. Rendu (deux à la fois) : `node videos/render.mjs <nom> <dossier>/<nom>.mp4`, puis `sh videos/monter.sh <dossier> <noms>`.
 6. Réécoute : `python3 videos/voix.py --ecoute <dossier>/fini/*.mp4`, puis regarder quelques images prises dans les vidéos finies.
 7. Envoyer les cinq fichiers avec leur légende, cocher les idées ici, `npm test`, enregistrer sur `main`. Ne jamais mettre les MP4 dans le projet.
-8. Remplir la file d'attente YouTube et relever les vues (partie suivante).
+8. Remplir les files d'attente YouTube, TikTok et Instagram, et relever les vues (partie suivante).
 
-## Publier sur YouTube avec Buffer
+## Publier sur YouTube, TikTok et Instagram avec Buffer
 
-Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule, sans lui redemander à chaque fois. La chaîne « Parkavoo » est reliée à son compte Buffer.
+Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule, sans lui redemander à chaque fois. La chaîne « Parkavoo » est reliée à son compte Buffer. Depuis le 25 décembre au soir, les comptes `parkavoo` de TikTok et d'Instagram aussi : **deux vidéos par jour** sur chacun, à sa demande.
 
 1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
 2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite). **Buffer gratuit n'accepte qu'un Short par jour, et un seul par 24 heures** : programmer vers 19 h, chaque jour 2 minutes plus tard que la veille, pour toujours garder plus de 24 heures d'écart. Ne pas suivre le calendrier de la chaîne, ses heures sont parfois trop proches.
@@ -22,6 +22,14 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
 Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). **La suite commence à la 15**, une question de code un jour sur deux. Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
+
+### TikTok et Instagram
+
+- 10 vidéos en attente au maximum par compte, donc cinq jours d'avance : compléter à chaque lot.
+- La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
+- Texte : la légende, puis « Je pars, tu te gares 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
+- TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
+- Programmé : 1 à 10, du 26 au 30 décembre. **La suite commence à la 11.**
 
 ### Ce qui marche
 
