@@ -1963,7 +1963,50 @@ p {
   opacity: 0.5;
   pointer-events: none;
 }
+/* compte par e-mail */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.password {
+  position: relative;
+}
+.password .input {
+  padding-right: 78px;
+}
+.password .link {
+  position: absolute;
+  right: 6px;
+  top: 0;
+  bottom: 0;
+  min-width: 60px;
+}
+.account-form .form-error {
+  margin: 8px 0;
+}
+.steps-list {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.steps-list li {
+  margin: 6px 0;
+}
+.forgot .btn {
+  text-decoration: none;
+  margin-bottom: 8px;
+}
 .account-ok {
+  overflow-wrap: anywhere;
   font-weight: 700;
   color: var(--green);
 }

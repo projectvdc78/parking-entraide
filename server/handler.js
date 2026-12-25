@@ -18,6 +18,11 @@
 //        { token, view } si le compte existe (ou vient d'être créé avec pseudo),
 //        { needPseudo: true, suggestion } pour un nouveau compte sans pseudo,
 //        link: true (+ jeton actuel) lie Google au compte de ce téléphone.
+//   POST /api/account { op, email, key, ... } -> compte par e-mail (key : clé tirée du mot de passe, voir core/account.js)
+//        create { pseudo, terms }  -> { token, view } nouveau compte
+//        open                      -> { token, view } connexion sur ce téléphone
+//        attach (+ jeton actuel)   -> { view } ajoute (ou change) l'e-mail et le mot de passe du profil de ce téléphone
+//        recover { code }          -> { token, view } nouveau mot de passe, avec un code donné par l'équipe (admin : resetCode)
 //   POST /api/rpc { action, payload, position, hidden } (Authorization: Bearer <token>) -> { view, result, error }
 //        hidden : l'appli de l'auteur est en arrière-plan (il reçoit alors aussi les notifications push)
 //   GET  /api/push                           -> { publicKey } : clé pour s'abonner aux notifications push
@@ -28,11 +33,19 @@
 import { createState, dispatch, tick, buildView, prepareView, updatePosition, registerUser, EngineError, dropPushEndpoints, publicStats, moderate, termsAccepted } from '../public/js/core/engine.js';
 import { RULES } from '../public/js/core/rules.js';
 import { verifyGoogleIdToken, googleKeys, GoogleAuthError } from './google.js';
+import { normalizeEmail, isPasswordKey, cleanResetCode } from '../public/js/core/account.js';
+import { createThrottle } from './throttle.js';
 import { loadVapidKeys, collectPushes, deliverPushes } from './push.js';
 
 const MAX_BODY = 20000;
 const MAX_USERS = 12000; // l'état tient en mémoire (128 Mo au plus sur Cloudflare, ~6 Ko par compte très actif)
 const MAX_DEVICES = 10; // nombre de téléphones connectés en même temps à un même compte
+// Mots de passe ou codes faux, par quart d'heure. Limite basse pour une même connexion, plus haute pour
+// l'ensemble : un inconnu ne peut pas bloquer facilement le compte de quelqu'un d'autre.
+const TRIES_PER_PAIR = 10;
+const TRIES_PER_EMAIL = 60;
+const TRIES_PER_IP = 40;
+const RESET_CODE_MS = 48 * 3600000;
 
 const enc = new TextEncoder();
 async function sha256(s) {
@@ -50,6 +63,13 @@ function safeEqual(a, b) {
   return x === 0;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Code de secours : 10 caractères sans ambiguïté (ni 0/O, ni 1/I/L). */
+function randomCode() {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = '';
+  while (s.length < 10) for (const b of crypto.getRandomValues(new Uint8Array(16))) if (b < 248 && s.length < 10) s += letters[b % 31];
+  return s;
+}
 
 export class HttpError extends Error {
   constructor(status, code, message) {
@@ -99,6 +119,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       console.warn('[push]', e.message);
     }
   }
+  const throttle = createThrottle();
   const googleClientId = google?.clientId || null;
   const googleGetKey = googleClientId ? google.getKey || googleKeys() : null;
   const cors = {
@@ -282,6 +303,122 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
     });
   }
 
+  const findByEmail = (users, email) => Object.values(users).find((u) => u.email === email && !u.bot);
+
+  async function setPassword(u, email, key) {
+    const salt = randomSecret();
+    u.email = email;
+    u.pass = { salt, hash: await sha256(`${salt}:${key}`) };
+    delete u.reset;
+  }
+
+  /** Compte par e-mail et mot de passe : création, connexion, ajout à un profil existant, récupération. */
+  async function account(request) {
+    const body = await readBody(request);
+    const { op } = body;
+    if (!['create', 'open', 'attach', 'recover'].includes(op)) throw new HttpError(400, 'bad_op', 'Demande inconnue.');
+    const email = normalizeEmail(body.email);
+    if (!email) throw new HttpError(400, 'email_invalid', 'Adresse e-mail incorrecte.');
+    if (!isPasswordKey(body.key)) throw new HttpError(400, 'password_invalid', 'Mot de passe incorrect.');
+    if (op === 'create') requireTerms(body);
+    const ip = `ip:${request.headers.get('cf-connecting-ip') || '-'}`;
+    const mail = `mail:${email}`;
+    const pair = `${ip} ${mail}`;
+    if (throttle.blocked(pair, TRIES_PER_PAIR, clock()) || throttle.blocked(mail, TRIES_PER_EMAIL, clock()) || throttle.blocked(ip, TRIES_PER_IP, clock())) {
+      throw new HttpError(429, 'too_many_tries', "Trop d'essais. Réessayez dans un quart d'heure.");
+    }
+    const secret = randomSecret();
+    const hash = await sha256(secret);
+    try {
+      const out = await transact(async (state, tx) => {
+        const now = clock();
+        const found = findByEmail(tx.raw.users, email);
+
+        if (op === 'attach') {
+          const uid = await authenticate(state, request);
+          if (found && found.id !== uid) {
+            throw new HttpError(409, 'email_used', 'Un autre profil utilise déjà cet e-mail. Déconnectez-vous, puis touchez « J’ai déjà un compte » pour le retrouver.');
+          }
+          const u = state.users[uid];
+          const changed = !!u.pass;
+          await setPassword(u, email, body.key);
+          if (changed) {
+            // mot de passe changé : seul ce téléphone reste connecté
+            u.secretHash = null;
+            u.tokenHashes = [await sha256(/\.([A-Za-z0-9_-]+)$/.exec(request.headers.get('authorization'))[1])];
+          }
+          return { uid, view: viewOf(state, tx, uid, now), changed };
+        }
+
+        if (op === 'create') {
+          if (found) throw new HttpError(409, 'email_used', 'Un compte existe déjà avec cet e-mail : touchez « J’ai déjà un compte ».');
+          if (Object.keys(state.users).length >= MAX_USERS) throw new HttpError(503, 'full', 'Nombre maximal de comptes atteint.');
+          let uid;
+          try {
+            uid = registerUser(state, { pseudo: body.pseudo }, now);
+          } catch (e) {
+            if (e instanceof EngineError) throw new HttpError(400, e.code, e.message);
+            throw e;
+          }
+          const u = state.users[uid];
+          u.lastSeenAt = now;
+          u.termsVersion = RULES.termsVersion;
+          u.termsAt = now;
+          await setPassword(u, email, body.key);
+          addDevice(u, hash);
+          tick(state, now);
+          return { uid, token: `${uid}.${secret}`, view: viewOf(state, tx, uid, now) };
+        }
+
+        // open, recover : la réponse ne dit pas si l'e-mail existe
+        const seqBefore = state.noteSeq || 0;
+        const code = cleanResetCode(body.code);
+        const good =
+          op === 'open'
+            ? safeEqual(await sha256(`${found?.pass?.salt || 'x'}:${body.key}`), found?.pass?.hash || '')
+            : !!code && found?.reset?.until > now && safeEqual(await sha256(code), found.reset.hash);
+        if (!good) {
+          throw op === 'open'
+            ? new HttpError(401, 'bad_login', 'E-mail ou mot de passe incorrect.')
+            : new HttpError(401, 'bad_reset', 'Code incorrect ou dépassé. Demandez-en un nouveau.');
+        }
+        const u = state.users[found.id];
+        if (op === 'recover') {
+          await setPassword(u, email, body.key);
+          u.secretHash = null;
+          u.tokenHashes = [];
+        }
+        addDevice(u, hash);
+        u.lastSeenAt = now;
+        tick(state, now);
+        return { uid: u.id, token: `${u.id}.${secret}`, view: viewOf(state, tx, u.id, now), pushes: collectPushes(tx.raw, seqBefore, u.id) };
+      });
+      if (op !== 'create') throttle.clear(pair);
+      return out;
+    } catch (e) {
+      if (e instanceof HttpError && ['bad_login', 'bad_reset', 'email_used'].includes(e.code)) {
+        throttle.hit(ip, clock());
+        if (e.code !== 'email_used') for (const k of [pair, mail]) throttle.hit(k, clock());
+        await sleep(failDelayMs / 2);
+      }
+      throw e;
+    }
+  }
+
+  /** Mot de passe oublié : un code à usage unique, que l'équipe envoie à l'adresse du compte. */
+  async function resetCode(rawEmail) {
+    const email = normalizeEmail(rawEmail);
+    const code = randomCode();
+    const hash = await sha256(code);
+    return transact(async (state, tx) => {
+      const found = email && findByEmail(tx.raw.users, email);
+      if (!found) throw new HttpError(404, 'email_unknown', 'Aucun compte avec cet e-mail.');
+      const until = clock() + RESET_CODE_MS;
+      state.users[found.id].reset = { hash, until };
+      return { email, pseudo: found.pseudo, code: `${code.slice(0, 5)}-${code.slice(5)}`, until };
+    });
+  }
+
   /** Création de profil : les conditions d'utilisation en vigueur doivent avoir été acceptées. */
   function requireTerms(body) {
     if (body.terms !== RULES.termsVersion) {
@@ -370,6 +507,11 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
         await afterResponse(out.pushes, waitUntil);
         return json(200, { token: out.token, view: out.view, linked: !!out.linked });
       }
+      if (route === 'account' && request.method === 'POST') {
+        const out = await account(request);
+        await afterResponse(out.pushes, waitUntil);
+        return json(200, { token: out.token, view: out.view, changed: !!out.changed });
+      }
       if (route === 'register' && request.method === 'POST') {
         const out = await register(request);
         return json(200, { token: out.token, view: out.view });
@@ -396,6 +538,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
           throw new HttpError(403, 'bad_code', 'Code incorrect.');
         }
         const op = typeof body.op === 'string' ? body.op : 'list';
+        if (op === 'resetCode') return json(200, await resetCode(body.email));
         const out = await transact(async (state) => {
           try {
             return { result: moderate(state, op, { userId: body.userId, days: body.days, id: body.id, verdict: body.verdict }, clock()) };

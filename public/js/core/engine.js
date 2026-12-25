@@ -1964,7 +1964,7 @@ export function moderate(state, op, { userId, days, id, verdict } = {}, now) {
         points: u.points,
         vehicles: Object.values(state.vehicles).filter((v) => v.userId === u.id).length,
         exchanges: (u.history || []).filter((h) => /^Place (transmise|récupérée)/.test(h.label)).length,
-        google: !!u.googleSub,
+        account: [u.googleSub ? 'Google' : null, u.email ? 'e-mail' : null].filter(Boolean),
         busy: accountBusy(state, u.id),
       }))
       .sort((a, b) => b.createdAt - a.createdAt);
@@ -2314,7 +2314,8 @@ export function buildView(state, userId, now) {
       reliability: u.reliability,
       reliabilityLabel: reliabilityLabel(u.reliability),
       settings: u.settings,
-      account: u.googleSub ? 'google' : 'device', // compte Google, ou lié à ce téléphone seulement
+      account: u.googleSub ? 'google' : u.email ? 'email' : 'device', // 'device' : ce téléphone seulement
+      email: u.email || null, // sa propre adresse : jamais dans la vue d'un autre conducteur
       pushDevices: u.pushSubs?.length || 0, // téléphones qui reçoivent les notifications
       referral: referralView(state, u, now),
       rating: { ...publicRating(u), minToShow: RULES.rating.minToShow },

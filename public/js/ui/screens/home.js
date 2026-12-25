@@ -16,6 +16,7 @@ import { WatchBanner, watchPending, ParkingTools, WalkToCar, BESIDE_M } from './
 import { distanceM } from '../../core/geo.js';
 
 const REMINDER_KEY = 'pe-reminder-dismissed';
+const ACCOUNT_KEY = 'pe-account-later';
 
 /** « Vous êtes garé ? Comment est l'espace autour de votre voiture ? » */
 export function QualityPrompt({ ctx, compact = false, onDone }) {
@@ -74,6 +75,14 @@ export function Home({ ctx }) {
       </div>
     </${Banner}>`;
   else if (installCard) notice = html`<${InstallCard} ctx=${ctx} />`;
+  else if (view.me.account === 'device' && view.me.points > 0 && Date.now() - Number(localStorage.getItem(ACCOUNT_KEY) || 0) > 7 * 86400000)
+    notice = html`<${Banner} tone="info" icon="🔒">
+      <b>Gardez vos points</b> si vous changez de téléphone : créez votre compte.
+      <div class="row">
+        <${Btn} kind="primary" onClick=${() => ctx.setUi({ overlay: 'profile', openAccount: true })}>Créer mon compte</${Btn}>
+        <${Btn} kind="ghost" onClick=${() => (localStorage.setItem(ACCOUNT_KEY, String(Date.now())), force((x) => x + 1))}>Plus tard</${Btn}>
+      </div>
+    </${Banner}>`;
   else notice = html`<${PushCard} ctx=${ctx} place="home" />`;
 
   return html`<div class="home">

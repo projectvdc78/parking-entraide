@@ -1,5 +1,5 @@
 // §3 — profil, points, fiabilité, véhicules, réglages (à faire à l'arrêt, §34).
-import { html, useState } from '../../../vendor/htm-preact.js';
+import { html, useEffect, useRef, useState } from '../../../vendor/htm-preact.js';
 import { Btn, Chips, Section, Card, Banner, Plate } from '../components.js';
 import { PlateInput } from './vehicle.js';
 import { normalizePlate } from '../../core/plate.js';
@@ -19,25 +19,48 @@ import { FavoritesSection, AlertsSection } from './extras.js';
 import { DonateBlock, donationUrl } from '../donate.js';
 import { InstallSteps, useInstallState } from '../install.js';
 import { LangPicker } from '../lang-picker.js';
+import { AccountForm } from '../account-form.js';
 
-/** Compte : lié à Google (retrouvable partout) ou seulement à ce téléphone. */
+/** Compte : retrouvable partout (e-mail, Google) ou seulement sur ce téléphone. */
 function AccountSection({ ctx }) {
   const { backend, view, modeInfo } = ctx;
+  const [open, setOpen] = useState(!!ctx.ui.openAccount); // ouvert directement depuis l'accueil
+  const top = useRef(null);
+  useEffect(() => {
+    if (!ctx.ui.openAccount) return;
+    top.current?.scrollIntoView();
+    ctx.setUi({ openAccount: false });
+  }, []);
   if (backend.mode !== 'online') return null;
-  const google = view.me.account === 'google';
+  const { account, email } = view.me;
+  const google = account === 'google';
   const link = async (credential) => {
     await backend.loginGoogle(credential, { link: true });
     ctx.toast('Compte Google lié : vous retrouverez ce profil sur tous vos téléphones.', 'success');
   };
-  return html`<${Section} title="Mon compte">
+  const saved = ({ changed }) => {
+    setOpen(false);
+    ctx.toast(changed ? 'Enregistré. Vos autres téléphones devront se reconnecter.' : 'Compte créé : vous retrouverez ce profil sur tous vos téléphones.', 'success');
+  };
+  return html`<div ref=${top}></div><${Section} title="Mon compte">
     ${google
       ? html`<p class="account-ok">✓ Lié à votre compte Google</p>
           <p class="muted small">Sur un autre téléphone, choisissez « Continuer avec Google » pour retrouver ce profil, vos véhicules et vos points.</p>`
-      : html`<p class="muted">Ce profil n'existe que sur ce téléphone : en changer ou effacer les données du navigateur le fait perdre.</p>
-          ${modeInfo.googleClientId
-            ? html`<p class="muted small">Liez-le à Google pour le garder (points et véhicules conservés) :</p>
-                <${GoogleButton} clientId=${modeInfo.googleClientId} onCredential=${link} text="signin_with" />`
-            : null}`}
+      : null}
+    ${email
+      ? html`<p class="account-ok">✓ <span data-no-i18n>${email}</span></p>
+          <p class="muted small">Sur un autre téléphone, touchez « J'ai déjà un compte » pour retrouver ce profil, vos véhicules et vos points.</p>`
+      : null}
+    ${account === 'device' ? html`<p class="muted">Ce profil n'existe que sur ce téléphone : en changer ou effacer les données du navigateur le fait perdre. Créez un compte pour le garder (points et véhicules conservés).</p>` : null}
+    ${open
+      ? html`<${AccountForm} ctx=${ctx} mode="attach" email=${email || ''} onDone=${saved} />
+          <button type="button" class="link center small" onClick=${() => setOpen(false)}>Annuler</button>`
+      : account === 'device'
+        ? html`<${Btn} kind="primary" class="btn-wide" onClick=${() => setOpen(true)}>Créer un compte avec mon e-mail</${Btn}>`
+        : html`<button type="button" class="link small" onClick=${() => setOpen(true)}>${email ? "Changer l'e-mail ou le mot de passe" : 'Ajouter un e-mail et un mot de passe'}</button>`}
+    ${!google && !open && modeInfo.googleClientId
+      ? html`<div class="or"><span>ou</span></div><${GoogleButton} clientId=${modeInfo.googleClientId} onCredential=${link} text="signin_with" />`
+      : null}
   </${Section}>`;
 }
 
@@ -60,7 +83,7 @@ export function DeleteAccount({ ctx }) {
     <p><b>Supprimer définitivement votre compte ?</b></p>
     <p class="muted small">
       Pseudonyme, véhicules et plaques, points (${view.me.points}), fiabilité, historique et place enregistrée sont effacés du serveur.
-      ${view.me.account === 'google' ? ' Le lien avec votre compte Google est supprimé aussi.' : ''} Cette action est irréversible.
+      ${view.me.account === 'google' ? ' Le lien avec votre compte Google est supprimé aussi.' : ''}${view.me.email ? ' Votre e-mail et votre mot de passe sont effacés aussi.' : ''} Cette action est irréversible.
     </p>
     <div class="row">
       <${Btn} kind="ghost" onClick=${() => setOpen(false)}>Annuler</${Btn}>
@@ -259,7 +282,9 @@ export function Profile({ ctx, onClose }) {
               confirm(
                 me.account === 'google'
                   ? 'Se déconnecter de ce téléphone ? Vous pourrez revenir avec « Continuer avec Google ».'
-                  : 'Se déconnecter ? Ce profil n’est pas lié à Google : il ne pourra pas être récupéré.',
+                  : me.email
+                    ? 'Se déconnecter de ce téléphone ? Vous pourrez revenir avec votre e-mail et votre mot de passe.'
+                    : 'Se déconnecter ? Ce profil n’a pas de compte : il ne pourra pas être récupéré.',
               ) && forgetPushHere(backend).finally(() => (googleSignedOut(), backend.logout(), location.reload()))}
             >Se déconnecter</${Btn}>`
         : null}

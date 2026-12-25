@@ -61,6 +61,15 @@
         <p>Idées et problèmes envoyés depuis l'appli (« Donner mon avis »). Marquez-les « traités » une fois lus.</p>
         <div id="feedback"></div>
       </section>
+      <section id="reset-block" hidden>
+        <h2>Mot de passe oublié</h2>
+        <p>Quelqu'un vous écrit parce qu'il a oublié son mot de passe : donnez-lui un code, valable 48 heures et une seule fois. Envoyez-le <b>uniquement à l'adresse e-mail du compte</b>, jamais à une autre adresse.</p>
+        <form id="reset">
+          <label>Adresse e-mail du compte<br /><input id="reset-email" type="email" autocomplete="off" required /></label>
+          <button type="submit">Préparer un code</button>
+        </form>
+        <div id="reset-out" role="status"></div>
+      </section>
       <section id="members-block" hidden>
         <h2>Tous les membres</h2>
         <p>Pour retrouver un compte (par exemple un profil de test) et le supprimer. Un compte au milieu d'un échange ne peut pas être supprimé.</p>

@@ -252,11 +252,10 @@ async function onboard(page, pseudo, vehicle, { viaGoogle = null, plate, keepFou
     await googleClick(page, viaGoogle);
     await until(page, 'pseudo demandé après Google', async () => /Choisissez votre pseudonyme/.test(await text(page)), 10);
   } else {
-    const noGoogle = page.getByRole('button', { name: 'Continuer sans compte Google' });
-    await page.getByPlaceholder('ex. Paul').or(noGoogle).first().waitFor({ timeout: 10000 });
-    if (await noGoogle.isVisible()) await click(page, 'Continuer sans compte Google', 300);
+    await button(page, 'Continuer sans compte').waitFor({ timeout: 10000 });
+    await click(page, 'Continuer sans compte', 300);
   }
-  await page.getByPlaceholder('ex. Paul').fill(pseudo);
+  await page.getByPlaceholder('ex. Paul', { exact: true }).fill(pseudo);
   await acceptTerms(page);
   await click(page, 'Créer mon profil', 600);
   await finishVehicle(page, vehicle, plate);
@@ -509,7 +508,7 @@ async function scenarioOnline(browser) {
 async function scenarioNoDemo(browser) {
   const base = `http://localhost:${ONLINE_PORT}/`;
   const page = await phone(browser, base, 'sans-demo', { mode: 'online' });
-  await page.getByPlaceholder('ex. Paul').or(page.getByRole('button', { name: 'Continuer sans compte Google' })).first().waitFor({ timeout: 10000 });
+  await button(page, 'Continuer sans compte').waitFor({ timeout: 10000 });
   assert.doesNotMatch(await text(page), /démo|virtuel/i, 'aucune mention de la démo');
   assert.equal(await page.getByRole('button', { name: /démo/i }).count(), 0);
   const res = await page.evaluate(async () => (await fetch('/api/demo', { method: 'POST', body: '{}' })).status);
@@ -528,8 +527,8 @@ async function scenarioGoogle(browser) {
   await shot(a, 'accueil');
   await googleClick(a, await g.token({ sub: 'G-100', given_name: 'Paul' }));
   await until(a, 'pseudo demandé', async () => /Choisissez votre pseudonyme/.test(await text(a)), 10);
-  assert.equal(await a.getByPlaceholder('ex. Paul').inputValue(), 'Paul');
-  await a.getByPlaceholder('ex. Paul').fill('PaulG');
+  assert.equal(await a.getByPlaceholder('ex. Paul', { exact: true }).inputValue(), 'Paul');
+  await a.getByPlaceholder('ex. Paul', { exact: true }).fill('PaulG');
   await acceptTerms(a);
   await click(a, 'Créer mon profil', 600);
   await finishVehicle(a, 'Renault Captur 2023 rouge');
@@ -562,16 +561,109 @@ async function scenarioGoogle(browser) {
   await c.locator('.delete-account').scrollIntoViewIfNeeded();
   await shot(c, 'suppression');
   await click(c, 'Supprimer définitivement');
-  await c.getByRole('button', { name: 'Continuer sans compte Google' }).waitFor({ timeout: 10000 });
+  await c.getByRole('button', { name: 'Continuer sans compte' }).waitFor({ timeout: 10000 });
   await googleClick(c, await g.token({ sub: 'G-200', given_name: 'Inès' }));
   await until(c, 'nouveau compte après suppression', async () => /Choisissez votre pseudonyme/.test(await text(c)), 10);
   return [a, b, c];
 }
 
+async function scenarioEmailAccount(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const sent = [];
+  const open = async (name) => {
+    const p = await phone(browser, base, name, { mode: 'online' });
+    p.on('request', (r) => r.url().endsWith('/api/account') && sent.push(r.postData()));
+    return p;
+  };
+  const fill = async (p, email, password) => {
+    await p.getByLabel('Adresse e-mail').fill(email);
+    await p.locator('.password input').fill(password);
+  };
+  const home = (p) => until(p, 'accueil', async () => /JE CHERCHE UNE PLACE/i.test(await text(p)), 15);
+
+  // Téléphone A : nouveau compte, avec les erreurs les plus courantes
+  const a = await open('email-a');
+  await click(a, 'Créer mon compte', 300);
+  await shot(a, 'nouveau-compte');
+  await a.getByPlaceholder('ex. Paul', { exact: true }).fill('Paul');
+  await fill(a, 'paul@exemple', 'ma voiture rouge');
+  await click(a, 'Créer mon compte', 200);
+  assert.match(await a.locator('.form-error').innerText(), /Adresse e-mail incorrecte/);
+  await fill(a, 'Paul@Exemple.fr', '12345678');
+  await click(a, 'Créer mon compte', 200);
+  assert.match(await a.locator('.form-error').innerText(), /trop facile à deviner/);
+  await fill(a, 'Paul@Exemple.fr', 'ma voiture rouge');
+  await click(a, 'Créer mon compte', 200);
+  assert.match(await a.locator('.form-error').innerText(), /conditions d'utilisation/);
+  await a.locator('.terms-check input').check();
+  await click(a, 'Créer mon compte', 600);
+  await until(a, 'véhicule demandé', async () => /votre véhicule/.test(await text(a)), 10);
+  await finishVehicle(a, 'Renault Captur 2023 rouge');
+  await closeFounder(a);
+  await click(a, /voiture est garée/, 500);
+
+  // Téléphone B : mauvais mot de passe, puis le bon ; véhicule et voiture garée sont là
+  const b = await open('email-b');
+  await click(b, "J'ai déjà un compte", 300);
+  await fill(b, 'paul@exemple.fr', 'ma voiture bleue');
+  await click(b, 'Me connecter', 200);
+  await until(b, 'refus', async () => /E-mail ou mot de passe incorrect/.test(await text(b)), 10);
+  await fill(b, 'paul@exemple.fr', 'ma voiture rouge');
+  await click(b, 'Me connecter', 200);
+  await home(b);
+  await closeFounder(b);
+  assert.match(await text(b), /Comment est l'espace autour de votre voiture/, 'voiture garée retrouvée');
+  await b.locator('button.me').click();
+  await until(b, 'adresse affichée', async () => /paul@exemple\.fr/.test(await text(b)), 5);
+  assert.match(await text(b), /Renault Captur rouge/, 'véhicule retrouvé');
+  await b.locator('.account-ok').scrollIntoViewIfNeeded();
+  await shot(b, 'profil');
+
+  // Téléphone C : profil gardé sur ce téléphone, transformé en compte depuis « Mon profil »
+  const c = await open('email-c');
+  await onboard(c, 'Inès', 'Fiat 500 2020 blanche');
+  await c.locator('button.me').click();
+  await until(c, 'invitation à créer un compte', async () => /n'existe que sur ce téléphone/.test(await text(c)), 5);
+  await click(c, 'Créer un compte avec mon e-mail', 300);
+  await fill(c, 'ines@exemple.fr', 'petite fiat blanche');
+  await click(c, 'Enregistrer', 300);
+  await until(c, 'compte créé', async () => /✓\s*ines@exemple\.fr/.test(await text(c)), 10);
+
+  // Mot de passe oublié : l'équipe donne un code, le téléphone B choisit un nouveau mot de passe
+  const team = await browser.newPage();
+  team.errors = [];
+  team.on('pageerror', (e) => team.errors.push(e.message));
+  await team.goto(`${base}admin.html`);
+  await team.fill('#code', ADMIN_CODE);
+  await team.click('#login button');
+  await team.locator('#reset-email').fill('ines@exemple.fr');
+  await team.getByRole('button', { name: 'Préparer un code' }).click();
+  const code = await team.locator('#reset-out .code').innerText();
+  assert.match(await team.locator('#reset-out a').getAttribute('href'), /^mailto:ines@exemple\.fr\?/);
+  const d = await open('email-d');
+  await click(d, "J'ai déjà un compte", 200);
+  await d.getByLabel('Adresse e-mail').fill('ines@exemple.fr');
+  await click(d, 'Mot de passe oublié ?', 300);
+  await shot(d, 'mot-de-passe-oublie');
+  assert.match(await d.locator('.forgot a').getAttribute('href'), /^mailto:contact\.parkavoo@gmail\.com/);
+  await click(d, "J'ai reçu un code", 300);
+  assert.equal(await d.getByLabel('Adresse e-mail').inputValue(), 'ines@exemple.fr', 'adresse déjà tapée gardée');
+  await d.getByLabel('Code reçu par e-mail').fill(code.toLowerCase());
+  await d.locator('.password input').fill('nouvelle phrase secrète');
+  await click(d, 'Changer mon mot de passe', 300);
+  await home(d);
+  await closeFounder(d);
+  assert.match(await d.locator('button.me').innerText(), /I/);
+
+  for (const secret of ['ma voiture', 'petite fiat', 'nouvelle phrase']) assert.ok(sent.length && !sent.join('\n').includes(secret), 'le mot de passe ne quitte jamais le téléphone');
+  await team.close();
+  return [a, b, c, d];
+}
+
 async function scenarioNoAds(browser) {
   const base = `http://localhost:${ONLINE_PORT}/`;
   const p = await phone(browser, base, 'pub', { mode: 'online', pos: { lat: 48.8606, lng: 2.3376 } });
-  await p.getByPlaceholder('ex. Paul').or(p.getByRole('button', { name: 'Continuer sans compte Google' })).first().waitFor({ timeout: 10000 });
+  await button(p, 'Continuer sans compte').waitFor({ timeout: 10000 });
   await onboard(p, 'Pub', 'Peugeot 208 2021 blanche');
   await shot(p, 'accueil');
   assert.equal(await p.locator('.ad, ins.adsbygoogle').count(), 0, 'pas de publicité sur l’accueil');
@@ -591,7 +683,7 @@ async function scenarioNativeApp(browser) {
     pos: { lat: 48.8606, lng: 2.3376 },
     nativeApi: `http://localhost:${ONLINE_PORT}/api`,
   });
-  await p.getByPlaceholder('ex. Paul').waitFor({ timeout: 10000 });
+  await button(p, 'Continuer sans compte').waitFor({ timeout: 10000 });
   assert.equal(await p.getByRole('button', { name: 'Google (test)' }).count(), 0, 'pas de bouton Google web dans l’application');
   await onboard(p, 'Iphone', 'Toyota Yaris 2022 grise');
   assert.match(await text(p), /Je cherche une place/i);
@@ -651,7 +743,7 @@ async function scenarioPushRefreshMap(browser) {
     // 4. Rafraîchissement pendant la recherche : jamais l'écran d'inscription, la recherche continue
     await zoe.reload();
     await zoe.waitForSelector('.panel');
-    assert.doesNotMatch(await text(zoe), /Continuer sans compte Google|Créer mon profil/);
+    assert.doesNotMatch(await text(zoe), /Continuer sans compte|Créer mon compte|Créer mon profil/);
     await until(zoe, 'recherche retrouvée', async () => /Recherche en cours|places? compatibles?|Nous cherchons/i.test(await text(zoe)), 10);
 
     // 5. Marc annonce son départ : Zoé reçoit la proposition en notification, chiffrée pour elle seule
@@ -936,7 +1028,8 @@ const google = await fakeGoogle();
 const tmp = mkdtempSync(join(tmpdir(), 'pe-e2e-'));
 const jwksFile = join(tmp, 'jwks.json');
 writeFileSync(jwksFile, JSON.stringify(google.jwks));
-const googleEnv = { GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_TEST_JWKS_FILE: jwksFile };
+const ADMIN_CODE = 'code-de-test-e2e';
+const googleEnv = { ADMIN_CODE, GOOGLE_CLIENT_ID: TEST_CLIENT_ID, GOOGLE_TEST_JWKS_FILE: jwksFile };
 const EXTERNAL = !!process.env.E2E_EXTERNAL;
 const servers = [
   ...(EXTERNAL ? [] : [startServer(ONLINE_PORT, ['--memory'], googleEnv)]),
@@ -951,6 +1044,7 @@ try {
     ['En ligne : transmission entre deux téléphones', scenarioOnline],
     ['Plus de mode démo', scenarioNoDemo],
     ['Comptes Google', scenarioGoogle],
+    ['Compte par e-mail', scenarioEmailAccount],
     ['Sans publicité', scenarioNoAds],
     ["Application iPhone (simulée dans le navigateur)", scenarioNativeApp],
     ['Notifications, rafraîchissement et grande carte', scenarioPushRefreshMap],

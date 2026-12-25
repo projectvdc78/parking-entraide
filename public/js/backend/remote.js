@@ -1,5 +1,6 @@
 // Backend du mode en ligne : dialogue avec l'API (fonction Netlify, /api/*).
 import { pollDelayMs } from './poll.js';
+import { normalizeEmail, passwordKey } from '../core/account.js';
 
 const TOKEN_KEY = 'pe-online-token';
 const VIEW_KEY = 'pe-online-view'; // dernier écran reçu : affiché immédiatement après un rafraîchissement
@@ -155,6 +156,22 @@ export class RemoteBackend {
     this.emit(j.view);
     this.schedule();
     return { view: j.view, linked: !!j.linked };
+  }
+
+  /**
+   * Compte par e-mail : 'create' | 'open' | 'recover' ouvrent une session sur ce téléphone, 'attach' ajoute
+   * (ou change) l'e-mail et le mot de passe du profil actuel. Le mot de passe lui-même n'est jamais envoyé.
+   */
+  async account(op, { email, password, pseudo, code, terms }) {
+    const key = await passwordKey(email, password);
+    const j = await this.request('/account', { op, email: normalizeEmail(email), key, pseudo, code, terms }, { logoutOn401: op === 'attach' });
+    if (j.token) {
+      this.token = j.token;
+      localStorage.setItem(TOKEN_KEY, j.token);
+    }
+    this.emit(j.view);
+    this.schedule();
+    return { view: j.view, changed: !!j.changed };
   }
 
   async call(action, payload = {}) {

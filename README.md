@@ -40,7 +40,7 @@ le même code que la fonction Netlify (état enregistré dans `.data/dev-state.j
 - `ADMIN_CODE=uneLonguePhrase npm run dev` : active la page de modération `/admin.html` en local.
 - `npm run dev -- --static` : pages seules, sans API (comme dans l'application iPhone).
 - Le bouton Google ne fonctionne en local que si `http://localhost:8888` est dans les origines
-  autorisées du client Google (voir plus bas) ; sinon, « Continuer sans compte Google ».
+  autorisées du client Google (voir plus bas) ; sinon, « Créer mon compte » (e-mail) ou « Continuer sans compte ».
 
 **Tester à deux sur un seul ordinateur** : ouvrez une fenêtre normale et une fenêtre de navigation
 privée (chacune a son propre compte), puis utilisez la **position simulée** : « Me placer sur la
@@ -135,10 +135,27 @@ npx netlify-cli deploy --prod
 
 (Le glisser-déposer « Netlify Drop » ne gère pas les fonctions : l'application n'y fonctionnerait pas.)
 
+### Compte par e-mail et mot de passe
+
+Sans Google, « Créer mon compte » demande un pseudonyme, un e-mail et un mot de passe ; « J'ai déjà un compte »
+retrouve le même profil sur un autre téléphone. Un profil sans compte peut en recevoir un plus tard dans *Mon
+profil* (points et véhicules gardés). Règles dans `public/js/core/account.js`, écrans dans `ui/account-form.js`.
+
+- **Le mot de passe n'est jamais envoyé** : le téléphone en calcule une clé (PBKDF2, 600 000 tours), et le serveur
+  n'en garde qu'une empreinte salée. Le calcul est fait par le téléphone car le plan gratuit de Cloudflare limite
+  beaucoup le temps de calcul. Ne changez jamais `SALT_PREFIX` ni `KDF_ROUNDS` : plus personne ne pourrait entrer.
+- **Essais en série** freinés (`server/throttle.js`, en mémoire) : 10 échecs par quart d'heure pour un e-mail depuis
+  une même connexion, 60 par e-mail, 40 par connexion.
+- **Changer de mot de passe** déconnecte les autres téléphones.
+- **Mot de passe oublié** : l'application n'envoie pas d'e-mail automatique (payant chez Cloudflare vers des
+  adresses quelconques). La personne écrit à l'adresse de contact ; sur `/admin.html`, « Mot de passe oublié » →
+  taper l'e-mail du compte → « Envoyer le code », uniquement à cette adresse. Le code est valable 48 heures et une
+  seule fois. L'adresse e-mail n'est pas vérifiée à l'inscription : le code prouve à qui elle appartient.
+
 ### Connexion avec Google
 
 À l'accueil, « Continuer avec Google » crée le profil ou le retrouve : pseudonyme, véhicules, points et
-historique suivent la personne sur tous ses téléphones. « Continuer sans compte Google » reste possible
+historique suivent la personne sur tous ses téléphones. « Continuer sans compte » reste possible
 (profil lié au téléphone), et un tel profil peut être rattaché à Google plus tard depuis *Mon profil*.
 Les autres conducteurs ne voient toujours que le pseudonyme.
 
@@ -519,7 +536,8 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 - **Un seul moteur** (`engine.js`) applique toutes les règles. En ligne, il tourne **sur le serveur**
   (qui fait autorité : un téléphone ne peut pas s'attribuer des points).
 - **API** : `POST /api/register` (pseudonyme → jeton), `POST /api/login` (jeton Google → jeton de
-  l'appli, nouveau compte, ou rattachement avec `link`), `POST /api/rpc` (`{ action, payload, position }`
+  l'appli, nouveau compte, ou rattachement avec `link`), `POST /api/account` (e-mail : `create`, `open`,
+  `attach`, `recover`), `POST /api/rpc` (`{ action, payload, position }`
   → vue de l'utilisateur), `GET /api/stats` (chiffres publics), `POST /api/admin` (modération),
   `GET /api/health`. Chaque téléphone a son
   propre jeton ; le serveur n'en garde qu'une empreinte SHA-256 (10 téléphones par compte au plus).
@@ -552,7 +570,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-192 tests (moteur, dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+201 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -564,13 +582,14 @@ d'actualisation et l'absence de publicité.
 npm run test:e2e
 ```
 
-Onze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
+Douze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, carte qui suit, liens Waze / Google Maps, les messages et leur filtre,
 aucun bouton caché sur un petit téléphone,
 puis les notes en étoiles, « Vous aimez Parkavoo ? », un signalement avec blocage, et les chiffres publics),
 l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
-avec un faux Google de test, l'absence de publicité (aucune annonce, aucun appel aux régies), et l'application
+avec un faux Google de test, les comptes par e-mail (création, mauvais mot de passe, même profil sur un 2e téléphone, ajout à un
+profil existant, mot de passe oublié avec le code de l'équipe), l'absence de publicité (aucune annonce, aucun appel aux régies), et l'application
 iPhone simulée (pages embarquées, API sur un autre domaine, sans Google web), et les notifications (la proposition arrive chiffrée
 sur le téléphone via un faux service de notification), le rafraîchissement de la page (même écran, même
 formulaire, jamais l'écran d'inscription), la carte en plein écran, et le guidage vers une place signalée

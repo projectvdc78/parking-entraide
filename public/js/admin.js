@@ -101,7 +101,7 @@ function memberRow(m) {
     `${m.points} points`,
     `${m.vehicles} véhicule${m.vehicles > 1 ? 's' : ''}`,
     `${m.exchanges} échange${m.exchanges > 1 ? 's' : ''}`,
-    m.google ? 'compte Google' : 'sans Google',
+    m.account.length ? `compte ${m.account.join(' + ')}` : 'sans compte (ce téléphone seulement)',
   ].filter(Boolean);
   return el(
     'li',
@@ -186,6 +186,27 @@ async function load() {
   $('list').replaceChildren(...(out.users.length ? out.users.map(userCard) : [el('p', {}, 'Aucun compte signalé pour le moment.')]));
 }
 
+function showBlocks() {
+  for (const id of ['members-block', 'reset-block', 'feedback-block']) $(id).hidden = false;
+  loadFeedback();
+}
+
+/** Mot de passe oublié : le code s'affiche ici une seule fois, avec un e-mail prêt à envoyer à l'adresse du compte. */
+$('reset').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const r = await call('resetCode', { email: $('reset-email').value });
+    const text = `Bonjour ${r.pseudo},\n\nVoici votre code Parkavoo : ${r.code}\nIl est valable 48 heures et une seule fois.\n\nDans l'appli : « J'ai déjà un compte », puis « Mot de passe oublié ? », puis « J'ai reçu un code ».\n\nSi vous n'avez rien demandé, ne tenez pas compte de ce message.\n\nL'équipe Parkavoo`;
+    $('reset-out').replaceChildren(
+      el('p', {}, `Compte de ${r.pseudo}. Code : `, el('b', { class: 'code' }, r.code), ` (jusqu'au ${day(r.until)})`),
+      el('p', {}, el('a', { href: `mailto:${r.email}?subject=${encodeURIComponent('Votre code Parkavoo')}&body=${encodeURIComponent(text)}` }, `Envoyer le code à ${r.email}`)),
+    );
+    $('reset-email').value = '';
+  } catch (err) {
+    $('reset-out').replaceChildren(el('p', {}, err.message));
+  }
+});
+
 $('login').addEventListener('submit', async (e) => {
   e.preventDefault();
   sessionStorage.setItem(KEY, $('code').value.trim());
@@ -194,9 +215,7 @@ $('login').addEventListener('submit', async (e) => {
     await load();
     say('');
     $('login').hidden = true;
-    $('members-block').hidden = false;
-    $('feedback-block').hidden = false;
-    loadFeedback();
+    showBlocks();
   } catch (err) {
     sessionStorage.removeItem(KEY);
     say(err.message);
@@ -207,9 +226,7 @@ if (sessionStorage.getItem(KEY)) {
   load()
     .then(() => {
       $('login').hidden = true;
-      $('members-block').hidden = false;
-      $('feedback-block').hidden = false;
-      loadFeedback();
+      showBlocks();
     })
     .catch((err) => say(err.message));
 }
