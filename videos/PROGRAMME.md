@@ -13,7 +13,7 @@
 
 ## Publier sur YouTube avec Buffer
 
-Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule. La chaîne « Parkavoo » est reliée à son compte Buffer.
+Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule, sans lui redemander à chaque fois. La chaîne « Parkavoo » est reliée à son compte Buffer.
 
 1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
 2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite), une par jour, à l'heure du calendrier Buffer de la chaîne.
