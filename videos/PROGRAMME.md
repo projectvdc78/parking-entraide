@@ -16,12 +16,12 @@
 Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule, sans lui redemander à chaque fois. La chaîne « Parkavoo » est reliée à son compte Buffer.
 
 1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
-2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite), une par jour, à l'heure du calendrier Buffer de la chaîne.
+2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite). **Buffer gratuit n'accepte qu'un Short par jour, et un seul par 24 heures** : programmer vers 19 h, chaque jour 2 minutes plus tard que la veille, pour toujours garder plus de 24 heures d'écart. Ne pas suivre le calendrier de la chaîne, ses heures sont parfois trop proches.
 3. Envoyer le fichier (`upload_asset`, puis l'adresse reçue), attendre `ready`, puis créer la publication : Short public, catégorie 2 (Autos), pas pour les enfants, « contenu généré par l'IA » activé (la voix est artificielle).
 4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Je pars, tu te gares 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
-Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). **La suite commence à la 15**, une question de code un jour sur deux.
+Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). Le propriétaire veut **deux vidéos par jour** : la deuxième, vers midi, est à programmer par lui dans YouTube Studio, avec les **15 à 24**. Dans Buffer, **la suite commence donc à la 25**, une question de code un jour sur deux. Si les 15 à 24 ne sont pas sorties le 4 janvier, les mettre dans Buffer.
 
 ### Ce qui marche
 
