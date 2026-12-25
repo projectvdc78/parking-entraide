@@ -128,5 +128,5 @@ if __name__ == '__main__':
         src = ''.join(open(f'{ICI}/{f}.js', encoding='utf-8').read() for f in ('scenes', 'pubs', 'lots'))
         def duree(n):
             m = re.search(r'\b' + n + r': \{ dur: ([\d.]+)', src)
-            return float(m[1]) if m else 22.0  # les questions (quiz) durent 22 s
+            return float(m[1]) if m else 23.5 if re.search(r'\b' + n + r': question\(', src) else 22.0  # questions de code : 23,5 s (22 s avant le slogan)
         sys.exit(0 if all([fabrique(n, dossier, duree(n)) for n in noms]) else 1)

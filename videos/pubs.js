@@ -32,7 +32,7 @@ function fine(x, y, s, k) {
   if (k <= 0) return; at(x, y, lerp(2.2, 1, out(k)), () => alpha(cl(k * 2), () => { c.shadowColor = 'rgb(0 0 0 / 45%)'; c.shadowBlur = 40; c.fillStyle = '#fef9c3'; rr(-150, -105, 300, 210, 16); c.fill(); c.shadowBlur = 0; c.fillStyle = RED; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 34px ${F}`; c.fillText('AMENDE', 0, -62); let z = 96; c.font = `900 ${z}px ${F}`; while (c.measureText(s).width > 262) c.font = `900 ${--z}px ${F}`; c.fillText(s, 0, 22); }), 0.09);
 }
 /** Question de code : question, 3 secondes pour répondre, réponse, puis l'appli. 22 s. */
-const quiz = ({ q, ch, good, rep, why, pv, pont, scene, at: [fx, fy] = [845, 1010], end = 'Ta place, à celui qui cherche' }) => ({ dur: 22, draw(t) {
+const quiz = ({ q, ch, good, rep, why, pv, pont, scene, at: [fx, fy] = [845, 1010], end = 'Ta place, à celui qui cherche', clos = (t, a) => endcard(t, a, end) }) => ({ dur: 22, draw(t) {
   if (t < 11) {
     const rev = seg(t, 5.2, 5.6); scene(t, rev); NIGHT();
     if (t < 9.2) {
@@ -44,7 +44,7 @@ const quiz = ({ q, ch, good, rep, why, pv, pont, scene, at: [fx, fy] = [845, 101
       if (t > 2.2 && t < 5.2) { const k = 1 - seg(t, 2.2, 5.2); c.fillStyle = 'rgb(255 255 255 / 22%)'; rr(80, 822, 920, 16, 8); c.fill(); c.fillStyle = GOLD; rr(80, 822, Math.max(16, 920 * k), 16, 8); c.fill(); at(W / 2, 905, lerp(1.25, 1, seg((t - 2.2) % 1, 0, 0.3)), () => { c.font = `900 84px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD; c.fillText(String(Math.ceil(5.2 - t)), 0, 0); }); }
       if (pv) fine(fx, fy, pv, seg(t, 6.4, 6.7));
     } else { c.fillStyle = `rgb(11 18 36 / ${Math.round(62 * seg(t, 9.2, 9.5))}%)`; c.fillRect(0, 0, W, H); caption(pont, 800, t, 9.3, 11.05, { size: 92 }); }
-  } else { concept(t, 11); endcard(t, 18, end); }
+  } else { concept(t, 11); clos(t, 18); }
 } });
 
 // ---------- décors des questions ----------

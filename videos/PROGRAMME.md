@@ -12,7 +12,8 @@
 
 ## Règles
 
-- Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**. Elle finit par le logo et parkavoo.com.
+- Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**.
+- **Slogan, à partir du lot du 25 décembre : « Je pars, tu te gares ».** Chaque vidéo finit par `fin(t, a, question)` (logo, slogan, parkavoo.com) et non plus par `endcard` ; une question de code se fait avec `question({…})` et non plus `quiz({…})`. La voix dit « Je pars, tu te gares. » environ 0,4 s après le début de la fin, puis « C'est gratuit, sur Parkavoo point com. ». Garder 4,5 à 5,5 s pour la fin. Une question aux spectateurs se met en haut de la fin (et dans la légende).
 - 18 à 25 secondes, une accroche dans les deux premières, une question à la fin quand c'est possible.
 - Varier dans un même lot : l'ambiance (`sky` : nuit, soir, jour), le format et l'accroche. Pas deux vidéos qui se ressemblent.
 - **Rien d'inventé** : aucun chiffre d'utilisateurs, aucun avis, aucune promesse de place garantie. Une règle du code de la route se vérifie sur au moins deux sources avant de l'utiliser.

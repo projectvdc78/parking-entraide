@@ -40,6 +40,23 @@ function lock(cx, cy, w, heure, lines, k, shake = 0) {
   });
 }
 
+// ---------- la fin, avec le slogan (à partir du 25 décembre) ----------
+/** Logo, slogan « Je pars, tu te gares », adresse ; q = une question posée tout en haut (facultative). Compter au moins 4,5 s. */
+function fin(t, a, q) {
+  const k = seg(t, a, a + 0.35), u = t - a; if (k <= 0) return;
+  alpha(k, () => {
+    navy(); if (q) caption([].concat(q), 400, t, a + 0.1, 999, { size: 74, color: GOLD }); at(W / 2, 760, lerp(0.7, 1, back(seg(u, 0.1, 0.6))), () => wordmark(0, 0, 180));
+    c.font = `900 84px ${F}`; const s1 = 'Je pars,', s2 = 'tu te gares', w1 = c.measureText(s1).width, w2 = c.measureText(s2).width, g = 24, x0 = W / 2 - (w1 + g + w2) / 2;
+    for (const [s, x, w, d] of [[s1, x0, w1, 0.35], [s2, x0 + w1 + g, w2, 0.95]]) { const p = seg(u, d, d + 0.3); if (p > 0) at(x + w / 2, 940, lerp(0.6, 1, back(p)), () => alpha(cl(p * 2), () => { c.font = `900 84px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(s, 0, 0); })); }
+    alpha(seg(u, 1.4, 1.7), () => { c.font = `800 76px ${F}`; const s = 'parkavoo.com', w = c.measureText(s).width + 90; c.fillStyle = '#15803d'; rr(W / 2 - w / 2, 1035, w, 128, 40); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, 1102); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', W / 2, 1230); });
+    // « Je pars » : la rouge s'en va ; « tu te gares » : la blanche prend sa place
+    c.fillStyle = 'rgb(255 255 255 / 14%)'; c.fillRect(0, 1454, W, 5); for (const x of [250, 830]) car(x, 1456, 250, '#475569'); const go = io(seg(u, 0.4, 1.5)), come = io(seg(u, 1, 2.3));
+    if (go < 1) car(540 + go * 900, 1456 + 90 * io(seg(u, 0.4, 0.8)), 250, RED, { roll: go * 45, beam: 1 }); if (come > 0) car(lerp(-260, 540, come), lerp(1546, 1456, io(seg(u, 1.7, 2.3))), 250, '#fff', { roll: come * 40, beam: come < 1 ? 1 : 0 });
+  });
+}
+/** Question de code avec la nouvelle fin : comme quiz(), plus fin (question du haut) et sky. 23,5 s. */
+const question = ({ fin: q, sky: ciel, ...o }) => Object.assign(quiz({ ...o, clos: (t, a) => fin(t, a, q) }), { dur: 23.5, sky: ciel });
+
 // ---------- lot 1 ----------
 /** Une nuit d'hiver : il neige, le pot d'échappement fume jusqu'à la réponse. */
 function hiver(t, rev) {
