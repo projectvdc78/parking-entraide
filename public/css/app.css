@@ -1383,7 +1383,7 @@ p {
   max-width: 640px;
   border-radius: 22px 22px 0 0;
   padding: 18px 16px calc(18px + var(--safe-b));
-  max-height: 92dvh;
+  max-height: 92%; /* de la partie visible : voir useVisibleArea */
   overflow-y: auto;
   animation: up 0.2s ease;
 }
@@ -1402,10 +1402,27 @@ p {
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-height: 90dvh;
+  min-height: 0;
   padding: 12px 12px calc(8px + var(--safe-b));
 }
+/* clavier ouvert : la place va au titre, aux messages et au champ */
+.tight .modal {
+  max-height: 100%;
+}
+.tight .modal-chat {
+  overflow-y: auto;
+}
+.tight .chat-list {
+  min-height: 44px;
+}
+.tight .chat:has(textarea:focus) :is(.chat-quick, .chat-foot) {
+  display: none;
+}
 .chat-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1416,13 +1433,15 @@ p {
   font-size: 1.1rem;
 }
 .chat-close {
-  width: 44px;
-  height: 44px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 22px;
   background: var(--bg);
   color: var(--ink);
-  font-size: 1.1rem;
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 .chat-list {
@@ -1686,6 +1705,12 @@ p {
 .has-overlay .toasts {
   top: auto;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+}
+/* discussion ouverte : les messages d'information ne se posent jamais sur le bouton « Fermer » */
+.has-chat .toasts {
+  left: 8px;
+  transform: none;
+  width: calc(100% - 136px);
 }
 .toast {
   pointer-events: auto;

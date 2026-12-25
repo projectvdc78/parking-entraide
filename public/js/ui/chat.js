@@ -1,13 +1,13 @@
 // Messages entre les deux conducteurs pendant l'échange : « Je suis dans les bouchons »,
-// « Je vous attends 5 minutes de plus »… Messages tout prêts en un appui, ou texte court, écrit ou
-// dicté (à l'arrêt).
+// « Je vous attends 5 minutes de plus »… Messages tout prêts en un appui, ou texte court, écrit ou,
+// quand le téléphone le permet, dicté (à l'arrêt).
 import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/htm-preact.js';
 import { Btn, Modal } from './components.js';
 import { QUICK_MESSAGES, RULES } from '../core/rules.js';
 import { clockText } from '../core/format.js';
 import { FounderBadge } from './founder.js';
 import { getLang } from '../services/i18n-dom.js';
-import { dictationSupported, startDictation } from '../services/dictation.js';
+import { dictationFailed, dictationSupported, startDictation } from '../services/dictation.js';
 import { holdVoice } from '../services/voice.js';
 
 export const unreadMessages = (chat) => (chat?.messages || []).filter((m) => !m.mine && m.id > chat.seen);
@@ -39,7 +39,6 @@ const DICTATION_HELP = {
 function Composer({ busy, text, setText, onSend }) {
   const [live, setLive] = useState(null); // null, ou texte entendu jusqu'ici
   const [help, setHelp] = useState(null);
-  const [broken, setBroken] = useState(!dictationSupported());
   const job = useRef(null);
   const field = useRef(null);
   const close = () => {
@@ -62,10 +61,6 @@ function Composer({ busy, text, setText, onSend }) {
   };
   const talk = () => {
     setHelp(null);
-    if (broken) {
-      setHelp('unavailable');
-      return field.current?.focus();
-    }
     holdVoice(true);
     setLive('');
     job.current = startDictation({
@@ -75,7 +70,7 @@ function Composer({ busy, text, setText, onSend }) {
       onEnd: ({ text: said, error }) => {
         close();
         if (said) return setText(said);
-        if (error === 'unavailable') setBroken(true);
+        if (error === 'unavailable') dictationFailed();
         setHelp(error);
       },
     });
@@ -91,8 +86,8 @@ function Composer({ busy, text, setText, onSend }) {
   }
   return html`<form class="chat-form" onSubmit=${submit}>
       <textarea ref=${field} class="input" rows="1" value=${text} maxlength=${RULES.chat.maxLength} placeholder="Écrire un message…" aria-label="Votre message" autocomplete="off" enterkeyhint="send" onKeyDown=${(e) => e.key === 'Enter' && !e.isComposing && submit(e)} onInput=${(e) => (setHelp(null), setText(e.target.value.replace(/\n/g, ' ')))}></textarea>
-      ${text.trim() || busy
-        ? html`<${Btn} type="submit" kind="search" busy=${busy}>Envoyer</${Btn}>`
+      ${text.trim() || busy || !dictationSupported()
+        ? html`<${Btn} type="submit" kind="search" disabled=${!text.trim()} busy=${busy}>Envoyer</${Btn}>`
         : html`<${Btn} kind="search" class="talk" label="Parler : dicter un message" onClick=${talk}><span aria-hidden="true">🎤</span> Parler</${Btn}>`}
     </form>
     ${help ? html`<p class="chat-off" role="status">${DICTATION_HELP[help].map((line) => html`<span>${line} </span>`)}</p>` : null}`;
@@ -122,7 +117,7 @@ export function ChatSheet({ ctx, r, onClose }) {
     <div class="chat">
       <div class="chat-head">
         <h2>Messages avec ${other.pseudo} <${FounderBadge} n=${other.founder} /></h2>
-        <button type="button" class="chat-close" aria-label="Fermer" onClick=${onClose}>✕</button>
+        <button type="button" class="chat-close" onClick=${onClose}>Fermer</button>
       </div>
       ${rolling ? html`<p class="chat-off">🚗 Vous roulez : arrêtez-vous avant de toucher à l'écran.</p>` : null}
       <div class="chat-list" role="log" aria-live="polite">

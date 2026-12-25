@@ -96,6 +96,8 @@ export default {
   'Votre compte': 'Your account',
   'Les autres conducteurs ne voient que votre pseudonyme, jamais votre nom ni votre e-mail.': 'Other drivers only see your username, never your name or e-mail.',
   'Continuer avec Google': 'Continue with Google',
+  'Touchez les étoiles pour noter.': 'Tap the stars to rate.',
+  'Ne pas noter': 'Do not rate',
   // compte par e-mail et mot de passe
   'Ce navigateur est trop ancien : mettez-le à jour pour vous connecter.': 'This browser is too old: update it to sign in.',
   'J\'ai déjà un compte': 'I already have an account',

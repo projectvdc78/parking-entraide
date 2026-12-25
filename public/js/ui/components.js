@@ -1,5 +1,5 @@
 // Composants d'interface réutilisables (gros boutons, choix, fenêtres…).
-import { html, useEffect, useState } from '../../vendor/htm-preact.js';
+import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/htm-preact.js';
 
 export function Btn({ kind = 'primary', big = false, disabled = false, onClick, children, label, class: cls = '', type = 'button', busy = false }) {
   return html`<button
@@ -43,13 +43,42 @@ export function Banner({ tone = 'info', icon, children }) {
   </div>`;
 }
 
+/**
+ * Le clavier du téléphone ne réduit pas la page : il en cache le bas, et le téléphone la pousse vers le haut.
+ * Sans cela, la croix ou le bouton d'une fenêtre peut se retrouver hors de l'écran. La fenêtre suit donc la
+ * partie réellement visible (visualViewport).
+ */
+function useVisibleArea(ref) {
+  useLayoutEffect(() => {
+    const vv = window.visualViewport;
+    const el = ref.current;
+    if (!vv || !el) return;
+    const fit = () => {
+      const zoomed = vv.scale > 1.05; // zoom avec deux doigts : on ne touche à rien
+      el.style.top = zoomed ? '' : `${Math.round(vv.offsetTop)}px`;
+      el.style.height = zoomed ? '' : `${Math.round(vv.height)}px`;
+      el.classList.toggle('tight', !zoomed && vv.height < 460);
+    };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      vv.removeEventListener('scroll', fit);
+      window.scrollTo(0, 0); // l'iPhone laisse parfois la page décalée quand le clavier se referme
+    };
+  }, []);
+}
+
 export function Modal({ children, onClose, tone = '' }) {
+  const back = useRef(null);
+  useVisibleArea(back);
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onClose && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  return html`<div class="modal-back" onClick=${(e) => e.target === e.currentTarget && onClose && onClose()}>
+  return html`<div class="modal-back" ref=${back} onClick=${(e) => e.target === e.currentTarget && onClose && onClose()}>
     <div class=${`modal ${tone ? `modal-${tone}` : ''}`} role="dialog" aria-modal="true">${children}</div>
   </div>`;
 }

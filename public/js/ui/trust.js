@@ -49,21 +49,22 @@ export function LikePrompt({ ctx }) {
   </div>`;
 }
 
-/** Noter l'autre conducteur après un échange réussi. item : { resId, pseudo } */
-export function RateCard({ ctx, item, onStart, onSent, onDone, inModal = false }) {
+/**
+ * Noter l'autre conducteur après un échange réussi. item : { resId, pseudo }
+ * Un seul bouton à la fois : sans étoile, on peut passer ; avec des étoiles, on envoie. Impossible de croire
+ * la note envoyée en touchant le bouton d'à côté. Fenêtre fermée sans noter : l'accueil le repropose.
+ */
+export function RateCard({ ctx, item, onStart, onDone, inModal = false }) {
   const [stars, setStars] = useState(0);
   const [sent, setSent] = useState(0);
   const [askLike] = useState(ctx.view.me.appLike == null); // décidé une fois : la réponse ne fait pas disparaître le merci
   const send = async () => {
     onStart && onStart(); // la carte reste affichée quand l'échange quitte la liste « à noter »
     const r = await ctx.act('rateExchange', { resId: item.resId, stars });
-    if (r.ok) {
-      setSent(stars);
-      onSent && onSent();
-    }
+    if (r.ok) setSent(stars);
   };
   const skip = async () => {
-    await ctx.act('skipRating', { resId: item.resId });
+    if (!inModal) await ctx.act('skipRating', { resId: item.resId });
     onDone && onDone();
   };
   const body = sent
@@ -74,15 +75,15 @@ export function RateCard({ ctx, item, onStart, onSent, onDone, inModal = false }
               <${Btn} kind="danger" onClick=${() => ctx.setModal({ type: 'flag', data: { resId: item.resId, pseudo: item.pseudo } })}>Signaler ${item.pseudo}</${Btn}>`
           : null}
         ${askLike ? html`<${LikePrompt} ctx=${ctx} />` : null}
-        ${inModal ? null : html`<${Btn} kind="ghost" onClick=${() => onDone && onDone()}>Fermer</${Btn}>`}
+        <${Btn} kind=${inModal ? 'primary' : 'ghost'} big=${inModal} onClick=${() => onDone && onDone()}>Fermer</${Btn}>
       </div>`
     : html`<div class="rate">
         <p class="rate-q">Comment s'est passé l'échange avec <b>${item.pseudo}</b> ?</p>
         <${Stars} value=${stars} onChange=${setStars} />
-        <div class="row">
-          <${Btn} kind="primary" disabled=${!stars} busy=${ctx.busy === 'rateExchange'} onClick=${send}>Envoyer ma note</${Btn}>
-          ${inModal ? null : html`<${Btn} kind="ghost" onClick=${skip}>Passer</${Btn}>`}
-        </div>
+        ${stars
+          ? html`<${Btn} kind="primary" big=${inModal} class="btn-wide" busy=${ctx.busy === 'rateExchange'} onClick=${send}>Envoyer ma note</${Btn}>`
+          : html`<p class="muted small rate-hint">Touchez les étoiles pour noter.</p>
+              <${Btn} kind="ghost" class="btn-wide" onClick=${skip}>${inModal ? 'Plus tard' : 'Ne pas noter'}</${Btn}>`}
       </div>`;
   return inModal ? body : html`<${Card} tone="highlight" class="rate-card">${body}</${Card}>`;
 }

@@ -383,8 +383,9 @@ export function App({ backend, position, modeInfo }) {
   useEffect(() => {
     if (ui.nav && screen !== 'searching') setUi({ nav: null });
     if (ui.walk && screen !== 'home') setUi({ walk: false });
-    if (ui.chat && screen !== 'reservation') setUi({ chat: false });
   }, [screen]);
+  // la discussion se ferme avec l'échange (terminé, annulé, ou remplacé par un autre)
+  useEffect(() => setUi((u) => (u.chat ? { chat: false } : {})), [screen === 'reservation', view?.reservation?.id]);
   useEffect(() => {
     if (ui.walk && view?.me && !view.parking) setUi({ walk: false }); // voiture retirée entre-temps
   }, [!!view?.parking]);
@@ -546,7 +547,7 @@ export function App({ backend, position, modeInfo }) {
   else body = html`<${Home} ctx=${ctx} />`;
 
   const me = view?.me;
-  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${full ? ' map-is-full' : ''}${guiding ? ' guiding' : ''}`}>
+  return html`<div class=${`app screen-${screen}${ui.overlay ? ' has-overlay' : ''}${ui.chat ? ' has-chat' : ''}${full ? ' map-is-full' : ''}${guiding ? ' guiding' : ''}`}>
     <header class="topbar">
       <div class="brand" onClick=${() => screen !== 'onboarding' && go('home')}>
         <span class="brand-name wordmark"><i class="pk">P</i>arkav<i class="oo">oo</i></span>
@@ -625,17 +626,15 @@ export function App({ backend, position, modeInfo }) {
             <h2>${modal.data.role === 'giver' ? 'Place transmise !' : 'Vous êtes garé !'}</h2>
             <p>${String(modal.text).replace(/^(Place transmise !|Vous êtes garé,)\s*/, '').replace(/^./, (c) => c.toUpperCase())}</p>
             ${modal.data.resId && modal.data.pseudo
-              ? html`<${RateCard} ctx=${ctx} item=${{ resId: modal.data.resId, pseudo: modal.data.pseudo }} inModal />`
-              : null}
-            <${Btn} big kind="primary" onClick=${() => setModal(null)}>OK</${Btn}>
+              ? html`<${RateCard} ctx=${ctx} item=${{ resId: modal.data.resId, pseudo: modal.data.pseudo }} inModal onDone=${() => setModal(null)} />`
+              : html`<${Btn} big kind="primary" onClick=${() => setModal(null)}>OK</${Btn}>`}
             <${DonateLink} ctx=${ctx}>Parkavoo vous a aidé ? Soutenez-nous</${DonateLink}>
           </div>
         </${Modal}>`
       : null}
     ${modal?.type === 'rate'
       ? html`<${Modal} onClose=${() => setModal(null)}>
-          <${RateCard} ctx=${ctx} item=${modal.data} inModal onSent=${() => setModal({ ...modal, rated: true })} />
-          <${Btn} kind="ghost" onClick=${() => setModal(null)}>${modal.rated ? 'Fermer' : 'Plus tard'}</${Btn}>
+          <${RateCard} ctx=${ctx} item=${modal.data} inModal onDone=${() => setModal(null)} />
         </${Modal}>`
       : null}
     ${modal?.type === 'flag' ? html`<${FlagModal} ctx=${ctx} data=${modal.data} onClose=${() => setModal(null)} />` : null}

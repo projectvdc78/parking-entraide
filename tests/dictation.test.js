@@ -1,7 +1,7 @@
 // Dictée d'un message : la voix devient du texte, sans jamais attendre sans fin.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startDictation, tidySpeech, DICTATION } from '../public/js/services/dictation.js';
+import { startDictation, tidySpeech, DICTATION, dictationSupported, dictationFailed } from '../public/js/services/dictation.js';
 import { blockedReason, BLOCKED_TEXT } from '../public/js/core/moderation.js';
 import { isTranslated } from '../public/js/core/i18n.js';
 
@@ -114,4 +114,24 @@ test('dictée : un gros mot caché par le téléphone (« c****** ») ne passe p
   assert.equal(blockedReason('p***** de bouchons'), 'masked');
   assert.equal(blockedReason('Je suis au 12 * 14 rue de Rivoli'), null);
   assert.ok(isTranslated(BLOCKED_TEXT.masked, 'en'));
+});
+
+test('bouton « Parler » : seulement là où la dictée marche', () => {
+  const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const on = (userAgent, { platform = '', maxTouchPoints = 5, speech = true } = {}) => {
+    globalThis.window = speech ? { webkitSpeechRecognition: class {} } : {};
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent, platform, maxTouchPoints }, configurable: true });
+    return dictationSupported();
+  };
+  try {
+    assert.equal(on('Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile'), true);
+    assert.equal(on('Mozilla/5.0 (Android 15; Mobile) Firefox/140', { speech: false }), false);
+    assert.equal(on('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari'), false);
+    assert.equal(on('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari', { platform: 'MacIntel' }), false, 'iPad');
+    dictationFailed();
+    assert.equal(on('Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile'), false, 'a échoué ici : plus proposée');
+  } finally {
+    delete globalThis.window;
+    Object.defineProperty(globalThis, 'navigator', nav);
+  }
 });

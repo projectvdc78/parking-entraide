@@ -1,11 +1,11 @@
 // Dictée d'un message : le téléphone écoute, la voix devient du texte (API Web Speech du navigateur).
 //
-// Parkavoo ne reçoit jamais le son : c'est le navigateur (Google sur Android, Apple sur iPhone) qui
-// transcrit. Le texte obtenu est relu par la personne, puis envoyé comme un message écrit (même filtre).
+// Parkavoo ne reçoit jamais le son : c'est le navigateur (Google sur Android) qui transcrit. Le texte obtenu est relu par la personne, puis envoyé comme un message écrit (même filtre).
 //
-// La dictée n'existe pas partout, et sur iPhone elle peut rester muette quand l'appli est ouverte depuis
-// l'écran d'accueil (ni résultat, ni erreur). D'où les délais ci-dessous : on n'attend jamais sans fin, et
-// l'écran propose alors le micro du clavier, qui marche dans tous les cas.
+// Le bouton n'apparaît que là où la dictée marche : pas sur iPhone ni iPad (elle y reste souvent muette, sans
+// résultat ni erreur), ni dans un navigateur qui ne la propose pas. Ailleurs, les délais ci-dessous évitent
+// d'attendre sans fin, et l'écran propose alors le micro du clavier.
+import { isIos } from './push.js';
 
 export const DICTATION = {
   startMs: 12000, // le micro ne s'ouvre pas (laisse le temps de répondre à la demande d'autorisation)
@@ -17,7 +17,9 @@ export const DICTATION = {
 const LANG = { fr: 'fr-FR', en: 'en-GB' };
 
 const recognitionClass = () => (typeof window === 'undefined' ? null : window.SpeechRecognition || window.webkitSpeechRecognition || null);
-export const dictationSupported = () => !!recognitionClass();
+let broken = false; // a échoué sur ce téléphone : on ne la propose plus jusqu'à la prochaine ouverture
+export const dictationSupported = () => !broken && !!recognitionClass() && !isIos();
+export const dictationFailed = () => (broken = true);
 
 /** Une phrase présentable : espaces simples, majuscule au début, coupée entre deux mots si trop longue. */
 export function tidySpeech(text, max = Infinity) {

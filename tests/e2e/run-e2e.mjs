@@ -421,8 +421,31 @@ async function scenarioOnline(browser) {
   assert.doesNotMatch(await lea.locator('.chat-list').innerText(), /connard/);
   await until(paul, '« Vu »', async () => /Vu/.test(await paul.locator('.chat-list').innerText()), 15);
   await shot(lea, 'conversation');
-  for (const p of [paul, lea]) await p.keyboard.press('Escape');
-  await lea.waitForTimeout(300);
+  // « Fermer » reste visible et touchable, clavier ouvert (partie visible : 300 px, page poussée de 150 px)
+  // et message d'information affiché en même temps
+  await paul.getByLabel('Votre message').focus();
+  await paul.evaluate(() => {
+    for (const [k, v] of Object.entries({ height: 300, offsetTop: 150 })) Object.defineProperty(window.visualViewport, k, { get: () => v, configurable: true });
+    window.visualViewport.dispatchEvent(new Event('resize'));
+    document.querySelector('.toasts').insertAdjacentHTML('beforeend', '<div class="toast toast-alert essai">Léa a du retard : elle arrive dans 6 minutes environ, vous pouvez l’attendre.</div>');
+  });
+  await shot(paul, 'clavier');
+  const reach = await paul.evaluate(() => {
+    const area = (sel) => {
+      const el = document.querySelector(sel);
+      const r = el.getBoundingClientRect();
+      return { seen: r.top >= 150 && r.bottom <= 450, touch: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) };
+    };
+    return [area('.chat-close'), area('.chat-form textarea'), area('.chat-form .btn')];
+  });
+  assert.deepEqual(reach, Array(3).fill({ seen: true, touch: true }), 'clavier ouvert : fermer, écrire et envoyer');
+  await paul.evaluate(() => {
+    document.querySelector('.essai').remove();
+    for (const k of ['height', 'offsetTop']) delete window.visualViewport[k];
+    window.visualViewport.dispatchEvent(new Event('resize'));
+  });
+  for (const p of [paul, lea]) await click(p, /^Fermer$/, 300);
+  for (const p of [paul, lea]) assert.equal(await p.locator('.chat').count(), 0, 'discussion fermée');
   assert.notEqual(await limit(), before, 'heure limite repoussée');
 
   await click(lea, /Waze, Maps/, 400);
@@ -459,15 +482,20 @@ async function scenarioOnline(browser) {
 
   // Notes en étoiles : chacun note l'autre dans la fenêtre de fin d'échange
   await until(paul, 'Paul peut noter Léa', async () => /Comment s'est passé l'échange avec Léa/.test(await text(paul)), 10);
-  assert.equal(await button(paul, 'Envoyer ma note').isEnabled(), false, 'il faut choisir des étoiles');
+  // un seul bouton à la fois : « Plus tard » sans étoile, « Envoyer ma note » dès qu'il y en a
+  const choices = async () => (await paul.locator('.modal .btn').allInnerTexts()).map((t) => t.trim().toLowerCase());
+  assert.deepEqual(await choices(), ['plus tard']);
   await paul.locator('.modal button.star').nth(4).click();
+  await paul.waitForTimeout(100);
+  assert.deepEqual(await choices(), ['envoyer ma note']);
   await click(paul, 'Envoyer ma note', 600);
   assert.match(await text(paul), /Votre note reste anonyme/);
   assert.doesNotMatch(await text(paul), /Un problème avec Léa/, 'pas de proposition de signalement pour 5 étoiles');
   await shot(paul, 'noter');
   await click(paul, '👍 Oui', 500);
   assert.match(await text(paul), /Parlez-en autour de vous/);
-  await click(paul, /^OK$/, 300);
+  await click(paul, /^Fermer$/, 300);
+  assert.equal(await paul.locator('.modal').count(), 0);
   assert.doesNotMatch(await text(paul), /Comment s'est passé l'échange/, 'déjà noté : pas de rappel sur l’accueil');
 
   // Léa met 2 étoiles et signale Paul (véhicule différent), ce qui le bloque pour elle

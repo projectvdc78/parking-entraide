@@ -225,8 +225,10 @@ conduit. Réglages : `RULES.chat`.
 
 - **Dictée** : bouton « Parler » (`services/dictation.js`, API Web Speech du navigateur). La voix devient du texte dans le
   champ ; on relit, puis on envoie. À l'arrêt seulement, comme l'écriture ; l'appli se tait pendant l'écoute. Aucun son
-  n'arrive au serveur : la transcription est faite par le navigateur (Google ou Apple). Sans réponse du téléphone (Firefox,
-  certains iPhone quand l'appli est sur l'écran d'accueil), l'appli propose le micro du clavier.
+  n'arrive au serveur : la transcription est faite par le navigateur. Le bouton n'apparaît que là où la dictée marche :
+  pas sur iPhone ni iPad, ni dans Firefox. Si elle échoue ailleurs, il disparaît et l'appli propose le micro du clavier.
+- **Toujours fermable** : les fenêtres suivent la partie visible de l'écran (`useVisibleArea`, clavier ouvert compris), les
+  messages d'information laissent la place du bouton « Fermer », et la discussion se ferme avec l'échange.
 - **Filtre** (`core/moderation.js`, sur le serveur) : insultes, menaces, téléphone, e-mail, réseaux, liens et argent. Un
   message bloqué n'est ni transmis ni gardé. Après 3 messages insultants : messages tout prêts seulement.
 - **Signalement** : la conversation est jointe. L'équipe la lit sur `/admin.html`, puis choisit « Problème confirmé :
@@ -570,7 +572,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-201 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+202 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
