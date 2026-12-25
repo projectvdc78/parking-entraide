@@ -1,10 +1,14 @@
 // Messages entre les deux conducteurs pendant l'échange : « Je suis dans les bouchons »,
-// « Je vous attends 5 minutes de plus »… Messages tout prêts en un appui, ou texte court (à l'arrêt).
-import { html, useEffect, useRef, useState } from '../../vendor/htm-preact.js';
+// « Je vous attends 5 minutes de plus »… Messages tout prêts en un appui, ou texte court, écrit ou
+// dicté (à l'arrêt).
+import { html, useEffect, useLayoutEffect, useRef, useState } from '../../vendor/htm-preact.js';
 import { Btn, Modal } from './components.js';
 import { QUICK_MESSAGES, RULES } from '../core/rules.js';
 import { clockText } from '../core/format.js';
 import { FounderBadge } from './founder.js';
+import { getLang } from '../services/i18n-dom.js';
+import { dictationSupported, startDictation } from '../services/dictation.js';
+import { holdVoice } from '../services/voice.js';
 
 export const unreadMessages = (chat) => (chat?.messages || []).filter((m) => !m.mine && m.id > chat.seen);
 
@@ -21,6 +25,77 @@ export function MessageStrip({ ctx, r }) {
     <span class="msg-text"><b data-no-i18n>${r.other.pseudo}</b><${Body} m=${last} /></span>
     <span class="msg-reply">Répondre</span>
   </button>`;
+}
+
+/** Quand la dictée ne marche pas ici, le micro du clavier marche toujours. */
+const KEYBOARD = 'Touchez le champ de texte, puis le micro de votre clavier.';
+const DICTATION_HELP = {
+  silent: ['Je n’ai rien entendu. Réessayez en parlant près du téléphone.', KEYBOARD],
+  denied: ['Le micro est bloqué. Autorisez-le dans les réglages du téléphone.', KEYBOARD],
+  unavailable: ['La dictée ne répond pas sur ce téléphone.', KEYBOARD],
+};
+
+/** Écrire ou dicter. Le texte dicté arrive dans le champ : on le relit, puis on l'envoie. */
+function Composer({ busy, text, setText, onSend }) {
+  const [live, setLive] = useState(null); // null, ou texte entendu jusqu'ici
+  const [help, setHelp] = useState(null);
+  const [broken, setBroken] = useState(!dictationSupported());
+  const job = useRef(null);
+  const field = useRef(null);
+  const close = () => {
+    job.current = null;
+    holdVoice(false);
+    setLive(null);
+  };
+  // conversation fermée, ou la voiture repart : on arrête d'écouter
+  useEffect(() => () => (job.current?.cancel(), holdVoice(false)), []);
+  // le champ grandit avec le texte : on relit tout avant d'envoyer
+  useLayoutEffect(() => {
+    const el = field.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [text, live]);
+  const submit = (e) => {
+    e.preventDefault();
+    if (text.trim() && !busy) onSend();
+  };
+  const talk = () => {
+    setHelp(null);
+    if (broken) {
+      setHelp('unavailable');
+      return field.current?.focus();
+    }
+    holdVoice(true);
+    setLive('');
+    job.current = startDictation({
+      lang: getLang(),
+      max: RULES.chat.maxLength,
+      onText: setLive,
+      onEnd: ({ text: said, error }) => {
+        close();
+        if (said) return setText(said);
+        if (error === 'unavailable') setBroken(true);
+        setHelp(error);
+      },
+    });
+  };
+  if (live !== null) {
+    return html`<div class="chat-listen">
+      <p class="listen-text" aria-live="polite"><span class="listen-dot" aria-hidden="true"></span>${live ? html`<span data-no-i18n>${live}</span>` : html`<span>Parlez, je vous écoute…</span>`}</p>
+      <div class="listen-btns">
+        <${Btn} kind="ghost" onClick=${() => (job.current?.cancel(), close())}>Annuler</${Btn}>
+        <${Btn} kind="search" onClick=${() => job.current?.stop()}>J’ai fini</${Btn}>
+      </div>
+    </div>`;
+  }
+  return html`<form class="chat-form" onSubmit=${submit}>
+      <textarea ref=${field} class="input" rows="1" value=${text} maxlength=${RULES.chat.maxLength} placeholder="Écrire un message…" aria-label="Votre message" autocomplete="off" enterkeyhint="send" onKeyDown=${(e) => e.key === 'Enter' && !e.isComposing && submit(e)} onInput=${(e) => (setHelp(null), setText(e.target.value.replace(/\n/g, ' ')))}></textarea>
+      ${text.trim() || busy
+        ? html`<${Btn} type="submit" kind="search" busy=${busy}>Envoyer</${Btn}>`
+        : html`<${Btn} kind="search" class="talk" label="Parler : dicter un message" onClick=${talk}><span aria-hidden="true">🎤</span> Parler</${Btn}>`}
+    </form>
+    ${help ? html`<p class="chat-off" role="status">${DICTATION_HELP[help].map((line) => html`<span>${line} </span>`)}</p>` : null}`;
 }
 
 export function ChatSheet({ ctx, r, onClose }) {
@@ -71,10 +146,7 @@ export function ChatSheet({ ctx, r, onClose }) {
               ? html`<p class="chat-off">Messages écrits coupés pour cet échange, après plusieurs messages insultants.</p>`
               : rolling
                 ? null
-                : html`<form class="chat-form" onSubmit=${(e) => (e.preventDefault(), text.trim() && send({ text }))}>
-                    <input class="input" value=${text} maxlength=${RULES.chat.maxLength} placeholder="Écrire un message…" aria-label="Votre message" autocomplete="off" enterkeyhint="send" onInput=${(e) => setText(e.target.value)} />
-                    <${Btn} type="submit" kind="search" busy=${busy} disabled=${!text.trim()}>Envoyer</${Btn}>
-                  </form>`}`}
+                : html`<${Composer} busy=${busy} text=${text} setText=${setText} onSend=${() => send({ text })} />`}`}
       <div class="chat-foot">
         <span class="muted">Messages filtrés, effacés après un jour.</span>
         <button type="button" class="link-btn" onClick=${() => (onClose(), ctx.setModal({ type: 'flag', data: { resId: r.id, pseudo: other.pseudo, reason: 'message' } }))}>Signaler ${other.pseudo}</button>

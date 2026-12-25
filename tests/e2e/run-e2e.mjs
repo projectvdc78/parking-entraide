@@ -388,6 +388,36 @@ async function scenarioOnline(browser) {
   assert.match(await paul.locator('.chat-warn').innerText(), /Message non envoyé : pas d’insulte/);
   await paul.getByLabel('Votre message').fill('Je suis devant la <b>pharmacie</b>');
   await click(paul, /^Envoyer$/, 600);
+  // Paul dicte un message : la voix devient du texte, relu avant l'envoi (faux moteur de reconnaissance)
+  await paul.evaluate(() => {
+    window.SpeechRecognition = class {
+      start() {
+        window.dictee = this;
+        this.onstart();
+      }
+      stop() {
+        setTimeout(() => this.onend(), 50);
+      }
+      abort() {}
+    };
+  });
+  const hear = (words) => paul.evaluate((w) => window.dictee.onresult({ results: [[{ transcript: w }]] }), words);
+  await click(paul, /Parler/, 200);
+  assert.match(await paul.locator('.chat-listen').innerText(), /Parlez, je vous écoute/);
+  await hear('je mets mes');
+  await until(paul, 'texte dicté affiché', async () => /Je mets mes/.test(await paul.locator('.chat-listen').innerText()), 3);
+  await hear('je mets mes warnings');
+  await click(paul, 'J’ai fini', 400);
+  assert.equal(await paul.getByLabel('Votre message').inputValue(), 'Je mets mes warnings', 'relu avant envoi');
+  assert.doesNotMatch(await lea.locator('.chat-list').innerText(), /warnings/, 'rien ne part tout seul');
+  await paul.waitForTimeout(2000);
+  await click(paul, /^Envoyer$/, 600);
+  // micro refusé : une explication, et le clavier reste utilisable
+  await click(paul, /Parler/, 200);
+  await paul.evaluate(() => (window.dictee.onerror({ error: 'not-allowed' }), window.dictee.onend()));
+  await until(paul, 'aide micro', async () => /Le micro est bloqué[\s\S]*micro de votre clavier/.test(await paul.locator('.chat').innerText()), 3);
+  assert.equal(await button(lea, /Parler/).count(), 0, 'pas de dictée en roulant');
+  await until(lea, 'message dicté reçu', async () => /Je mets mes warnings/.test(await lea.locator('.chat-list').innerText()), 15);
   await until(lea, 'réponses de Paul', async () => /Je vous attends 5 minutes de plus[\s\S]*Je suis devant la/.test(await lea.locator('.chat-list').innerText()), 15);
   assert.doesNotMatch(await lea.locator('.chat-list').innerText(), /connard/);
   await until(paul, '« Vu »', async () => /Vu/.test(await paul.locator('.chat-list').innerText()), 15);

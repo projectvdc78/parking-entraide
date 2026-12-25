@@ -47,9 +47,13 @@ const LINK = /https?:|www\.|\b[a-z0-9-]{2,}\.(?:com|fr|net|org|io|me|gg|ly|app|e
 const NETWORK = /\b(?:whatsapp|telegram|snapchat|snap|instagram|insta|facebook|tiktok)\b/i;
 const MONEY = /[€£]|\b\d+\s*(?:euros?|eur|balles|dollars?|pounds?)\b|\b(?:paypal|lydia|wero|virement|bitcoin|crypto|cash)\b|\b(?:paye|payez|paie|pay)[- ](?:moi|me)\b/i;
 
+// La dictée de certains téléphones cache les gros mots (« c****** ») : on ne sait plus ce qui est dit.
+const MASKED = /[a-zà-ÿ]\*{2,}|\*{2,}[a-zà-ÿ]/i;
+
 export const BLOCKED_TEXT = {
   insult: 'Message non envoyé : pas d’insulte ni de menace. Restez courtois.',
   contact: 'Message non envoyé : pas de numéro, d’adresse e-mail, de réseau social ni de lien.',
+  masked: 'Message non envoyé : un mot est caché par des étoiles. Dites-le autrement.',
   money: 'Message non envoyé : une place ne se vend pas, aucun échange d’argent.',
 };
 
@@ -66,10 +70,11 @@ export function isAbusive(text) {
   return variants.some((v) => WORD_RE.test(v) || PHRASES.some((re) => re.test(v)));
 }
 
-/** null si le message peut partir, sinon 'insult' | 'contact' | 'money'. */
+/** null si le message peut partir, sinon 'insult' | 'contact' | 'money' | 'masked'. */
 export function blockedReason(text) {
   if (isAbusive(text)) return 'insult';
   if (PHONE.test(text) || MAIL.test(text) || LINK.test(text) || NETWORK.test(text)) return 'contact';
   if (MONEY.test(text)) return 'money';
+  if (MASKED.test(text)) return 'masked';
   return null;
 }

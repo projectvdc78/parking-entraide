@@ -39,6 +39,10 @@
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Parkavoo utilise votre position pour vous proposer les places qui se libèrent près de vous, et pendant un échange pour guider l’autre conducteur jusqu’à la place.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Parkavoo utilise le micro uniquement quand vous touchez « Parler », pour dicter un message à l’autre conducteur.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Parkavoo utilise la reconnaissance vocale pour transformer votre voix en texte. Le son n’est pas enregistré par Parkavoo.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

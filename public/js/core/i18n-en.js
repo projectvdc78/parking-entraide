@@ -294,6 +294,7 @@ export default {
   'Je ne pourrai pas attendre longtemps.': "I won't be able to wait long.",
   'Message non envoyé : pas d’insulte ni de menace. Restez courtois.': 'Message not sent: no insults or threats. Please stay polite.',
   'Message non envoyé : pas de numéro, d’adresse e-mail, de réseau social ni de lien.': 'Message not sent: no phone number, e-mail address, social network or link.',
+  'Message non envoyé : un mot est caché par des étoiles. Dites-le autrement.': 'Message not sent: a word is hidden by asterisks. Say it another way.',
   'Message non envoyé : une place ne se vend pas, aucun échange d’argent.': 'Message not sent: a spot is not for sale, no money changes hands.',
   'Les messages sont coupés pour cet échange.': 'Messages are off for this exchange.',
   'Message inconnu.': 'Unknown message.',

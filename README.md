@@ -206,6 +206,10 @@ Pendant un échange, bouton « Message » : messages tout prêts (`QUICK_MESSAGE
 vraiment l'heure limite. Message reçu : son, notification, bandeau « Répondre », et lecture à voix haute pour celui qui
 conduit. Réglages : `RULES.chat`.
 
+- **Dictée** : bouton « Parler » (`services/dictation.js`, API Web Speech du navigateur). La voix devient du texte dans le
+  champ ; on relit, puis on envoie. À l'arrêt seulement, comme l'écriture ; l'appli se tait pendant l'écoute. Aucun son
+  n'arrive au serveur : la transcription est faite par le navigateur (Google ou Apple). Sans réponse du téléphone (Firefox,
+  certains iPhone quand l'appli est sur l'écran d'accueil), l'appli propose le micro du clavier.
 - **Filtre** (`core/moderation.js`, sur le serveur) : insultes, menaces, téléphone, e-mail, réseaux, liens et argent. Un
   message bloqué n'est ni transmis ni gardé. Après 3 messages insultants : messages tout prêts seulement.
 - **Signalement** : la conversation est jointe. L'équipe la lit sur `/admin.html`, puis choisit « Problème confirmé :
@@ -360,6 +364,10 @@ professionnel du droit avant un lancement à grande échelle.
 ### Pas de publicité
 
 Parkavoo n'affiche aucune publicité et n'utilise aucun traceur publicitaire (AdSense a été retiré).
+
+Seule mesure : le compteur de visites **Cloudflare Web Analytics**, ajouté automatiquement par Cloudflare sur `parkavoo.com` et
+`app.parkavoo.com` (rien dans le code), sans cookie, cité dans la politique de confidentialité. À lire ou à couper dans
+Cloudflare, rubrique *Web Analytics*. S'il est coupé, retirer sa ligne de `confidentialite.html` et `privacy.html`.
 
 Les pages `a-propos.html`, `confidentialite.html` et `mentions-legales.html` servent
 aussi à l'écran de consentement Google. Elles sont complètes (éditeur Fabien Vandecandelaere, e-mail de
@@ -544,7 +552,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-185 tests (moteur, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+192 tests (moteur, dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test

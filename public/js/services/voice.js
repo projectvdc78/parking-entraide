@@ -2,6 +2,7 @@
 import { getLang, t } from './i18n-dom.js';
 const KEY = 'pe-voice';
 let unlocked = false;
+let held = false;
 
 export const voiceSupported = () => typeof window !== 'undefined' && 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 export const voiceEnabled = () => localStorage.getItem(KEY) !== 'off';
@@ -9,6 +10,12 @@ export const voiceEnabled = () => localStorage.getItem(KEY) !== 'off';
 export function setVoiceEnabled(on) {
   localStorage.setItem(KEY, on ? 'on' : 'off');
   if (!on && voiceSupported()) speechSynthesis.cancel();
+}
+
+/** Pendant une dictée, l'appli se tait : sinon le micro écrirait la consigne du guidage dans le message. */
+export function holdVoice(on) {
+  held = on;
+  if (on && voiceSupported()) speechSynthesis.cancel();
 }
 
 /** Sur iPhone, la première lecture doit suivre un appui de l'utilisateur : à appeler dans un clic. */
@@ -32,7 +39,7 @@ function voiceFor(code) {
 }
 
 export function speak(text) {
-  if (!voiceSupported() || !voiceEnabled() || !text) return;
+  if (held || !voiceSupported() || !voiceEnabled() || !text) return;
   try {
     speechSynthesis.cancel(); // la consigne la plus récente remplace la précédente
     const u = new SpeechSynthesisUtterance(t(text));
