@@ -21,7 +21,7 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Je pars, tu te gares 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
-Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). Le propriétaire veut **deux vidéos par jour** : la deuxième, vers midi, est à programmer par lui dans YouTube Studio, avec les **15 à 24**. Dans Buffer, **la suite commence donc à la 25**, une question de code un jour sur deux. Si les 15 à 24 ne sont pas sorties le 4 janvier, les mettre dans Buffer.
+Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). **La suite commence à la 15**, une question de code un jour sur deux. Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
 
 ### Ce qui marche
 
