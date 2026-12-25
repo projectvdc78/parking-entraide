@@ -266,6 +266,11 @@ h3 {
   font-size: clamp(2.1rem, 5.4vw, 3.6rem);
   letter-spacing: -0.02em;
 }
+/* le slogan « Je pars, tu te gares. » : plus court qu'un titre, donc plus grand */
+.hero h1.slogan {
+  font-size: clamp(3rem, 8vw, 5.2rem);
+  line-height: 1.04;
+}
 .lead {
   font-size: 1.2rem;
   color: #e2e8f0;
@@ -399,6 +404,11 @@ details p {
 }
 .foot .brand {
   color: #fff;
+}
+.foot .tagline {
+  margin: 10px 0 0;
+  color: #fff;
+  font-weight: 800;
 }
 .foot-in {
   display: flex;
