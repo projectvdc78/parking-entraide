@@ -19,6 +19,7 @@
 //   8. Parrainage et installation : lien d'invitation partagé, ouvert sur un iPhone (simulé) avec
 //      l'aide à l'installation, code enregistré à la création du profil, visible des deux côtés.
 //   9. Localisation refusée puis retrouvée (aide pas à pas, « Réessayer »).
+//  10. Celui qui roule passe dans Waze : prévenu avant, celui qui attend voit que la position n'est plus à jour.
 //   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
 // E2E_EXTERNAL=1 E2E_ONLINE_PORT=8788 : utilise un serveur déjà lancé au lieu du serveur de
@@ -1049,6 +1050,49 @@ async function scenarioLocationBack(browser) {
   return [eve];
 }
 
+async function scenarioTrackingLost(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  // loin des autres scénarios, pour ne pas être proposé à leurs conducteurs
+  const max = await phone(browser, base, 'max', { mode: 'online', pos: { lat: 45.76, lng: 4.835 } });
+  const zoe = await phone(browser, base, 'zoe', { mode: 'online', gps: true });
+  await zoe.context().grantPermissions(['geolocation']);
+  await zoe.context().setGeolocation({ latitude: 45.7635, longitude: 4.835 });
+  await onboard(max, 'Max', 'Renault Captur 2023 rouge');
+  await onboard(zoe, 'Zoé', 'Peugeot 208 2021 blanche', { plate: 'FT-317-BX' });
+  await announce(max, '10 min');
+  await searchHere(zoe);
+  await until(zoe, 'proposition reçue', async () => /je veux cette place/i.test(await text(zoe)), 20);
+  await click(zoe, 'Je veux cette place', 800);
+  await until(max, 'demande au donneur', async () => /souhaite récupérer votre place/.test(await text(max)), 20);
+  await click(max, /^Accepter$/, 1000);
+  await until(max, 'Zoé en route', async () => /Zoé arrive – environ \d+ min/.test(await text(max)), 20);
+  assert.doesNotMatch(await text(max), /plus à jour/);
+
+  // 1. Celle qui roule est prévenue avant d'ouvrir l'autre appli
+  await click(zoe, /Waze, Maps/, 400);
+  assert.match(await zoe.locator('.modal').innerText(), /Max ne vous voit plus avancer : votre position n'est plus envoyée/);
+  await shot(zoe, 'avant-waze');
+
+  // 2. Parkavoo passe en arrière-plan : plus de GPS, mais les appels au serveur continuent
+  const away = (hidden) =>
+    zoe.evaluate((h) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await away(true);
+  await until(max, 'position plus à jour', async () => /La position de Zoé n'est plus à jour[\s\S]*Ne partez pas avant \d+ h \d+/.test(await text(max)), 75);
+  assert.match(await text(max), /Dernière position de Zoé reçue il y a 1 min/);
+  assert.doesNotMatch(await text(max), /Zoé arrive – environ/);
+  await shot(max, 'position-perdue');
+  await fits(max, 'position plus à jour');
+
+  // 3. Retour dans Parkavoo : la position repart, le message disparaît
+  await away(false);
+  await until(max, 'position de nouveau à jour', async () => /Zoé arrive – environ \d+ min/.test(await text(max)) && !/plus à jour/.test(await text(max)), 20);
+  return [max, zoe];
+}
+
 // ---------------------------------------------------------------------------
 
 const { chromium } = await loadPlaywright();
@@ -1079,6 +1123,7 @@ try {
     ['Guidage vers une place signalée', scenarioReportGuidance],
     ['Parrainage et installation', scenarioReferralInstall],
     ['Localisation coupée puis retrouvée', scenarioLocationBack],
+    ["Suivi GPS arrêté par une autre appli", scenarioTrackingLost],
     ['Voiture, adresses, alertes et classement', scenarioExtras],
     ['Langue anglaise', scenarioEnglish],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {

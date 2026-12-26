@@ -760,6 +760,13 @@ export default {
   Message: 'Message',
   'Waze, Maps': 'Waze, Maps',
   'Ouvrir le trajet dans…': 'Open the route in…',
+  "Dans une autre appli, {a} ne vous voit plus avancer : votre position n'est plus envoyée tant que vous n'êtes pas revenu sur Parkavoo.":
+    "In another app, {a} can't see you getting closer: your position is not sent until you come back to Parkavoo.",
+  "La position de {a} n'est plus à jour (Waze ou Maps ouvert ?).": "{a}'s position is out of date (Waze or Maps open?).",
+  "La position de {a} n'est plus à jour (Waze ou Maps ouvert ?). Ne partez pas avant {b}.":
+    "{a}'s position is out of date (Waze or Maps open?). Don't leave before {b}.",
+  "La position de {a} n'est plus à jour : l'autre conducteur est peut-être tout près, avec Waze ou Maps ouvert.":
+    "{a}'s position is out of date: the other driver may be very close, with Waze or Maps open.",
   'Revenez sur Parkavoo en arrivant pour confirmer « Je suis garé ».': 'Come back to Parkavoo when you arrive to confirm “I have parked”.',
   'Rester dans Parkavoo': 'Stay in Parkavoo',
   'Quel est le problème ?': "What's the problem?",

@@ -235,6 +235,8 @@ export default {
   "{a} libère la place d'ici {b}": '{a} leaves the spot by {b}',
   '{a} doit rejoindre son véhicule': '{a} has to get back to their vehicle',
   '{a} est à proximité de la place': '{a} is near the spot',
+  'Dernière position de {a} reçue il y a {b}': "{a}'s last position received {b} ago",
+  'Position de {a} non reçue': "{a}'s position not received",
   '{a} arrive – environ {b}': '{a} is coming – about {b}',
 
   // ----- Engine: departure and reports -----

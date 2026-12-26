@@ -107,6 +107,7 @@ function SeekerView({ ctx, r }) {
     ${sheet === 'gps' && ctx.nav
       ? html`<${Modal} onClose=${() => setSheet(null)}>
           <h2>Ouvrir le trajet dans…</h2>
+          <${Banner} tone="warn" icon="📍">${`Dans une autre appli, ${r.other.pseudo} ne vous voit plus avancer : votre position n'est plus envoyée tant que vous n'êtes pas revenu sur Parkavoo.`}</${Banner}>
           <div class="stack"><${ExternalNav} target=${ctx.nav.target} mode=${ctx.nav.mode} big /></div>
           <p class="muted small">Revenez sur Parkavoo en arrivant pour confirmer « Je suis garé ».</p>
           <${Btn} kind="ghost" class="btn-wide" onClick=${() => setSheet(null)}>Rester dans Parkavoo</${Btn}>
@@ -136,12 +137,20 @@ function SeekerView({ ctx, r }) {
   </div>`;
 }
 
+/** Celui qui attend ne doit pas croire que l'autre s'est arrêté : il a peut-être seulement changé d'appli. */
+function lostText(r, now) {
+  const why = `La position de ${r.other.pseudo} n'est plus à jour (Waze ou Maps ouvert ?).`;
+  return now < r.toleranceUntil ? `${why} Ne partez pas avant ${clockText(r.toleranceUntil)}.` : why;
+}
+
 function GiverView({ ctx, r }) {
   const [sheet, setSheet] = useState(null);
   const [custom, setCustom] = useState(4);
   // Même règle que le serveur (§20) : le bouton « prêt » attend que le GPS vous place près de la voiture.
   const carDist = ctx.pos ? distanceM(ctx.pos, r.spot) : null;
   const farFromCar = carDist != null && carDist > RULES.giverPreciseWithinM + Math.min(ctx.pos.acc || 0, RULES.maxAccuracyBonusM);
+  const now = ctx.now();
+  const positionLost = r.seeker.positionLost && !r.myConfirmed;
   const plate = r.other.vehicle?.plateHint ? ` (plaque ${r.other.vehicle.plateHint.replaceAll('-', '\u2011')})` : '';
   return html`<div class="reservation">
     <${MessageStrip} ctx=${ctx} r=${r} />
@@ -149,9 +158,11 @@ function GiverView({ ctx, r }) {
       ? html`<${Banner} tone="success" icon="✓">${r.other.pseudo} confirme « Je suis garé ».</${Banner}>`
       : r.seeker.arrived && !r.myConfirmed
         ? html`<${Banner} tone="success" icon="📍">${r.other.pseudo} est à proximité : vérifiez que c'est bien la ${r.other.vehicle?.label || 'bonne voiture'}${plate}.</${Banner}>`
-        : r.giverReminder && !r.giverReady
-          ? html`<${Banner} tone="warn" icon="⏱">Votre conducteur arrive dans environ ${minutesText(r.seeker.etaMin)}. Pensez à rejoindre votre voiture.</${Banner}>`
-          : null}
+        : positionLost
+          ? html`<${Banner} tone="warn" icon="📍">${lostText(r, now)}</${Banner}>`
+          : r.giverReminder && !r.giverReady
+            ? html`<${Banner} tone="warn" icon="⏱">Votre conducteur arrive dans environ ${minutesText(r.seeker.etaMin)}. Pensez à rejoindre votre voiture.</${Banner}>`
+            : null}
     <div class="res-head">
       <div class=${`giver-status ${r.seeker.arrived ? 'gs-pret' : 'gs-rejoint'}`}><span class="gs-dot" aria-hidden="true"></span><b>${r.seeker.text}</b></div>
       <div class="muted small"><span class="res-tag green">${`${r.other.pseudo} vient prendre votre place`}</span> · arrivée prévue ${clockText(r.expectedAt)}</div>
@@ -182,6 +193,7 @@ function GiverView({ ctx, r }) {
     ${r.latePrompt
       ? html`<${Modal} tone="highlight">
           <h2>Votre conducteur a ${Math.max(1, Math.round(r.lateMin))} min de retard</h2>
+          ${positionLost ? html`<p>${`La position de ${r.other.pseudo} n'est plus à jour : l'autre conducteur est peut-être tout près, avec Waze ou Maps ouvert.`}</p>` : null}
           <p>Voulez-vous continuer à l'attendre ?</p>
           ${sheet === 'wait'
             ? html`<div class="stack">

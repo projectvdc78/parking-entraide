@@ -59,6 +59,9 @@ export const RULES = {
   approxGridM: 250,
   giverNearCarM: 80, // « Paul est bientôt à son véhicule »
   livePositionMaxAgeS: 120,
+  // Conducteur en route : sans position reçue depuis ce délai (Waze ou Maps ouvert, réseau coupé…),
+  // celui qui attend est prévenu que la position n'est plus à jour
+  positionLostAfterS: 30,
 
   // §29/§30 — points et anti-triche
   pointsPerTransmission: 10,
