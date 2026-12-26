@@ -5,6 +5,7 @@ import { MapView } from './map.js';
 import { Toasts, Modal, Btn } from './components.js';
 import { distanceM, destinationPoint } from '../core/geo.js';
 import { COLOR_SWATCH } from '../core/format.js';
+import { busyMessage } from '../backend/remote.js';
 import { DRIVE_M_PER_MIN, WALK_M_PER_MIN } from './options.js';
 import { beep, vibrate, systemNotify, unlockAudio } from '../services/notify.js';
 import { Onboarding } from './screens/onboarding.js';
@@ -565,6 +566,7 @@ export function App({ backend, position, modeInfo }) {
         : null}
     </header>
     ${view?.connection === 'offline' ? html`<div class="offline">Hors connexion — nouvelle tentative…</div>` : null}
+    ${view?.connection === 'busy' ? html`<div class="offline">${busyMessage()}</div>` : null}
     ${spec.size !== 'hidden'
       ? html`<div class="map-wrap">
           <${MapView}

@@ -1,5 +1,6 @@
 // Backend du mode en ligne : dialogue avec l'API (fonction Netlify, /api/*).
-import { pollDelayMs } from './poll.js';
+import { pollDelayMs, isQuotaReply, quotaResetAt } from './poll.js';
+import { clockText } from '../core/format.js';
 import { normalizeEmail, passwordKey } from '../core/account.js';
 
 const TOKEN_KEY = 'pe-online-token';
@@ -13,6 +14,9 @@ function readCachedView(token) {
     return null;
   }
 }
+
+/** Message affiché quand le serveur a atteint sa limite du jour. */
+export const busyMessage = () => `Trop de monde aujourd'hui. Retour prévu à ${clockText(quotaResetAt(Date.now()))}.`;
 
 export class RemoteBackend {
   constructor(apiBase) {
@@ -29,6 +33,7 @@ export class RemoteBackend {
     this.pollTimer = null;
     this.inflight = null;
     this.online = true;
+    this.busy = false; // limite du jour du serveur atteinte
     this.failures = 0;
     this.onAuthLost = null;
     // retour au premier plan : actualisation immédiate si la dernière date un peu
@@ -40,14 +45,14 @@ export class RemoteBackend {
     document.addEventListener('visibilitychange', this.onVisible);
   }
 
-  /** Le serveur répond-il ? -> { online, google } (google : ID client pour « Continuer avec Google »). */
+  /** Le serveur répond-il ? -> { online, busy, google } (busy : limite du jour atteinte ; google : ID client pour « Continuer avec Google »). */
   static async probe(apiBase, timeoutMs = 8000) {
     try {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), timeoutMs);
       const res = await fetch(`${apiBase.replace(/\/$/, '')}/health`, { signal: ctrl.signal, cache: 'no-store' });
       clearTimeout(t);
-      if (!res.ok) return { online: false, google: null };
+      if (!res.ok) return { online: false, busy: isQuotaReply(res.status, await res.text()), google: null };
       const j = await res.json();
       return { online: !!(j && j.ok === true), google: (j && typeof j.google === 'string' && j.google) || null };
     } catch {
@@ -115,8 +120,16 @@ export class RemoteBackend {
       throw Object.assign(new Error('Connexion impossible. Vérifiez votre réseau.'), { code: 'network' });
     }
     this.failures = 0;
-    this.setOnline(true);
-    const json = await res.json().catch(() => ({}));
+    const text = await res.text().catch(() => '');
+    const busy = isQuotaReply(res.status, text);
+    this.setOnline(true, busy);
+    if (busy) throw Object.assign(new Error(busyMessage()), { code: 'quota' });
+    let json = {};
+    try {
+      json = JSON.parse(text);
+    } catch {
+      /* réponse illisible : traitée comme une erreur ci-dessous */
+    }
     if (res.status === 401 && logoutOn401) {
       this.logout();
       this.onAuthLost?.();
@@ -126,11 +139,14 @@ export class RemoteBackend {
     return json;
   }
 
-  setOnline(v) {
-    if (this.online !== v) {
-      this.online = v;
-      if (this.lastView) this.emit({ ...this.lastView, connection: v ? 'ok' : 'offline' });
-    }
+  setOnline(v, busy = false) {
+    if (this.online === v && this.busy === busy) return;
+    this.online = v;
+    this.busy = busy;
+    if (!this.lastView) return;
+    // même vue qu'avant (pas « emit » : l'heure du serveur qu'elle contient est ancienne)
+    this.lastView = { ...this.lastView, connection: busy ? 'busy' : v ? 'ok' : 'offline' };
+    for (const cb of this.listeners) cb(this.lastView);
   }
 
   /** terms : version des conditions d'utilisation acceptées (case cochée à l'inscription). */
@@ -210,7 +226,7 @@ export class RemoteBackend {
   schedule() {
     clearTimeout(this.pollTimer);
     if (!this.token) return;
-    const ms = pollDelayMs(this.lastView, { hidden: document.hidden, online: this.online, failures: this.failures });
+    const ms = pollDelayMs(this.lastView, { hidden: document.hidden, online: this.online, busy: this.busy, failures: this.failures });
     if (ms == null) return;
     this.pollTimer = setTimeout(() => {
       this.sync().catch(() => {}).finally(() => this.schedule());

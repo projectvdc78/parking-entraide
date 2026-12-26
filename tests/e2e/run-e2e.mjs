@@ -145,7 +145,7 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, nativeAp
     await ctx.addInitScript(() => localStorage.setItem('pe-i18n-collect', '1'));
     await ctx.exposeBinding('__i18nReport', (_src, s) => I18N_SEEN.add(s));
   }
-  await ctx.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
+  await ctx.route(/data\.geopf\.fr\/wmts|tile\.openstreetmap\.org/, (r) => r.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Faux calculateur d'itinéraire : trajet en « L » entre les deux points demandés
   const routeCalls = [];
@@ -534,6 +534,31 @@ async function scenarioOnline(browser) {
   assert.ok(stats.members >= 2 && stats.exchanges >= 1 && stats.ratings >= 2 && stats.likes >= 1, JSON.stringify(stats));
   assert.doesNotMatch(JSON.stringify(stats), /Paul|Léa/);
   return [paul, lea];
+}
+
+/** Limite du jour de l'hébergeur : l'appli l'explique, garde l'écran connu, puis repart toute seule. */
+async function scenarioDailyLimit(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const page = await phone(browser, base, 'limite', { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 } });
+  await onboard(page, 'Limite', 'Renault Captur 2023 rouge');
+  const quota = (r) => r.fulfill({ status: 429, contentType: 'text/html', body: '<title>Error 1027</title>' });
+  await page.route('**/api/**', quota);
+  await page.reload();
+  await until(page, 'bandeau « Trop de monde »', async () => /Trop de monde aujourd'hui\. Retour prévu à \d/.test(await text(page)));
+  await shot(page, 'limite-du-jour');
+  await page.unroute('**/api/**', quota);
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await until(page, 'reprise du service', async () => !/Trop de monde/.test(await text(page)));
+
+  // nouveau visiteur : le même message, pas « Vérifiez votre connexion »
+  const ctx = await browser.newContext({ locale: 'fr-FR', serviceWorkers: 'block' });
+  const visitor = await ctx.newPage();
+  await visitor.route('**/api/**', quota);
+  await visitor.goto(base);
+  await visitor.getByText("Trop de monde aujourd'hui").waitFor({ timeout: 10000 });
+  await ctx.close();
+  page.errors = page.errors.filter((e) => !/429/.test(e)); // refus voulus par ce scénario
+  return [page];
 }
 
 async function scenarioNoDemo(browser) {
@@ -1186,6 +1211,7 @@ try {
   for (const [name, fn] of [
     ['En ligne : transmission entre deux téléphones', scenarioOnline],
     ['Plus de mode démo', scenarioNoDemo],
+    ['Limite du jour atteinte', scenarioDailyLimit],
     ['Comptes Google', scenarioGoogle],
     ['Compte par e-mail', scenarioEmailAccount],
     ['Sans publicité', scenarioNoAds],

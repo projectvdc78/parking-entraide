@@ -69,6 +69,7 @@ export default {
   "Pas de réseau pour l'instant : nouvel essai automatique.": 'No network for now: trying again automatically.',
   'Connexion impossible. Vérifiez votre réseau.': 'Cannot connect. Check your network.',
   'Connexion impossible.': 'Cannot connect.',
+  "Trop de monde aujourd'hui. Retour prévu à {a}.": 'Too many people today. Back at {a}.',
   'Session expirée': 'Session expired',
   'Votre session a expiré. Créez un nouveau profil.': 'Your session has expired. Create a new profile.',
   'Le service est momentanément indisponible. Vérifiez votre connexion, puis réessayez dans quelques instants.':
