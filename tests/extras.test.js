@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { world, giverAt, seekerNear, exchange, CENTER, MIN, CAPTUR, P208, CLIO } from './helpers.js';
 import { EngineError, localClock, watchActive, LEADERBOARD } from '../public/js/core/engine.js';
 import { destinationPoint } from '../public/js/core/geo.js';
+import { alertDraftFromSearch, watchNear } from '../public/js/core/alert-draft.js';
+import { RULES } from '../public/js/core/rules.js';
 
 const assertCode = (fn, code) =>
   assert.throws(fn, (e) => {
@@ -248,5 +250,41 @@ describe('Commentaires pour améliorer l’appli', () => {
     assert.ok(list.every((f) => f.pseudo === 'compte supprimé' && f.contact === null));
     moderate(w.state, 'feedbackDelete', { id }, w.now);
     assert.equal(moderate(w.state, 'feedback', {}, w.now).feedback.length, 4);
+  });
+});
+
+describe('Recherche sans résultat', () => {
+  test('arrêt automatique : le message garde de quoi créer une alerte au même endroit', () => {
+    const w = world();
+    const u = w.user('Alice', CAPTUR);
+    const start = w.now;
+    w.act(u, 'startSearch', { dest: { ...CENTER, label: 'Gare' }, maxDistM: 400, pos: CENTER });
+    w.advance((RULES.searchMaxMin - 1) * MIN);
+    assert.ok(w.view(u).search);
+    w.advance(MIN);
+    const v = w.view(u);
+    assert.equal(v.search, null);
+    const n = v.inbox.at(-1);
+    assert.equal(n.kind, 'search_ended');
+    assert.deepEqual(n.data, { dest: { ...CENTER, label: 'Gare' }, radiusM: 400, since: start });
+  });
+
+  test('alerte pré-remplie : endroit, distance, jours et heures de la recherche', () => {
+    const dest = { ...CENTER, label: 'Gare' };
+    const at = (...d) => new Date(...d).getTime(); // heure du téléphone
+    const d = alertDraftFromSearch({ dest, radiusM: 400, since: at(2026, 5, 1, 18, 42) }); // lundi
+    assert.deepEqual([d.radiusM, d.days, d.from, d.to], [500, [0, 1, 2, 3, 4], '18:30', '20:30']);
+    assert.equal(d.place.label, 'Gare');
+    const n = alertDraftFromSearch({ dest, radiusM: 800, since: at(2026, 5, 6, 23, 10) }); // samedi soir
+    assert.deepEqual([n.radiusM, n.days, n.from, n.to], [800, [5, 6], '23:00', '01:00']);
+    assert.equal(alertDraftFromSearch({ dest: { ...CENTER, label: 'Ma position' }, radiusM: 200, since: 0 }).place.kind, 'me');
+  });
+
+  test('alerte déjà active au même endroit : reconnue ; en pause ou ailleurs : non', () => {
+    const near = { on: true, place: destinationPoint(CENTER, 50, 90) };
+    assert.equal(watchNear([near], CENTER), near);
+    assert.equal(watchNear([{ ...near, on: false }], CENTER), null);
+    assert.equal(watchNear([{ on: true, place: destinationPoint(CENTER, 300, 90) }], CENTER), null);
+    assert.equal(watchNear(undefined, CENTER), null);
   });
 });
