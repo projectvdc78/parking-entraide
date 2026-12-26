@@ -2226,6 +2226,20 @@ function giverStatusView(state, r, spot, now) {
   return { code: 'inconnu', text: `${g.pseudo} doit rejoindre son véhicule` };
 }
 
+/** Le conducteur qui arrive n'envoie plus sa position : { at } (dernière reçue, null si aucune), sinon null. */
+function seekerPositionLost(state, r, now) {
+  if (r.seekerArrivedAt || r.seekerConfirmedAt) return null;
+  const at = anyPos(state, r.seekerId)?.at ?? null;
+  return now - Math.max(at || 0, r.createdAt) > RULES.positionLostAfterS * 1000 ? { at } : null;
+}
+
+function seekerText(seeker, { arrived, lost, etaMin }, now) {
+  if (arrived) return `${seeker.pseudo} est à proximité de la place`;
+  if (lost?.at) return `Dernière position de ${seeker.pseudo} reçue il y a ${minutesText(Math.max(1, Math.floor((now - lost.at) / MIN)))}`;
+  if (lost) return `Position de ${seeker.pseudo} non reçue`;
+  return `${seeker.pseudo} arrive – environ ${minutesText(etaMin)}`;
+}
+
 function reservationView(state, r, userId, now) {
   const role = r.giverId === userId ? 'giver' : 'seeker';
   const spot = state.spots[r.spotId];
@@ -2239,6 +2253,7 @@ function reservationView(state, r, userId, now) {
   const seekerDistM = seekerPos ? distanceM(seekerPos, spot) : null;
   const seekerEtaMin = seekerPos ? driveEtaMin(seekerPos, spot) : Math.max(0, (r.expectedAt - now) / MIN);
   const arrived = !!r.seekerArrivedAt;
+  const lost = seekerPositionLost(state, r, now);
 
   let otherPosition = null;
   if (role === 'seeker' && giverPos) {
@@ -2274,7 +2289,8 @@ function reservationView(state, r, userId, now) {
       etaMin: seekerEtaMin,
       distM: seekerDistM,
       arrived,
-      text: arrived ? `${seeker.pseudo} est à proximité de la place` : `${seeker.pseudo} arrive – environ ${minutesText(seekerEtaMin)}`,
+      positionLost: !!lost, // plus de position récente : l'heure d'arrivée n'est plus vérifiée
+      text: seekerText(seeker, { arrived, lost, etaMin: seekerEtaMin }, now),
     },
     lateMin,
     lateWarning: role === 'seeker' && !arrived && now >= r.expectedAt,

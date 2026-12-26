@@ -9,6 +9,7 @@ const SIM_KEY = 'pe-sim-pos';
 const LAST_KEY = 'pe-last-pos'; // dernière position GPS connue (centrage de la carte au démarrage)
 const SPEED_KEY = 'pe-sim-speed';
 let MODE_KEY = 'pe-pos-mode';
+const AWAY_FIX_MS = 15000; // appli quittée : au-delà, la dernière position n'est plus envoyée comme actuelle
 const HEADING_MIN_MPS = 1; // plus lent : le cap donné par le GPS n'a pas de sens
 const HEADING_MIN_M = 8; // sans cap fourni : direction entre deux points assez éloignés
 
@@ -53,8 +54,12 @@ export class PositionService {
     return { lat: f.lat, lng: f.lng, acc: f.acc, sim: false, heading: f.heading, speed: f.speed };
   }
 
-  /** Position envoyée au serveur : ni le cap, ni la vitesse. */
+  /**
+   * Position envoyée au serveur : ni le cap, ni la vitesse. Appli en arrière-plan (Waze ouvert…) : le GPS
+   * est figé mais les appels continuent ; on n'envoie plus une vieille position, que l'autre croirait actuelle.
+   */
   forServer() {
+    if (this.mode === 'gps' && this.away && !this.fresh(AWAY_FIX_MS)) return null;
     const p = this.get();
     return p && { lat: p.lat, lng: p.lng, acc: p.acc, sim: p.sim };
   }
@@ -118,6 +123,7 @@ export class PositionService {
     const id = navigator.geolocation.watchPosition(
       (p) => {
         if (id !== this.watchId) return;
+        if (document.visibilityState === 'visible') this.away = false;
         this.gps = {
           status: 'ok',
           fix: { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, at: Date.now(), ...this.motion(p.coords, Date.now()) },
@@ -157,10 +163,17 @@ export class PositionService {
     if (this.listening || typeof window === 'undefined') return;
     this.listening = true;
     const wake = () => {
-      if (document.visibilityState !== 'visible' || this.mode !== 'gps' || !this.started) return;
+      if (document.visibilityState !== 'visible') {
+        this.away = true; // jusqu'à la première position reçue après le retour
+        return;
+      }
+      if (this.mode !== 'gps' || !this.started) return;
+      if (this.gps.status === 'ok' && this.fresh(AWAY_FIX_MS)) {
+        this.away = false;
+        return;
+      }
       if (Date.now() - (this.lastWake || 0) < 3000) return; // plusieurs événements pour un même retour
       this.lastWake = Date.now();
-      if (this.gps.status === 'ok' && this.fresh(15000)) return;
       this.startGps({ force: true });
     };
     document.addEventListener('visibilitychange', wake);

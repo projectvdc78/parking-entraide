@@ -581,7 +581,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-208 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+215 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -607,7 +607,8 @@ formulaire, jamais l'écran d'inscription), la carte en plein écran, et le guid
 (« Y aller », voix coupée, arrêt du guidage), le parrainage et l'installation (lien d'invitation partagé,
 ouvert sur un iPhone simulé avec l'aide à l'installation, code enregistré, visible des deux côtés), et
 la localisation coupée puis retrouvée (refusée, autorisée puis retour dans l'appli, coupée en arrière-plan,
-« Réessayer »), ainsi que les notifications bloquées puis réautorisées (réabonnement automatique), et
+« Réessayer »), les deux messages quand celui qui roule passe dans Waze (avant de partir, puis chez celui qui
+attend), ainsi que les notifications bloquées puis réautorisées (réabonnement automatique), et
 « Retrouver ma voiture » à pied, l'adresse « Maison », une alerte reçue quand un autre conducteur part tout
 près (puis la recherche pré-remplie) et le classement du quartier, et la recherche sans résultat (alerte, invitation).
 Le calculateur d'itinéraire est remplacé par un faux trajet. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
@@ -630,7 +631,10 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
   les données du navigateur le fait perdre. Pas encore de connexion Apple ni par e-mail.
 - **Arrière-plan** : une application web ne peut pas suivre le GPS écran éteint, surtout sur iPhone.
   Pendant une réservation, l'appli garde l'écran allumé (si le navigateur le permet). Partir dans Waze
-  ou Google Maps met Parkavoo en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli. Une application native (ou Capacitor) sera
+  ou Google Maps met Parkavoo en arrière-plan : la position n'est plus envoyée jusqu'au retour dans l'appli.
+  Les deux conducteurs sont prévenus : celui qui roule dans la fenêtre « Waze, Maps », avant de changer d'appli ; celui
+  qui attend dès 30 s sans position (`positionLostAfterS` dans `rules.js`), avec l'âge de la dernière position reçue et
+  l'heure jusqu'à laquelle attendre. Une application native (ou Capacitor) sera
   nécessaire pour le suivi en arrière-plan.
 - **Notifications push sur iPhone** : seulement si Parkavoo est ajouté à l'écran d'accueil (Partager ›
   Sur l'écran d'accueil, iOS 16.4 ou plus récent) — règle d'Apple. L'appli l'explique à l'utilisateur.
