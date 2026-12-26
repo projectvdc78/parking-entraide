@@ -580,7 +580,7 @@ export function App({ backend, position, modeInfo }) {
             me=${shown}
             follow=${follow}
             onDrag=${() => !picking && changeMapMode('free')}
-            credit=${nav?.route ? CONFIG.routing.credit : null}
+            credit=${nav?.route?.credit || null}
           />
           ${guiding ? html`<${NavBanner} nav=${nav} />` : null}
           ${picking

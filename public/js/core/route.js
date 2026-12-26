@@ -1,7 +1,8 @@
-// Itinéraire jusqu'à la place : lecture de la réponse du calculateur d'itinéraire (format OSRM),
+// Itinéraire jusqu'à la place : lecture de la réponse du calculateur d'itinéraire (IGN, ou OSRM en secours),
 // consignes en français (« Dans 200 mètres, tournez à droite, rue de Rivoli ») et suivi de la
 // progression du conducteur sur le trajet. Module pur : utilisable dans le navigateur et les tests.
 
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const R = 6371000;
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -23,33 +24,112 @@ export function parseOsrm(json) {
   const r = json && json.code === 'Ok' && Array.isArray(json.routes) ? json.routes[0] : null;
   const coords = r?.geometry?.coordinates;
   if (!r || !Array.isArray(coords) || coords.length < 2) return null;
+  const steps = (r.legs || []).flatMap((leg) => leg.steps || []).map((s) => {
+    const m = s.maneuver || {};
+    return { type: m.type, modifier: m.modifier || null, exit: m.exit || null, name: s.name || '', ref: s.ref || '', location: m.location };
+  });
+  return buildRoute(coords, steps, r.distance, r.duration);
+}
+
+/** coords : [[lng, lat]…] ; rawSteps : étapes avec le point de la manœuvre (location : [lng, lat]). */
+function buildRoute(coords, rawSteps, distanceM, durationS) {
   const line = coords.map(([lng, lat]) => [lat, lng]);
   const lat0 = line[0][0];
   const cum = [0];
   for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + dist(line[i - 1], line[i], lat0));
   const steps = [];
   let from = 0;
-  for (const leg of r.legs || []) {
-    for (const s of leg.steps || []) {
-      const m = s.maneuver || {};
-      if (!Array.isArray(m.location)) continue;
-      const at = [m.location[1], m.location[0]];
-      // le point de la manœuvre est un sommet du tracé : on le cherche en avançant
-      let best = from;
-      let bestD = Infinity;
-      for (let i = from; i < line.length; i++) {
-        const d = dist(line[i], at, lat0);
-        if (d < bestD) {
-          bestD = d;
-          best = i;
-        }
-        if (bestD < 1) break;
+  for (const { location, ...step } of rawSteps) {
+    if (!Array.isArray(location)) continue;
+    const at = [location[1], location[0]];
+    // le point de la manœuvre est un sommet du tracé : on le cherche en avançant
+    let best = from;
+    let bestD = Infinity;
+    for (let i = from; i < line.length; i++) {
+      const d = dist(line[i], at, lat0);
+      if (d < bestD) {
+        bestD = d;
+        best = i;
       }
-      from = best;
-      steps.push({ type: m.type, modifier: m.modifier || null, exit: m.exit || null, name: s.name || '', ref: s.ref || '', at, along: cum[best] });
+      if (bestD < 1) break;
     }
+    from = best;
+    steps.push({ ...step, at, along: cum[best] });
   }
-  return { distanceM: r.distance, durationS: r.duration, line, cum, lat0, steps };
+  return { distanceM, durationS, line, cum, lat0, steps };
+}
+
+// Noms de rues de l'IGN : souvent en capitales, abrégés et sans accents (« BD DE SEBASTOPOL »).
+const WAY = {
+  R: 'Rue', AV: 'Avenue', BD: 'Boulevard', PL: 'Place', QU: 'Quai', RTE: 'Route', ALL: 'Allée', CHE: 'Chemin', CHEM: 'Chemin',
+  CRS: 'Cours', PAS: 'Passage', IMP: 'Impasse', SQ: 'Square', RPT: 'Rond-point', MTE: 'Montée', SEN: 'Sentier', VOI: 'Voie',
+  GR: 'Grande Rue', CAR: 'Carrefour', PTE: 'Porte', PROM: 'Promenade', VLA: 'Villa', ESP: 'Esplanade', FG: 'Faubourg', COR: 'Corniche',
+  RLE: 'Ruelle', VEN: 'Venelle', RES: 'Résidence', PTR: 'Petite Rue', ACH: 'Ancien Chemin',
+};
+const SMALL = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'aux', 'au', 'sur', 'sous', 'en', 'à']);
+// accents rendus aux mots courants (la voix les prononcerait mal), sans deviner les autres
+const ACCENTED = new Map(
+  (
+    'Général Maréchal République Libération Résistance Liberté Égalité Fraternité Église Évêché Hôtel Hôpital École Écoles Théâtre Musée Château ' +
+    'Frères Père Abbé Élysées Étoile Étienne Émile Édouard Eugène Hélène François Françoise André René Léon Honoré Gérard Frédéric Joséphine ' +
+    'Barthélemy Jaurès Sébastopol Pyrénées Réaumur Mégisserie Fossés Célestins Rapée Kléber Déportés Départ Forêt Opéra Comédie Côte Périphérique ' +
+    'Vélodrome Gambetta Médicis Blériot Marché Curé Armée Trône Molière Béranger Voltaire Allée Montée Vallée Vallées'
+  )
+    .split(' ')
+    .map((w) => [w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), w]),
+);
+
+/** « BD DE SEBASTOPOL » -> « Boulevard de Sébastopol ». Un nom déjà bien écrit, ou un numéro (« D36 »), ne change pas. */
+export function streetName(raw) {
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (/^(C|VC|CR|CTE)\s?\d/.test(s)) return ''; // numéros des chemins communaux : écrits sur aucun panneau
+  if (/^[A-Z]{1,2}\d/.test(s) || /[a-zà-ÿ]/.test(s)) return s;
+  return s
+    .split(' ')
+    .map((word, i) => {
+      if (i === 0 && WAY[word] && s.includes(' ')) return WAY[word];
+      return word
+        .toLowerCase()
+        .replace(/[a-zà-ÿœæ]+/g, (w, at, all) => {
+          const elided = /^[dl]$/.test(w) && all[at + 1] === "'";
+          if (i > 0 && at === 0 && (SMALL.has(w) || elided)) return w;
+          return ACCENTED.get(w) || (/^[ivx]{2,}$/.test(w) ? w.toUpperCase() : cap(w));
+        });
+    })
+    .join(' ');
+}
+
+const IGN_MAX_SNAP_M = 400;
+const WALK_M_PER_S = 1.25; // 4,5 km/h
+
+/**
+ * Réponse de l'IGN (Géoplateforme, ressource bdtopo-osrm) -> même itinéraire que parseOsrm.
+ * Hors de France, l'IGN ne refuse pas : il part du point français le plus proche. D'où `from` et `to` :
+ * un trajet qui commence ou finit loin des points demandés est refusé (null).
+ */
+export function parseIgn(json, { from, to, mode = 'car' } = {}) {
+  const coords = json?.geometry?.coordinates;
+  if (!Array.isArray(coords) || coords.length < 2) return null;
+  const far = (p, c) => p && dist([p.lat, p.lng], [c[1], c[0]], p.lat) > IGN_MAX_SNAP_M;
+  if (far(from, coords[0]) || far(to, coords[coords.length - 1])) return null;
+  const steps = [];
+  let inside = false; // dans un rond-point : l'IGN le découpe en plusieurs virages, sans numéro de sortie
+  for (const s of (json.portions || []).flatMap((p) => p.steps || [])) {
+    const { type, modifier = null } = s.instruction || {};
+    const raw = s.attributes?.name;
+    const name = streetName(typeof raw === 'string' ? raw : '');
+    const step = { type, modifier, exit: null, name, ref: '', location: s.geometry?.coordinates?.[0] };
+    const circle = /^rond-point\b/i.test(name);
+    if (type !== 'depart' && type !== 'arrive') {
+      if (circle && inside) continue;
+      if (circle) Object.assign(step, { type: 'roundabout', name: '' });
+      else if (inside) step.type = 'exit roundabout';
+    }
+    inside = circle;
+    steps.push(step);
+  }
+  // à pied, l'IGN compte 3,6 km/h : trop lent
+  return buildRoute(coords, steps, json.distance, mode === 'foot' ? json.distance / WALK_M_PER_S : json.duration);
 }
 
 const TURN = {
@@ -63,7 +143,6 @@ const TURN = {
   uturn: 'faites demi-tour',
 };
 const ORD = ['', '1re', '2e', '3e', '4e', '5e', '6e', '7e', '8e'];
-const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Consigne d'une étape, sans la distance. */
 export function stepText(step) {
