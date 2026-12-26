@@ -391,7 +391,7 @@ export default {
   '💬 Donner mon avis': '💬 Give my feedback',
   "Me rappeler d'annoncer mon départ quelques minutes avant de reprendre ma voiture": 'Remind me to announce my departure a few minutes before I take my car',
   'Son pour les alertes importantes': 'Sound for important alerts',
-  'Parkavoo · Fond de carte © OpenStreetMap.': 'Parkavoo · Map © OpenStreetMap.',
+  'Parkavoo · Fond de carte © IGN, OpenStreetMap.': 'Parkavoo · Map © IGN, OpenStreetMap.',
   'Pseudonyme modifié.': 'Username changed.',
   'Autoriser les notifications du téléphone': 'Allow phone notifications',
   'Notifications du téléphone :': 'Phone notifications:',

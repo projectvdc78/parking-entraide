@@ -1,7 +1,7 @@
 // Démarrage : connexion au serveur, position, interface.
 import { startTranslation, t } from './services/i18n-dom.js'; // en premier : la langue est connue de tous les modules
 import CONFIG from '../config.js';
-import { RemoteBackend } from './backend/remote.js';
+import { RemoteBackend, busyMessage } from './backend/remote.js';
 import { PositionService } from './services/position.js';
 import { mount } from './ui/app.js';
 import { isNativeApp } from './services/native.js';
@@ -37,6 +37,10 @@ async function boot() {
   // Un compte existe sur ce téléphone : on démarre même si le serveur tarde à répondre
   // (sinon un rafraîchissement pendant un démarrage lent ferait « tout perdre »).
   const hasAccount = !!localStorage.getItem('pe-online-token');
+  if (probe.busy && !(hasAccount && localStorage.getItem('pe-online-view'))) {
+    fatal(busyMessage());
+    return;
+  }
   if (!probe.online && !hasAccount) {
     fatal('Le service est momentanément indisponible. Vérifiez votre connexion, puis réessayez dans quelques instants.');
     return;

@@ -34,12 +34,17 @@ export default {
   // Centre de la carte par défaut (Paris) si la position est inconnue
   defaultCenter: { lat: 48.8566, lng: 2.3522 },
 
-  // Fond de carte (OpenStreetMap). Respectez la politique d'usage des tuiles :
-  // https://operations.osmfoundation.org/policies/tiles/ — pour un vrai lancement,
-  // prenez un fournisseur de tuiles (MapTiler, Stadia, IGN…).
+  // Fond de carte : Plan IGN (Géoplateforme), gratuit, sans clé et sans limite d'usage pour les tuiles :
+  // https://cartes.gouv.fr/cgu/ (annexe 3). Il ne couvre que la France : ailleurs, l'IGN répond « 404 »
+  // et la tuile est demandée à OpenStreetMap (fallbackUrl), dont l'usage doit rester modéré :
+  // https://operations.osmfoundation.org/policies/tiles/
   tiles: {
-    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    url:
+      'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2' +
+      '&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}',
+    fallbackUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution:
+      '&copy; <a href="https://cartes.gouv.fr">IGN</a>, &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19,
   },
 

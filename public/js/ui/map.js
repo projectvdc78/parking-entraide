@@ -1,4 +1,4 @@
-// Carte (Leaflet + OpenStreetMap).
+// Carte (Leaflet + Plan IGN, OpenStreetMap hors de France).
 import { html, useEffect, useRef } from '../../vendor/htm-preact.js';
 import * as L from '../../vendor/leaflet/leaflet-src.esm.js';
 import CONFIG from '../../config.js';
@@ -59,7 +59,13 @@ export function MapView({ layers = [], fit, picking = false, onCenter, centerOn,
   useEffect(() => {
     const c = center || CONFIG.defaultCenter;
     const m = L.map(el.current, { zoomControl: false, attributionControl: true }).setView([c.lat, c.lng], 15);
-    L.tileLayer(CONFIG.tiles.url, { maxZoom: CONFIG.tiles.maxZoom || 19, attribution: CONFIG.tiles.attribution }).addTo(m);
+    const tiles = L.tileLayer(CONFIG.tiles.url, { maxZoom: CONFIG.tiles.maxZoom || 19, attribution: CONFIG.tiles.attribution }).addTo(m);
+    // tuile absente (hors de France) : une seule nouvelle demande, au fond de carte de secours
+    tiles.on('tileerror', ({ tile, coords }) => {
+      if (!CONFIG.tiles.fallbackUrl || tile.dataset.fallback) return;
+      tile.dataset.fallback = '1';
+      tile.src = L.Util.template(CONFIG.tiles.fallbackUrl, coords);
+    });
     m.attributionControl.setPrefix(false);
     L.control.zoom({ position: 'bottomright' }).addTo(m);
     // pendant le choix d'un endroit : toucher la carte y amène le repère
