@@ -9,6 +9,7 @@ import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
 import { ExternalNav } from '../navigation.js';
 import { RatingBadge } from '../trust.js';
+import { NoResultActions, dismissSearchEnded } from '../no-result.js';
 
 export function SearchForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
@@ -31,6 +32,7 @@ export function SearchForm({ ctx }) {
       pos = { ...p, acc: 5, sim: true };
       ctx.toast('Position simulée placée à 1,2 km de votre destination.', 'info');
     }
+    dismissSearchEnded(view); // nouvelle recherche : l'ancienne n'a plus à être rappelée
     await ctx.act('startSearch', {
       vehicleId: draft.vehicleId,
       dest: draft.dest,
@@ -106,6 +108,7 @@ export function Searching({ ctx }) {
   const s = view.search;
   const waited = Math.max(0, Math.round((ctx.now() - s.createdAt) / 60000));
   const guiding = ctx.nav?.target.kind === 'report';
+  const noResult = !s.departuresNearby && !view.reports.length;
   return html`<div class="searching">
     ${guiding
       ? html`<div class="nav-report">
@@ -132,6 +135,7 @@ export function Searching({ ctx }) {
           ? `${pluralize(s.departuresNearby, 'départ annoncé', 'départs annoncés')} près de votre destination. Vous serez averti dès qu'une place compatible vous est attribuée.`
           : "Aucun départ annoncé pour l'instant près de votre destination. Nous vous prévenons dès qu'une place compatible se libère."}
       </p>
+      ${noResult ? html`<${NoResultActions} ctx=${ctx} search=${{ dest: s.dest, radiusM: s.maxDistM, since: s.createdAt }} />` : null}
     </div>
     ${view.reports.length
       ? html`<${Section} title="Places signalées près de la destination">${view.reports.slice(0, 5).map((r) => html`<${ReportItem} ctx=${ctx} r=${r} key=${r.id} />`)}</${Section}>`

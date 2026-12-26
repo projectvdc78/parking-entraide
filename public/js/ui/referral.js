@@ -3,8 +3,8 @@ import { html, useState } from '../../vendor/htm-preact.js';
 import { Btn, Section } from './components.js';
 import { shareInvite, cleanCode } from '../services/invite.js';
 
-export async function share(ctx, code) {
-  const r = await shareInvite(code);
+export async function share(ctx, code, opts) {
+  const r = await shareInvite(code, opts);
   if (r === 'copied') ctx.toast('Lien d’invitation copié : collez-le dans un message.', 'success');
   else if (r === 'failed') ctx.toast(`Votre code : ${code}. Envoyez-le à vos amis.`, 'info', 8000);
 }

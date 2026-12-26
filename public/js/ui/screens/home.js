@@ -12,6 +12,7 @@ import { share } from '../referral.js';
 import { InstallCard, useInstallState, shouldShowInstallCard } from '../install.js';
 import { RateCard, SuspendedBanner, WarningBanner } from '../trust.js';
 import { FounderWelcome, founderWelcomePending } from '../founder.js';
+import { SearchEndedBanner, searchEndedPending } from '../no-result.js';
 import { WatchBanner, watchPending, ParkingTools, WalkToCar, BESIDE_M } from './extras.js';
 import { distanceM } from '../../core/geo.js';
 
@@ -64,6 +65,7 @@ export function Home({ ctx }) {
   let notice = null;
   if (view.me.warning) notice = html`<${WarningBanner} ctx=${ctx} />`;
   else if (watchPending(view)) notice = html`<${WatchBanner} ctx=${ctx} onClose=${() => force((x) => x + 1)} />`;
+  else if (searchEndedPending(view)) notice = html`<${SearchEndedBanner} ctx=${ctx} onClose=${() => force((x) => x + 1)} />`;
   else if (askSpace) notice = html`<${QualityPrompt} ctx=${ctx} compact=${requal} onDone=${() => setRequal(false)} />`;
   else if (toRate) notice = html`<${RateCard} key=${toRate.resId} ctx=${ctx} item=${toRate} onStart=${() => setRated(toRate)} onDone=${() => setRated(null)} />`;
   else if (showReminder)

@@ -723,6 +723,14 @@ export default {
   Agrandir: 'Enlarge',
   'Trajet : OSRM / FOSSGIS': 'Route: OSRM / FOSSGIS',
 
+  // ----- Search without result -----
+  'Créer une alerte ici': 'Create an alert here',
+  'Voir mon alerte ici': 'See my alert here',
+  'Inviter le quartier': 'Invite neighbours',
+  'Aucune place trouvée cette fois.': 'No spot found this time.',
+  "Je cherche souvent une place dans le quartier. Rejoins-moi sur Parkavoo, l'appli d'entraide entre conducteurs : on se prévient quand on libère une place. Mon code de parrainage : {a}":
+    "I often look for a parking spot in the area. Join me on Parkavoo, the app where drivers help each other: we let each other know when we free up a spot. My referral code: {a}",
+
   // ----- Everything on one page -----
   Soutenir: 'Support',
   Inviter: 'Invite',
