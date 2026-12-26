@@ -311,4 +311,126 @@ Object.assign(VIDEOS, {
   } },
 });
 
+// ---------- lot 4 (26 décembre) ----------
+/** Cycliste vu de côté ; (x, y) = bas des roues. */
+function velo(x, y, s, t, col = '#facc15') {
+  at(x, y, s, () => {
+    c.lineCap = c.lineJoin = 'round'; const a = t * 8, line = (pts, w, k) => { c.strokeStyle = k; c.lineWidth = w; c.beginPath(); pts.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py))); c.stroke(); };
+    const leg = (ph, k) => { const f = [-6 + 20 * Math.cos(a + ph), -46 + 20 * Math.sin(a + ph)], h = [-30, -128], dx = f[0] - h[0], dy = f[1] - h[1], d = Math.hypot(dx, dy), q = Math.sqrt(Math.max(0, 54 * 54 - (d * d) / 4)); line([h, [(h[0] + f[0]) / 2 + (dy / d) * q, (h[1] + f[1]) / 2 - (dx / d) * q], f, [f[0] + 16, f[1] + 2]], 17, k); };
+    leg(Math.PI, '#0f172a');
+    for (const wx of [-74, 78]) { c.strokeStyle = '#0b1220'; c.lineWidth = 9; c.beginPath(); c.arc(wx, -46, 42, 0, 7); c.stroke(); for (let k = 0; k < 3; k++) { const r = a * 0.8 + (k * Math.PI) / 3; line([[wx - 40 * Math.cos(r), -46 - 40 * Math.sin(r)], [wx + 40 * Math.cos(r), -46 + 40 * Math.sin(r)]], 2.5, '#94a3b8'); } }
+    line([[-74, -46], [-28, -108], [52, -118], [-6, -46], [-74, -46]], 9, col); line([[-28, -108], [-6, -46]], 9, col); line([[52, -118], [78, -46]], 9, col); line([[52, -118], [48, -142], [68, -146]], 9, '#0b1220'); line([[-46, -116], [-14, -116]], 13, '#0b1220');
+    leg(0, '#1e293b'); line([[-28, -136], [16, -206]], 46, '#f97316'); line([[14, -202], [34, -164], [64, -148]], 15, '#fb923c');
+    c.fillStyle = '#fcd9b8'; c.beginPath(); c.arc(36, -250, 29, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(34, -258, 33, Math.PI * 0.94, Math.PI * 2.06); c.fill(); c.fillStyle = '#0b1220'; c.beginPath(); c.arc(50, -248, 4.5, 0, 7); c.fill();
+  });
+}
+/** Dessin du vélo blanc, comme sur les panneaux et au sol. */
+function pictoVelo(x, y, s, sy = 1) { c.save(); c.translate(x, y); c.scale(s, s * sy); c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = c.lineJoin = 'round'; for (const d of [-32, 32]) { c.beginPath(); c.arc(d, 14, 20, 0, 7); c.stroke(); } c.beginPath(); c.moveTo(-32, 14); c.lineTo(-13, -22); c.lineTo(20, -22); c.lineTo(-3, 14); c.lineTo(-32, 14); c.moveTo(-3, 14); c.lineTo(-17, -32); c.moveTo(-26, -34); c.lineTo(-9, -34); c.moveTo(32, 14); c.lineTo(17, -36); c.lineTo(30, -38); c.stroke(); c.restore(); }
+function piste(t, rev) {
+  street(2600); c.fillStyle = '#15803d'; c.fillRect(0, 1336, W, 122); c.fillStyle = '#fff'; for (let x = 10; x < W; x += 92) c.fillRect(x, 1454, 54, 9); for (const x of [150, 990]) pictoVelo(x, 1400, 1.05, 0.62);
+  c.fillStyle = '#94a3b8'; c.fillRect(142, 1080, 16, 250); c.fillStyle = '#fff'; c.beginPath(); c.arc(150, 1050, 84, 0, 7); c.fill(); c.fillStyle = '#1d4ed8'; c.beginPath(); c.arc(150, 1050, 75, 0, 7); c.fill(); pictoVelo(150, 1056, 1.05);
+  car(590, 1440, 430, RED, { blink: Math.floor(t * 2.4) % 2 }); if (rev) alpha(rev, () => { c.strokeStyle = '#f87171'; c.lineWidth = 12; rr(348, 1252, 484, 214, 40); c.stroke(); });
+  const u = (t % 3.7) / 3.7, x = lerp(-200, W + 220, u), d = io(seg(x, 90, 330)) * (1 - io(seg(x, 880, 1080))), y = 1444 + d * 150; velo(x, y, 1.12, t); if (d > 0.5 && !rev) bubble('Hé !', Math.max(150, Math.min(930, x + 30)), y - 325, seg(d, 0.5, 0.9));
+}
+/** Grande bulle sur plusieurs lignes ; la pointe vise tx. */
+function bulle(lines, tx, y, k, size = 74) {
+  if (k <= 0) return; c.font = `800 ${size}px ${F}`; const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 96, h = lines.length * size * 1.18 + 62, bx = Math.max(w / 2 + 46, Math.min(W - w / 2 - 46, tx));
+  c.save(); c.translate(tx, y); const z = back(cl(k)); c.scale(z, z); c.translate(bx - tx, 0); c.shadowColor = 'rgb(0 0 0 / 40%)'; c.shadowBlur = 40; c.fillStyle = '#fff'; rr(-w / 2, -h - 48, w, h, 44); c.fill(); c.shadowBlur = 0; c.beginPath(); c.moveTo(tx - bx - 32, -52); c.lineTo(tx - bx + 32, -52); c.lineTo(tx - bx, 0); c.fill();
+  c.font = `800 ${size}px ${F}`; c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; lines.forEach((l, i) => c.fillText(l, 0, -48 - h / 2 + (i - (lines.length - 1) / 2) * size * 1.18 + 3)); c.restore();
+}
+/** Voiture garée qui parle : yeux sur le pare-brise, bouche à l'avant. look : -1 vers l'arrière, 1 vers l'avant. */
+function bavarde(x, y, w, col, { t = 0, talk = 0, look = 0, mood = 1 } = {}) {
+  const b = talk ? Math.abs(Math.sin(t * 9)) * 7 : 0; car(x, y - b, w, col); at(x, y - b, w / 160, () => {
+    c.translate(-80, -61); const shut = (t + x) % 2.9 < 0.12; for (const ex of [62, 91]) { c.fillStyle = '#fff'; c.beginPath(); c.arc(ex, 10, 13.5, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); if (shut) { c.beginPath(); c.moveTo(ex - 9, 10); c.lineTo(ex + 9, 10); c.stroke(); } else { c.fillStyle = INK; c.beginPath(); c.arc(ex + look * 6, 11.5, 5.8, 0, 7); c.fill(); if (mood < 0) { c.fillStyle = col; c.beginPath(); c.arc(ex, 10, 14, Math.PI, 0); c.lineTo(ex + 14, 6); c.lineTo(ex - 14, 6); c.fill(); } } }
+    c.strokeStyle = c.fillStyle = '#0b1220'; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); if (talk) { c.ellipse(137, 40, 8.5, 2.5 + 4.5 * Math.abs(Math.sin(t * 12)), 0, 0, 7); c.fill(); } else if (mood > 0) { c.arc(137, 34, 8, 0.4, Math.PI - 0.4); c.stroke(); } else { c.moveTo(129, 41); c.lineTo(146, 41); c.stroke(); }
+  });
+}
+function pigeon(x, y, s, t) {
+  at(x, y, s, () => { c.strokeStyle = '#f97316'; c.lineWidth = 5; c.lineCap = 'round'; for (const d of [-8, 10]) { c.beginPath(); c.moveTo(d, -18); c.lineTo(d, 0); c.stroke(); } c.fillStyle = '#94a3b8'; c.beginPath(); c.ellipse(0, -42, 44, 27, -0.18, 0, 7); c.fill(); c.beginPath(); c.moveTo(-34, -44); c.lineTo(-84, -26); c.lineTo(-32, -24); c.fill(); c.fillStyle = '#64748b'; c.beginPath(); c.ellipse(-8, -42, 28, 15, -0.1, 0, 7); c.fill();
+    const h = Math.sin(t * 6) * 6; c.fillStyle = '#0d9488'; c.beginPath(); c.ellipse(34 + h * 0.5, -66, 15, 26, 0.35, 0, 7); c.fill(); c.fillStyle = '#64748b'; c.beginPath(); c.arc(44 + h, -90, 18, 0, 7); c.fill(); c.fillStyle = '#fde68a'; c.beginPath(); c.moveTo(60 + h, -94); c.lineTo(80 + h, -86); c.lineTo(59 + h, -82); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(48 + h, -94, 6.5, 0, 7); c.fill(); c.fillStyle = '#000'; c.beginPath(); c.arc(50 + h, -94, 3.2, 0, 7); c.fill(); });
+}
+/** Quelqu'un d'assis à table (bas = 1400). mood : 1 sourire, 0 bouche droite, -1 agacé. */
+function attable(x, { habit, cheveux, long = 0, mood = 1, look = 0, t = 0, peau = '#fcd9b8' }) {
+  at(x, 1404, 1.12, () => {
+    c.fillStyle = cheveux; if (long) { rr(-90, -372, 180, 236, 84); c.fill(); } c.fillStyle = habit; c.beginPath(); c.moveTo(-126, 0); c.quadraticCurveTo(-128, -168, -42, -184); c.lineTo(42, -184); c.quadraticCurveTo(128, -168, 126, 0); c.fill(); c.fillStyle = peau; rr(-25, -222, 50, 60, 18); c.fill(); c.beginPath(); c.arc(0, -284, 76, 0, 7); c.fill();
+    c.fillStyle = cheveux; c.beginPath(); c.arc(0, -296, 82, Math.PI * 1.0, Math.PI * 2.0); c.quadraticCurveTo(30, -330, -20, -326); c.quadraticCurveTo(-60, -322, -82, -296); c.fill();
+    c.fillStyle = c.strokeStyle = INK; c.lineCap = 'round'; c.lineWidth = 8; for (const d of [-28, 28]) { if ((t + x) % 3.1 < 0.12) { c.beginPath(); c.moveTo(d - 10, -276); c.lineTo(d + 10, -276); c.stroke(); } else { c.beginPath(); c.arc(d + look * 9, -276, 9, 0, 7); c.fill(); } if (mood < 0) { c.beginPath(); c.moveTo(d - 17, -304 + (d < 0 ? -5 : 5)); c.lineTo(d + 17, -304 + (d < 0 ? 5 : -5)); c.stroke(); } }
+    c.beginPath(); if (mood > 0) c.arc(0, -256, 26, 0.35, Math.PI - 0.35); else if (mood < 0) c.arc(0, -218, 22, Math.PI + 0.5, -0.5); else { c.moveTo(-18, -238); c.lineTo(18, -238); } c.stroke();
+    for (const d of [-1, 1]) { c.strokeStyle = 'rgb(15 23 42 / 18%)'; c.lineWidth = 40; c.beginPath(); c.moveTo(d * 104, -64); c.lineTo(d * 58, -14); c.stroke(); c.strokeStyle = habit; c.lineWidth = 34; c.beginPath(); c.moveTo(d * 104, -66); c.lineTo(d * 60, -18); c.stroke(); c.fillStyle = peau; c.beginPath(); c.arc(d * 50, -14, 19, 0, 7); c.fill(); }
+  });
+}
+/** La table du restaurant, avec la rue derrière la vitre. pass : 0 à 1, la voiture qui passe dehors. */
+function resto(t, { pain = 5, mood = 1, lui = 0, cire = 1, pass = -1, dir = 1, look = 0 } = {}) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#4a1d1f'); g.addColorStop(1, '#7c2d12'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.save(); rr(70, 560, 940, 590, 26); c.clip(); c.translate(0, -262); street(5200); for (const x of [120, 460, 800, 1120]) car(x, 1326, 270, COLORS[(x / 10) % 7]); if (pass >= 0) { const x = lerp(-260, W + 260, dir > 0 ? pass : 1 - pass); car(x, 1392, 340, '#f8fafc', { roll: x / 24, beam: 1 }); } c.restore();
+  c.strokeStyle = '#fcd9a8'; c.lineWidth = 20; rr(70, 560, 940, 590, 26); c.stroke(); c.lineWidth = 10; c.beginPath(); c.moveTo(540, 560); c.lineTo(540, 1150); c.stroke(); c.fillStyle = '#b91c1c'; for (const d of [0, 1]) { c.save(); if (d) { c.translate(W, 0); c.scale(-1, 1); } c.beginPath(); c.moveTo(40, 530); c.lineTo(270, 530); c.quadraticCurveTo(230, 800, 60, 960); c.lineTo(40, 1180); c.fill(); c.restore(); } c.fillStyle = '#fcd9a8'; rr(24, 512, 1032, 26, 13); c.fill();
+  attable(290, { habit: '#db2777', cheveux: '#3f2a1d', long: 1, mood, look, t }); if (lui) attable(790, { habit: '#2563eb', cheveux: '#92400e', mood: 1, look: -0.6, t, peau: '#e8b58f' }); else { c.fillStyle = '#92400e'; rr(700, 1130, 180, 280, 34); c.fill(); c.fillStyle = '#7c2d12'; for (const y of [1172, 1240, 1308]) { rr(726, y, 128, 34, 14); c.fill(); } }
+  c.fillStyle = '#f8fafc'; rr(70, 1396, 940, 60, 24); c.fill(); c.fillStyle = '#e2e8f0'; c.beginPath(); c.moveTo(100, 1440); c.lineTo(980, 1440); c.lineTo(940, 1720); for (let i = 0; i < 6; i++) c.quadraticCurveTo(870 - i * 140, 1770, 800 - i * 132, 1720); c.fill();
+  const hb = 130 * cire; c.fillStyle = '#fef3c7'; rr(522, 1400 - hb, 36, hb, 8); c.fill(); c.fillStyle = '#94a3b8'; rr(494, 1390, 92, 16, 8); c.fill(); const fl = 1 + 0.12 * Math.sin(t * 17); c.shadowColor = '#fbbf24'; c.shadowBlur = 60; c.fillStyle = '#fbbf24'; c.beginPath(); c.ellipse(540, 1376 - hb, 13, 30 * fl, 0, 0, 7); c.fill(); c.shadowBlur = 0;
+  for (const x of [452, 640]) { c.fillStyle = 'rgb(226 232 240 / 55%)'; c.beginPath(); c.moveTo(x - 27, 1286); c.lineTo(x + 27, 1286); c.quadraticCurveTo(x + 27, 1346, x, 1352); c.quadraticCurveTo(x - 27, 1346, x - 27, 1286); c.fill(); c.fillRect(x - 3, 1350, 6, 44); rr(x - 22, 1390, 44, 8, 4); c.fill(); }
+  c.save(); c.translate(360, 1470); for (let i = 0; i < pain; i++) { c.save(); c.translate(-80 + i * 40, -46 - (i % 2) * 20); c.rotate(-0.35 + i * 0.17); c.fillStyle = '#b45309'; c.beginPath(); c.ellipse(0, 0, 40, 47, 0, 0, 7); c.fill(); c.fillStyle = '#fdeccb'; c.beginPath(); c.ellipse(0, 0, 31, 38, 0, 0, 7); c.fill(); c.fillStyle = '#ecd2a0'; for (const [dx, dy] of [[-10, -12], [9, -4], [-4, 12], [13, 15]]) { c.beginPath(); c.arc(dx, dy, 4, 0, 7); c.fill(); } c.restore(); } if (!pain) { c.fillStyle = '#d97706'; for (let i = 0; i < 9; i++) { c.beginPath(); c.arc(-150 + rnd(i) * 300, 34 + rnd(i + 9) * 34, 5, 0, 7); c.fill(); } } c.fillStyle = '#92400e'; c.beginPath(); c.moveTo(-126, -30); c.lineTo(126, -30); c.lineTo(98, 34); c.lineTo(-98, 34); c.fill(); c.strokeStyle = '#d97706'; c.lineWidth = 6; for (let k = 0; k < 6; k++) { c.beginPath(); c.moveTo(-108 + k * 40, -28); c.lineTo(-92 + k * 36, 32); c.stroke(); } c.restore();
+}
+function coeur(x, y, s, a) { alpha(a, () => at(x, y, s, () => { c.fillStyle = '#fb7185'; c.beginPath(); c.moveTo(0, 34); c.bezierCurveTo(-62, -8, -38, -52, 0, -22); c.bezierCurveTo(38, -52, 62, -8, 0, 34); c.fill(); })); }
+/** Retour en arrière : deux flèches et des lignes de vieille cassette. */
+function rembobine(t) { c.fillStyle = 'rgb(255 255 255 / 13%)'; for (let i = 0; i < 9; i++) c.fillRect(0, (rnd(i + Math.floor(t * 14)) * H) | 0, W, 5 + rnd(i) * 16); c.fillStyle = '#fff'; c.shadowColor = 'rgb(0 0 0 / 60%)'; c.shadowBlur = 40; const p = Math.floor(t * 5) % 2 ? 1 : 0.86; at(W / 2, 830, p, () => { for (const d of [-150, 10]) { c.beginPath(); c.moveTo(d, 0); c.lineTo(d + 150, -100); c.lineTo(d + 150, 100); c.fill(); } }); c.shadowBlur = 0; }
+function sac(x, y, s, col) { at(x, y, s, () => { c.fillStyle = '#16a34a'; c.beginPath(); c.moveTo(-14, -62); c.quadraticCurveTo(-34, -118, -6, -84); c.quadraticCurveTo(6, -126, 10, -62); c.fill(); c.fillStyle = '#d6a15e'; rr(8, -98, 17, 50, 8); c.fill(); c.fillStyle = col; c.beginPath(); c.moveTo(-36, -66); c.lineTo(36, -66); c.lineTo(30, 6); c.lineTo(-30, 6); c.fill(); }); }
+/** Gros numéro dans un rond. */
+const numero = (n, x, y, r, k, bg, col = '#fff') => { if (k > 0) at(x, y, back(cl(k)), () => { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, r + 9, 0, 7); c.fill(); c.fillStyle = bg; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.fillStyle = col; c.font = `900 ${r * 1.35}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), 0, r * 0.06); }); };
+
+Object.assign(VIDEOS, {
+  // question de code (article R417-11) : la piste cyclable
+  piste: question({ q: ['Sur la piste cyclable,', 'juste une minute ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Les vélos doivent passer', 'au milieu des voitures.'], pv: '135 €', pont: ['Se garer', 'vite et bien,', 'c\'est possible.'], scene: piste, at: [880, 1080], sky: 'jour', fin: 'Honnêtement, tu l\'as déjà fait ?' }),
+
+  // humour : deux voitures garées discutent, la nuit
+  bavardes: { dur: 24.8, draw(t) {
+    if (t < 16.4) {
+      street(1500); const A = 268, B = 812, dits = [[2.5, 4.9, A, ['Ça fait trois jours', 'que je n\'ai pas bougé.']], [5, 7.5, B, ['Moi, un pigeon', 'me prend pour', 'ses toilettes.']], [7.7, 10.8, A, ['Tiens, le revoilà.', 'C\'est son 8e tour.']], [10.9, 13.2, B, ['Dis-lui que je pars', 'dans cinq minutes !']], [13.4, 16.4, A, ['Je ne peux pas.', 'Je suis une voiture.']]];
+      const d = dits.find(([a, b]) => t >= a && t < b), qui = d?.[2], parle = d && t < d[1] - 0.25; const u = seg(t, 7.6, 10.6), v = seg(t, 13.9, 16.6);
+      bavarde(A, 1420, 500, '#0ea5e9', { t, talk: parle && qui === A, look: t > 7.7 && t < 10 ? lerp(-1, 1, u) : 1, mood: t > 13.4 ? -1 : 1 }); bavarde(B, 1420, 500, RED, { t: t + 1.3, talk: parle && qui === B, look: t > 7.7 && t < 10.6 ? lerp(-1, 1, u) : -1, mood: t > 5 && t < 7.5 ? -1 : 1 });
+      pigeon(676, 1262, 1.25, t); const chute = seg(t, 6.3, 6.75); if (chute > 0 && chute < 1) { c.fillStyle = '#f8fafc'; c.beginPath(); c.ellipse(604, lerp(1238, 1300, chute * chute), 11, 17, 0, 0, 7); c.fill(); } if (chute === 1) { c.fillStyle = '#f8fafc'; for (const [dx, dy, r] of [[0, 0, 17], [-20, 9, 9], [18, 12, 11], [3, 23, 9]]) { c.beginPath(); c.arc(604 + dx, 1306 + dy, r, 0, 7); c.fill(); } }
+      for (const [k, n] of [[u, 8], [v, 9]]) if (k > 0 && k < 1) { const x = lerp(-300, W + 300, k); car(x, 1660, 440, '#f8fafc', { roll: x / 26, beam: 1 }); pill(`${n}e tour`, Math.max(190, Math.min(890, x)), 1440, 1, { bg: GOLD, color: INK, size: 50 }); }
+      caption(['Et si les voitures', 'garées parlaient ?'], 420, t, 0.05, 2.45, { size: 104 }); if (d) bulle(d[3], qui === A ? 440 : 890, 1118, seg(t, d[0], d[0] + 0.3));
+    } else { principe(t, 16.4, 20.1); fin(t, 20, 'Et la tienne, elle dirait quoi ?'); }
+    wipe(t, 16.4);
+  } },
+
+  // histoire : le premier rendez-vous, puis la même soirée rembobinée
+  rdv: { dur: 24.4, sky: 'soir', draw(t) {
+    if (t < 3) { resto(t, { look: 0.6 }); clock('20 h 00', seg(t, 0.1, 0.4), 170); caption(['Premier', 'rendez-vous'], 318, t, 0.2, 3, { size: 100 }); }
+    else if (t < 6.8) { const u = t - 3; resto(t, { pain: 3, mood: 0, cire: 0.75, pass: seg(u, 0.5, 2.6), look: lerp(-1, 1, seg(u, 0.5, 2.6)) }); clock('20 h 10', 1, 170); caption(['Il est là aussi.', 'Enfin, il tourne.'], 318, t, 3.1, 6.8, { size: 92 }); if (u > 0.9 && u < 3) bubble('J\'arrive !', lerp(250, 830, seg(u, 0.9, 2.4)), 1000, seg(u, 0.9, 1.2)); }
+    else if (t < 10) { const u = t - 6.8; resto(t, { pain: 0, mood: -1, cire: 0.3, pass: seg(u, 0.6, 2.4), look: lerp(-1, 1, seg(u, 0.6, 2.4)) }); clock('20 h 30', 1, 170); caption(['Elle a mangé', 'tout le pain.'], 318, t, 6.9, 10, { size: 100 }); }
+    else if (t < 11.4) { const k = seg(t, 10, 11.4), m = Math.round(lerp(1230, 1190, k)); resto(t, { pain: Math.round(5 * k), mood: k < 0.5 ? 0 : 1, cire: lerp(0.3, 1, k), pass: (k * 2.6) % 1, dir: -1 }); rembobine(t); clock(`${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`, 1, 170); }
+    else if (t < 14.7) { navy(); phone(IM.proposition, W / 2, lerp(2300, PY, out(seg(t, 11.4, 11.9))), PW); tapOn(0.5, 0.967, seg(t, 13.6, 14.3)); caption(['Avec Parkavoo,', 'quelqu\'un le prévient', 'qu\'il part.'], 150, t, 11.6, 14.7, { size: 76 }); }
+    else if (t < 17.2) { swap(t - 14.35); clock('19 h 55', seg(t, 14.8, 15.1)); caption(['Garé', 'du premier coup.'], 440, t, 14.9, 17.2, { size: 100 }); }
+    else { resto(t, { lui: 1, look: 0.6 }); clock('20 h 00', seg(t, 17.3, 17.6), 170); caption(['Et cette fois,', 'ils sont deux.'], 318, t, 17.4, 19.9, { size: 100 }); for (let i = 0; i < 5; i++) { const k = seg(t, 17.8 + i * 0.3, 19.4 + i * 0.3); if (k > 0 && k < 1) coeur(540 + Math.sin(i * 2.4 + k * 5) * 90, 1180 - k * 420, 0.8 + (i % 3) * 0.35, 1 - k * k); } fin(t, 19.6, ['Ton pire retard', 'à un rendez-vous ?']); }
+    [3, 6.8, 11.4, 14.7, 17.2].forEach((a) => wipe(t, a));
+  } },
+
+  // signaler une place libre vue en marchant (vraies captures)
+  signaler: { dur: 24.6, sky: 'soir', draw(t) {
+    const vide = (k) => { const p = 1 + 0.04 * Math.sin(t * 7); alpha(k, () => at(540, 1262, p, () => { c.strokeStyle = '#4ade80'; c.lineWidth = 11; c.setLineDash([34, 22]); rr(-190, -92, 380, 172, 34); c.stroke(); c.setLineDash([]); c.font = `900 64px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#4ade80'; c.fillText('LIBRE', 0, -4); })); };
+    if (t < 3.1) { street(5200); parked([[110, COLORS[1]], [970, COLORS[3]]]); vide(seg(t, 0.9, 1.2)); const w = io(seg(t, 0, 1.5)); person(lerp(-60, 245, w), 1600, 1.6, w < 1 ? t * 9 : Math.PI, '#facc15'); if (t > 1.6) bubble('Oh !', 245, 1200, seg(t, 1.6, 1.85)); caption(['Tu marches,', 'et tu vois ça.'], 400, t, 0.1, 3.1, { size: 108 }); }
+    else if (t < 6.2) { const u = t - 3.1, cam = 800 * u; street(cam); row(cam); car(500 + Math.sin(u * 4) * 24, 1570, 440, '#f8fafc', { roll: cam / 26, beam: 1 }); caption(['Pas loin,', 'quelqu\'un tourne.'], 400, t, 3.2, 6.2, { size: 108 }); pill('depuis un quart d\'heure', W / 2, 690, seg(u, 0.9, 1.2), { bg: RED, size: 54 }); }
+    else if (t < 9.4) { navy(); phone(IM.accueil, W / 2, lerp(2300, PY, out(seg(t, 6.2, 6.7))), PW); tapOn(0.5, 0.787, seg(t, 8.3, 9)); caption(['Alors tu touches', 'le bouton orange'], 170, t, 6.4, 9.4, { size: 84 }); }
+    else if (t < 13) { navy(); phone(IM.signaler, W / 2, PY, PW); tapOn(0.25, 0.732, seg(t, 10.6, 11.2)); tapOn(0.72, 0.945, seg(t, 11.8, 12.5)); caption(['Où ? Quelle taille ?', 'Envoyé.'], 170, t, 9.6, 13, { size: 84 }); }
+    else if (t < 16.6) { navy(); phone(IM.vue, W / 2, lerp(2300, PY, out(seg(t, 13, 13.5))), PW); tapOn(0.146, 0.794, seg(t, 15.3, 16)); caption(['Ceux qui cherchent', 'à côté le savent'], 170, t, 13.2, 16.6, { size: 84 }); }
+    else { swap(t - 17); caption(['Et celui qui part', 'prévient celui', 'qui cherche.'], 370, t, 16.8, 20, { size: 92 }); fin(t, 19.7, ['Tu l\'aurais signalée,', 'cette place ?']); }
+    [3.1, 6.2, 9.4, 13, 16.6].forEach((a) => wipe(t, a));
+  } },
+
+  // le choix : 1, 2… ou 3
+  prefere: { dur: 23.6, draw(t) {
+    if (t < 14.7) {
+      const cam = 760 * t; sky = 'nuit'; half(0, () => { street(cam); row(cam); car(500 + Math.sin(t * 3) * 24, 1590, 420, RED, { roll: cam / 26, beam: 1 }); }); const b = seg(t, 4, 4.35);
+      if (b < 1) { c.fillStyle = '#0b1220'; c.fillRect(0, 960, W, 960); } if (b > 0) { sky = 'jour'; c.save(); c.translate((1 - out(b)) * W, 0); half(960, () => { street(170 * t + 900); c.fillStyle = 'rgb(15 23 42 / 45%)'; c.fillRect(0, 0, W, H); person(500, 1668, 1.38, t * 9, '#facc15'); const a = Math.sin(t * 9) * 0.55; sac(500 - 92 - Math.sin(a) * 34, 1594, 1.3, '#f97316'); sac(500 + 92 + Math.sin(a) * 34, 1594, 1.3, '#a855f7'); if (t > 6.6) pluie(t); }); c.restore(); }
+      c.fillStyle = '#fff'; c.fillRect(0, 954, W, 12); caption(['Tu préfères…'], 250, t, 0.05, 1.5, { size: 128 }); numero(1, 130, 226, 74, seg(t, 1.5, 1.8), RED); numero(2, 130, 1204, 74, seg(t, 4.2, 4.5), '#ea580c');
+      const lab = (l, y, a) => { const k = seg(t, a, a + 0.35); if (k > 0) alpha(k, () => { c.textAlign = 'left'; c.textBaseline = 'middle'; c.shadowColor = 'rgb(0 0 0 / 70%)'; c.shadowBlur = 26; c.fillStyle = '#fff'; l.forEach((s, i) => { let z = 80; c.font = `900 ${z}px ${F}`; while (c.measureText(s).width > 780) c.font = `900 ${--z}px ${F}`; c.fillText(s, 236 + (1 - out(k)) * 60, y + i * 92); }); c.shadowBlur = 0; }); };
+      lab(['Tourner en rond', '20 minutes'], 182, 1.6); lab(['Te garer loin et', 'marcher 20 minutes'], 1160, 4.3); if (t < 12.4) pill('avec les courses, sous la pluie', 560, 1342, seg(t, 6.8, 7.1), { bg: '#fff', color: INK, size: 46 });
+      if (t > 9 && t < 12.2) { const r = 12 - t; c.fillStyle = 'rgb(11 18 36 / 88%)'; c.beginPath(); c.arc(W / 2, 960, 158, 0, 7); c.fill(); c.strokeStyle = GOLD; c.lineWidth = 22; c.beginPath(); c.arc(W / 2, 960, 140, -Math.PI / 2, -Math.PI / 2 + Math.max(0, r / 3) * Math.PI * 2); c.stroke(); if (r > 0) at(W / 2, 960, lerp(1.35, 1, seg((t - 9) % 1, 0, 0.3)), () => { c.font = `900 170px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(String(Math.ceil(r)), 0, 8); }); }
+      const z = seg(t, 12.2, 12.75); if (z > 0) { c.fillStyle = '#15803d'; c.beginPath(); c.arc(W / 2, 960, lerp(150, 1150, io(z)), 0, 7); c.fill(); caption(['Ou alors…'], 480, t, 12.5, 14.7, { size: 118 }); numero(3, W / 2, 940, 250, seg(t, 12.8, 13.2), '#fff', '#15803d'); }
+    } else { sky = 'jour'; swap(t - 15.1); numero(3, W / 2, 230, 74, 1, GREEN); caption(['Quelqu\'un s\'en va,', 'il te prévient,', 'et tu te gares.'], 420, t, 14.9, 18.9, { size: 92 }); if (t > 17.6) bubble('Merci !', 540, 1176, seg(t, 17.6, 17.9)); fin(t, 18.7, 'Alors : 1, 2 ou 3 ?'); }
+    wipe(t, 14.7);
+  } },
+});
+
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));

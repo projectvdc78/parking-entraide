@@ -68,12 +68,13 @@ Premier signe, à confirmer avec plus de vidéos : les questions de code sont de
 | Plus de 7 jours au même endroit | R417-12 | 35 € |
 | Trottoir, passage piéton | R417-11 | 135 € |
 | Place handicapée sans la carte, même un simple arrêt | R417-11 | 135 € |
+| Piste ou bande cyclable, même un simple arrêt | R417-11 | 135 € |
 | Téléphone en main, même au feu rouge | R412-6-1 | 135 € et 3 points |
 | Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
@@ -90,11 +91,11 @@ Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, 
 - [x] Classement : les pires moments pour chercher une place
 
 **Jour 3**
-- [ ] Question : se garer sur une piste cyclable le temps d'une course ? (à vérifier)
-- [ ] Humour : les voitures garées discutent entre elles
-- [ ] Histoire : le premier rendez-vous, l'un attend, l'autre tourne
-- [ ] Appli : signaler une place libre qu'on voit en marchant
-- [ ] Choix : tu préfères tourner vingt minutes ou te garer à vingt minutes à pied ?
+- [x] Question : se garer sur une piste cyclable juste une minute ? (vérifié)
+- [x] Humour : les voitures garées discutent entre elles
+- [x] Histoire : le premier rendez-vous, l'un attend, l'autre tourne
+- [x] Appli : signaler une place libre qu'on voit en marchant
+- [x] Choix : tu préfères tourner vingt minutes ou te garer à vingt minutes à pied ?
 
 **Jour 4**
 - [ ] Question : klaxonner en ville pour presser quelqu'un qui part ? (à vérifier)

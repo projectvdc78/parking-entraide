@@ -79,12 +79,13 @@ def fabrique(nom, dossier, duree):
 
 
 # ---------- réécoute ----------
-MOTS = {'2': 'deux', '3': 'trois', '5': 'cinq', '8': 'huit', '10': 'dix', '15': 'quinze', '35': 'trente cinq', '75': 'soixante quinze', '90': 'quatre vingt dix', '100': 'cent', '135': 'cent trente cinq', '750': 'sept cent cinquante', '02': 'deux'}
+MOTS = {'1': 'un', '20': 'vingt', '2': 'deux', '3': 'trois', '5': 'cinq', '8': 'huit', '10': 'dix', '15': 'quinze', '35': 'trente cinq', '75': 'soixante quinze', '90': 'quatre vingt dix', '100': 'cent', '135': 'cent trente cinq', '750': 'sept cent cinquante', '02': 'deux'}
 
 
 def norme(t):
     t = t.lower().replace('10 000', 'dix mille').replace('.com', ' point com').replace('parkavoo', 'parkavou').replace('€', ' euros ')
     t = re.sub(r'(\d+)\s*h\s*(\d+)', r'\1 heures \2', t)
+    t = re.sub(r'(\d+)\s*h\b', r'\1 heures', t)
     t = re.sub(r'\d+', lambda x: ' ' + MOTS.get(x[0], x[0]) + ' ', t)
     t = ''.join(c for c in unicodedata.normalize('NFD', t) if unicodedata.category(c) != 'Mn')
     return re.sub(r'[^a-z]+', ' ', t.replace('œ', 'oe')).split()
