@@ -329,6 +329,7 @@ describe('§25 / §31 — annulations, absences et fiabilité', () => {
     // Léa ne bouge pas du tout
     w.pos(s.id, destinationPoint(SPOT, metersForEta(5), 90));
     w.advance(5 * MIN + RULES.lateToleranceMin * MIN + SEC);
+    w.pos(s.id, destinationPoint(SPOT, metersForEta(5), 90));
     w.act(g.id, 'giverStopWaiting');
     assert.equal(w.state.users[s.id].reliability, 100 + RULES.reliability.noShow);
 
@@ -349,6 +350,17 @@ describe('§25 / §31 — annulations, absences et fiabilité', () => {
       rel.push(w2.state.users[lea.id].reliability);
     }
     assert.deepEqual(rel, [100, 100 + RULES.reliability.lateRepeat[1], 100 + RULES.reliability.lateRepeat[1] + RULES.reliability.lateRepeat[2]]);
+  });
+
+  test("position plus reçue (Waze ouvert) : jamais une absence, mais un retard, qui compte s'il se répète", () => {
+    const { w, s, g } = booked(5);
+    w.pos(s.id, destinationPoint(SPOT, metersForEta(5), 90)); // dernière position : le point de départ
+    w.advance(5 * MIN + RULES.lateToleranceMin * MIN + SEC);
+    w.act(g.id, 'giverStopWaiting');
+    const lea = w.state.users[s.id];
+    assert.equal(lea.reliability, 100, 'premier retard : sans sanction');
+    assert.equal(lea.marks.noShow.length, 0);
+    assert.equal(lea.marks.late.length, 1, 'retard compté');
   });
 
   test('le donneur qui part alors que le conducteur arrive reçoit un malus ; la place devient un signalement', () => {

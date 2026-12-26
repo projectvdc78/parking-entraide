@@ -947,10 +947,11 @@ function giverStopWaiting(state, userId, _p, now) {
   const seeker = state.users[r.seekerId];
   const R = RULES.reliability;
 
-  // Absence sans prévenir = le conducteur ne s'est pas du tout rapproché de la place.
+  // Absence sans prévenir = le conducteur ne s'est pas du tout rapproché de la place. Il faut une position
+  // récente pour l'affirmer : sinon (Waze ouvert, réseau coupé…), il arrivait peut-être, c'est un simple retard.
   const pos = anyPos(state, r.seekerId) || search.pos;
   const dist = pos ? distanceM(pos, spot) : Infinity;
-  const absent = !pos || dist > R.noShowFarM || (dist > 300 && dist >= r.bookingDistM - 50);
+  const absent = !seekerPositionLost(state, r, now) && (!pos || dist > R.noShowFarM || (dist > 300 && dist >= r.bookingDistM - 50));
 
   endReservation(state, r, 'reassigned', now);
   r.outcome = absent ? 'no_show' : 'late';
