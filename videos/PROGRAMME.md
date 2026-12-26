@@ -10,6 +10,8 @@
 6. Réécoute : `python3 videos/voix.py --ecoute <dossier>/fini/*.mp4`, puis regarder quelques images prises dans les vidéos finies.
 7. Envoyer les cinq fichiers avec leur légende, cocher les idées ici, `npm test`, enregistrer sur `main`. Ne jamais mettre les MP4 dans le projet.
 8. Remplir les files d'attente YouTube, TikTok et Instagram, et relever les vues (partie suivante).
+9. Mettre à jour le dossier Google Drive (partie « Le dossier des vidéos »).
+10. Finir le message du matin par le **récapitulatif des statistiques** (partie « Ce qui marche »).
 
 ## Publier sur YouTube, TikTok et Instagram avec Buffer
 
@@ -31,7 +33,17 @@ Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
 - Programmé : 1 à 10, du 26 au 30 décembre. **La suite commence à la 11.**
 
+### Le dossier des vidéos (Google Drive)
+
+Demandé par le propriétaire le 26 décembre : un dossier toujours à jour avec toutes les vidéos pas encore postées. Dans son Drive : « Parkavoo – Vidéos », qui contient « Pas encore postées » et « Déjà postées ».
+
+1. Ajouter les vidéos du jour dans « Pas encore postées » (`create_file`, le fichier donné par sa référence `sha256:…:/chemin`, type `video/mp4`). Nom : `30 - Titre court.mp4`, numéro sur deux chiffres, sans point d'interrogation.
+2. Une vidéo sortie sur au moins une des trois applis passe dans « Déjà postées » (`update_file` avec le nouveau dossier). Se fier à Buffer (`list_posts`, état `sent`), pas à la date prévue. Ne rien supprimer.
+3. Vérifier le compte : les numéros des deux dossiers, sans trou ni doublon. Dire au propriétaire combien il en reste.
+
 ### Ce qui marche
+
+**Chaque matin, un récapitulatif simple pour le propriétaire** : par appli, les vues, les « J'aime » et les commentaires de chaque vidéo en ligne, l'évolution depuis le relevé précédent, le total, puis une phrase sur ce qui marche le mieux. Buffer met les chiffres à jour une fois par jour (vers 17 h 30) : donner l'heure du relevé (`metricsUpdatedAt`), et dire quand rien n'a bougé. Ajouter chaque nouveau relevé ci-dessous.
 
 Buffer donne les vues, les « J'aime » et les commentaires (`list_posts` avec `includeMetrics`). Comparer des vidéos en ligne depuis le même temps.
 
