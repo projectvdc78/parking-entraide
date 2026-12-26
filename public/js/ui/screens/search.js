@@ -9,7 +9,7 @@ import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
 import { ExternalNav } from '../navigation.js';
 import { RatingBadge } from '../trust.js';
-import { NoResultActions, dismissSearchEnded } from '../no-result.js';
+import { NoResultAlert, dismissSearchEnded } from '../no-result.js';
 
 export function SearchForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
@@ -135,7 +135,7 @@ export function Searching({ ctx }) {
           ? `${pluralize(s.departuresNearby, 'départ annoncé', 'départs annoncés')} près de votre destination. Vous serez averti dès qu'une place compatible vous est attribuée.`
           : "Aucun départ annoncé pour l'instant près de votre destination. Nous vous prévenons dès qu'une place compatible se libère."}
       </p>
-      ${noResult ? html`<${NoResultActions} ctx=${ctx} search=${{ dest: s.dest, radiusM: s.maxDistM, since: s.createdAt }} />` : null}
+      ${noResult ? html`<${NoResultAlert} ctx=${ctx} search=${{ dest: s.dest, radiusM: s.maxDistM, since: s.createdAt }} />` : null}
     </div>
     ${view.reports.length
       ? html`<${Section} title="Places signalées près de la destination">${view.reports.slice(0, 5).map((r) => html`<${ReportItem} ctx=${ctx} r=${r} key=${r.id} />`)}</${Section}>`

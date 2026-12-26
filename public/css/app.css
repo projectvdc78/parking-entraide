@@ -855,12 +855,11 @@ p {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.search-facts .btn,
-.banner .duo-even .btn {
-  margin: 0;
+.search-facts .btn {
+  margin: 8px 0 0;
 }
-.search-facts .duo-even {
-  margin-top: 8px;
+.ended-head + .btn {
+  margin: 0;
 }
 .banner:has(.ended-head) > div {
   flex: 1;

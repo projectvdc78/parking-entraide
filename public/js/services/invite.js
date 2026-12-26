@@ -58,14 +58,11 @@ export function inviteLink(code) {
   return `${base}${base.includes('?') ? '&' : '?'}parrain=${encodeURIComponent(code)}`;
 }
 
-/** `nearby` : message pour les conducteurs du quartier (après une recherche sans résultat).
- * Partage (menu du téléphone) ou, à défaut, copie du lien. Renvoie 'shared' | 'copied' | 'cancelled' | 'failed'. */
-export async function shareInvite(code, { nearby = false } = {}) {
+/** Partage (menu du téléphone) ou, à défaut, copie du lien. Renvoie 'shared' | 'copied' | 'cancelled' | 'failed'. */
+export async function shareInvite(code) {
   const url = inviteLink(code);
   const text = translate(
-    nearby
-      ? `Je cherche souvent une place dans le quartier. Rejoins-moi sur Parkavoo, l'appli d'entraide entre conducteurs : on se prévient quand on libère une place. Mon code de parrainage : ${code}`
-      : `Je t'invite sur Parkavoo, l'appli d'entraide entre conducteurs pour se passer les places de stationnement. Mon code de parrainage : ${code}`,
+    `Je t'invite sur Parkavoo, l'appli d'entraide entre conducteurs pour se passer les places de stationnement. Mon code de parrainage : ${code}`,
     getLang(),
   );
   if (navigator.share) {
