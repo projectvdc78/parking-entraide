@@ -99,6 +99,10 @@ Deux façons, le même code :
 output directory `public`, puis *Settings → Bindings → D1* nommée `DB` ; site de présentation : Build
 output directory `site`.
 
+**Essais des branches** : à chaque pull request, Cloudflare lance `npx wrangler preview`, réglé par le bloc
+`previews` de chaque `wrangler.jsonc`. L'essai a ses propres données, vides au départ : il ne lit jamais la base
+`parklib` (`PREVIEW`, dans `findDatabase`), et n'a pas d'adresse publique (`preview_urls: false`).
+
 En cas de changement d'adresse : `site/site.js` (`APP_URL`), `site/index.html` (liens, `og:url`,
 `og:image`, `canonical`), `site/img/qr-installer.svg` et `public/config.js` (`siteUrl`, `publicUrl`,
 `appApiBase`).
@@ -576,7 +580,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-205 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+206 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
