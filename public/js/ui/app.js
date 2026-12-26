@@ -67,7 +67,8 @@ function pickScreen(view, ui, hasAccount = false) {
   if (view.reservation) return 'reservation';
   if (view.proposal) return 'proposal';
   if (view.giving) return 'giving';
-  if (view.search) return 'searching';
+  // créer une alerte sans arrêter la recherche (une proposition passe toujours devant)
+  if (view.search) return ui.screen === 'alert-form' ? 'alert-form' : 'searching';
   return ui.screen || 'home';
 }
 
@@ -437,7 +438,9 @@ export function App({ backend, position, modeInfo }) {
   // Revenir à l'accueil quand une activité se termine
   const prevScreen = useRef(screen);
   useEffect(() => {
-    if (['reservation', 'giving', 'searching', 'proposal'].includes(prevScreen.current) && screen !== prevScreen.current && !['reservation', 'giving', 'searching', 'proposal'].includes(screen)) {
+    // alerte créée pendant une recherche : le formulaire reste ouvert, même après une proposition refusée
+    const toAlert = screen === 'alert-form' && ['searching', 'proposal'].includes(prevScreen.current);
+    if (!toAlert && ['reservation', 'giving', 'searching', 'proposal'].includes(prevScreen.current) && screen !== prevScreen.current && !['reservation', 'giving', 'searching', 'proposal'].includes(screen)) {
       setUiState((u) => ({ ...u, screen: 'home', draft: null, pick: null }));
     }
     prevScreen.current = screen;
@@ -448,6 +451,7 @@ export function App({ backend, position, modeInfo }) {
   const panelRef = useRef(null);
   useEffect(() => {
     if (panelRef.current) panelRef.current.scrollTop = 0;
+    setUi((u) => (u.pick ? { pick: null } : {})); // choix sur la carte en cours : il cacherait la proposition reçue
     setMapFull(false);
   }, [screen]);
   useEffect(() => {

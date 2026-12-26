@@ -19,6 +19,8 @@
 //   8. Parrainage et installation : lien d'invitation partagé, ouvert sur un iPhone (simulé) avec
 //      l'aide à l'installation, code enregistré à la création du profil, visible des deux côtés.
 //   9. Localisation refusée puis retrouvée (aide pas à pas, « Réessayer »).
+//  10. Recherche sans résultat : alerte pré-remplie sans arrêter la recherche, invitation du quartier,
+//      et les deux mêmes boutons sur l'accueil quand la recherche s'est arrêtée toute seule.
 //   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
 // E2E_EXTERNAL=1 E2E_ONLINE_PORT=8788 : utilise un serveur déjà lancé au lieu du serveur de
@@ -954,6 +956,75 @@ async function scenarioExtras(browser) {
   return [zoe, max, ana];
 }
 
+/** Personne ne part : créer une alerte ou inviter le quartier, pendant la recherche puis après son arrêt. */
+async function scenarioNoResult(browser) {
+  const base = `http://localhost:${ONLINE_PORT}/`;
+  const HERE = { lat: 48.83, lng: 2.29 }; // loin des places des autres scénarios
+  const nina = await phone(browser, base, 'nina', { mode: 'online', pos: HERE });
+  const tom = await phone(browser, base, 'tom', { mode: 'online', pos: { lat: 48.8302, lng: 2.2902 } });
+  await onboard(nina, 'Nina', 'Renault Clio 2020 bleue');
+  await onboard(tom, 'Tom', 'Peugeot 208 2021 blanche');
+  await searchHere(nina);
+  await until(nina, 'aucun départ', async () => /Aucun départ annoncé/.test(await text(nina)), 10);
+  await fits(nina, 'recherche sans résultat');
+  await shot(nina, 'sans-resultat');
+
+  await nina.evaluate(() => (navigator.share = async (d) => (window.__shared = d)));
+  await click(nina, 'Inviter le quartier', 300);
+  const shared = await nina.evaluate(() => window.__shared);
+  assert.match(shared.text, /dans le quartier[\s\S]*code de parrainage : [A-Z2-9]{6}$/);
+  assert.match(shared.url, /parrain=[A-Z2-9]{6}$/);
+
+  // le formulaire est pré-rempli et la recherche continue derrière
+  await click(nina, 'Créer une alerte ici', 500);
+  assert.equal(await nina.locator('.place-input').inputValue(), 'Ma position');
+  await shot(nina, 'alerte');
+  await click(nina, 'Annuler', 400);
+  assert.match(await text(nina), /Recherche en cours/);
+  await click(nina, 'Créer une alerte ici', 500);
+  await click(nina, 'Créer l’alerte', 800);
+  await until(nina, 'retour à la recherche', async () => /Recherche en cours/.test(await text(nina)), 10);
+  assert.ok(await button(nina, 'Voir mon alerte ici').isVisible());
+
+  // une place se libère pendant qu'on choisit un endroit sur la carte : la proposition passe devant
+  await click(nina, 'Voir mon alerte ici', 500);
+  await click(nina, 'Choisir sur la carte', 500);
+  await announce(tom, '10 min');
+  await until(nina, 'proposition devant le formulaire', async () => button(nina, 'Je veux cette place').isVisible(), 40);
+  assert.equal(await nina.locator('.pick-sheet').count(), 0, 'choix sur la carte refermé');
+  await click(nina, 'Non merci', 600);
+  await click(nina, 'Annuler', 400);
+  await until(nina, 'recherche toujours là', async () => /Recherche en cours/.test(await text(nina)), 10);
+  await click(nina, 'Arrêter la recherche', 600);
+  assert.equal(await nina.locator('.ended-head').count(), 0, "arrêtée à la main : rien à proposer");
+
+  // arrêt automatique (45 min) : message du serveur ajouté à sa réponse, sans attendre
+  const zac = await phone(browser, base, 'zac', { mode: 'online', pos: HERE });
+  await onboard(zac, 'Zac', 'Renault Clio 2020 bleue');
+  await zac.context().route(/\/api\//, async (r) => {
+    const res = await r.fetch();
+    const body = await res.json().catch(() => null);
+    if (body?.view?.me) {
+      body.view.inbox = [
+        ...(body.view.inbox || []),
+        { id: 999999, at: body.view.now, kind: 'search_ended', level: 'info', text: 'Recherche arrêtée automatiquement après 45 min. Relancez-la si besoin.', data: { dest: { ...HERE, label: 'Rue Test' }, radiusM: 400, since: body.view.now - 45 * 60000 } },
+      ];
+    }
+    await r.fulfill({ response: res, json: body });
+  });
+  await zac.reload();
+  await until(zac, 'proposition après l’arrêt', async () => /Aucune place trouvée cette fois/.test(await text(zac)), 15);
+  await shot(zac, 'arret-automatique');
+  await fits(zac, 'accueil après une recherche arrêtée');
+  assert.ok(await button(zac, 'Inviter le quartier').isVisible());
+  await click(zac, 'Créer une alerte ici', 500);
+  assert.equal(await zac.locator('.place-input').inputValue(), 'Rue Test');
+  await click(zac, 'Annuler', 400);
+  await zac.locator('.ended-head').getByRole('button', { name: 'Fermer' }).click();
+  await until(zac, 'message refermé', async () => (await zac.locator('.ended-head').count()) === 0, 5);
+  return [nina, tom, zac];
+}
+
 async function scenarioEnglish(browser) {
   const base = `http://localhost:${ONLINE_PORT}/`;
   const eva = await phone(browser, base, 'eva-english', { mode: 'online', pos: { lat: 48.8566, lng: 2.3522 } });
@@ -1106,6 +1177,7 @@ try {
     ['Parrainage et installation', scenarioReferralInstall],
     ['Localisation coupée puis retrouvée', scenarioLocationBack],
     ['Voiture, adresses, alertes et classement', scenarioExtras],
+    ['Recherche sans résultat', scenarioNoResult],
     ['Langue anglaise', scenarioEnglish],
   ].filter(([name]) => !ONLY || name.toLowerCase().includes(ONLY))) {
     const t0 = Date.now();

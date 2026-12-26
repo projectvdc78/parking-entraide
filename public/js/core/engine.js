@@ -2131,7 +2131,12 @@ export function tick(state, now) {
     if (s.status === 'active' && now - s.createdAt >= RULES.searchMaxMin * MIN) {
       s.status = 'cancelled';
       s.endedAt = now;
-      notify(state, now, s.userId, 'info', `Recherche arrêtée automatiquement après ${RULES.searchMaxMin} min. Relancez-la si besoin.`, 'info');
+      // l'accueil propose alors une alerte au même endroit, ou d'inviter des conducteurs
+      notify(state, now, s.userId, 'search_ended', `Recherche arrêtée automatiquement après ${RULES.searchMaxMin} min. Relancez-la si besoin.`, 'info', {
+        dest: s.dest,
+        radiusM: s.maxDistM,
+        since: s.createdAt,
+      });
     }
   }
   for (const s of Object.values(state.spots)) {
