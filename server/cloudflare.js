@@ -10,7 +10,7 @@
 //   GOOGLE_CLIENT_ID  remplace l'ID client Google de public/config.js
 //   VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY  clés des notifications (sinon créées et gardées sur le serveur)
 //   ALLOWED_ORIGIN    origine autorisée à appeler l'API (« * » par défaut, utile à l'appli iPhone)
-import { createApi } from './handler.js';
+import { createApi, isQuotaError, quotaReply } from './handler.js';
 import { d1Store } from './d1-store.js';
 import { apiOptions, findDatabase } from './durable.js';
 
@@ -20,7 +20,14 @@ export async function handleRequest(context) {
   const { request, env } = context;
   // une seule instance (« main ») pour toute l'appli : toutes les requêtes vont au même endroit
   // (créée en Europe de l'Ouest si possible : réponses plus rapides pour les conducteurs)
-  if (env?.PARKLIB) return env.PARKLIB.get(env.PARKLIB.idFromName('main'), { locationHint: 'weur' }).fetch(request);
+  if (env?.PARKLIB) {
+    try {
+      return await env.PARKLIB.get(env.PARKLIB.idFromName('main'), { locationHint: 'weur' }).fetch(request);
+    } catch (e) {
+      if (isQuotaError(e)) return quotaReply(env.ALLOWED_ORIGIN || '*');
+      throw e;
+    }
+  }
   const db = findDatabase(env);
   if (!db) {
     return new Response(

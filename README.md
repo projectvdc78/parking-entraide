@@ -519,7 +519,7 @@ public/                      application (aucune étape de build)
     moderation.js            filtre des messages (insultes, coordonnées, argent)
   js/backend/remote.js       appels à l'API + actualisation
   js/services/               GPS / position simulée, adresses, sons et notifications, Google
-  js/ui/                     écrans (Preact + htm), carte (Leaflet + OpenStreetMap) ;
+  js/ui/                     écrans (Preact + htm), carte (Leaflet + Plan IGN) ;
                              chat.js : messages ; trust.js : notes, signalements, blocages ; referral.js, install.js
   admin.html, js/admin.js    page de modération (code ADMIN_CODE)
   vendor/                    Preact/htm et Leaflet embarqués (aucun CDN)
@@ -552,8 +552,9 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
   `GET /api/health`. Chaque téléphone a son
   propre jeton ; le serveur n'en garde qu'une empreinte SHA-256 (10 téléphones par compte au plus).
 - **Actualisation** (`public/js/backend/poll.js`) : toutes les 3 s pendant une réservation ou quand une
-  réponse est attendue, 5 s pendant une recherche ou un départ, 30 s sur l'accueil, et plus du tout en
+  réponse est attendue, 5 s pendant un départ, 10 s pendant une recherche, 30 s sur l'accueil, et plus du tout en
   arrière-plan sans rien en cours (reprise immédiate au retour à l'écran). Hors connexion : 5, 10, 20 puis 30 s.
+  Limite du jour de Cloudflare atteinte : bandeau « Trop de monde… Retour prévu à 1 h 00 », un essai toutes les 2 min.
 - **Suppression du compte** : « Mon profil » → « Supprimer mon compte » efface immédiatement compte,
   véhicules, plaques, points, historique et place enregistrée (refusé pendant une recherche, un départ ou
   une réservation en cours). Un compte sans connexion depuis 2 ans est supprimé automatiquement
@@ -580,7 +581,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-206 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+208 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
@@ -592,11 +593,11 @@ d'actualisation et l'absence de publicité.
 npm run test:e2e
 ```
 
-Douze scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
+Treize scénarios dans un vrai navigateur (Chromium) : passage en anglais et retour, transmission **entre deux téléphones en ligne**
 (avec le guidage jusqu'à la place : consigne, voix, carte qui suit, liens Waze / Google Maps, les messages et leur filtre,
 aucun bouton caché sur un petit téléphone,
 puis les notes en étoiles, « Vous aimez Parkavoo ? », un signalement avec blocage, et les chiffres publics),
-l'absence de tout mode démo, les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
+l'absence de tout mode démo, la limite du jour atteinte (message puis reprise), les comptes Google (création, même profil retrouvé sur un 2e téléphone, rattachement d'un profil existant,
 suppression du compte)
 avec un faux Google de test, les comptes par e-mail (création, mauvais mot de passe, même profil sur un 2e téléphone, ajout à un
 profil existant, mot de passe oublié avec le code de l'équipe), l'absence de publicité (aucune annonce, aucun appel aux régies), et l'application
@@ -636,16 +637,16 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
   Android et ordinateur : directement dans Chrome, Edge ou Firefox.
 - **Échelle et coût** : le calcul n'est plus la limite (voir « Stockage »), c'est le quota gratuit de
   Cloudflare : 100 000 requêtes par jour. Ordres de grandeur par téléphone : 120 requêtes par heure sur
-  l'accueil, 720 pendant une recherche, 1 200 pendant une réservation, aucune quand l'appli est en
-  arrière-plan sans rien en cours ; soit environ 800 recherches de 10 minutes par jour. Au-delà : forfait
+  l'accueil, 360 pendant une recherche, 1 200 pendant une réservation, aucune quand l'appli est en
+  arrière-plan sans rien en cours ; soit environ 1 600 recherches de 10 minutes par jour. Au-delà : forfait
   *Workers Paid* (5 $ par mois), sans changer le code. Plafond de 12 000 comptes (`MAX_USERS`) : l'état tient
   en mémoire (128 Mo). Plus loin, il faudra un Durable Object par ville.
 - **Temps de trajet** : le guidage utilise le vrai itinéraire, mais l'heure d'arrivée annoncée au donneur
   et les priorités restent calculées à vol d'oiseau (même règle pour tous, sans appel extérieur côté serveur).
 - **Base véhicules** : environ 100 modèles courants, dimensions constructeurs **à vérifier** avant
   production. L'identification pourrait être complétée par une IA, toujours sans inventer de dimensions (§4).
-- **Fond de carte** : les tuiles OpenStreetMap ont une politique d'usage limitée ; pour un lancement,
-  prendre un fournisseur (IGN, MapTiler, Stadia…) dans `public/config.js`.
+- **Fond de carte** : Plan IGN (gratuit, sans limite d'usage pour les tuiles), en France seulement ; ailleurs,
+  tuiles OpenStreetMap, dont l'usage doit rester modéré. Réglages : `tiles` dans `public/config.js`.
 - **Recherche d'adresse** : Géoplateforme IGN puis Nominatim (OpenStreetMap), sans clé.
 - **RGPD** : positions conservées seulement pendant la réservation ; mentions légales, politique de
   confidentialité, conditions d'utilisation et suppression de compte sont en place.
@@ -653,4 +654,4 @@ Ce prototype sert à valider le fonctionnement (§37). Avant une mise en service
 ## Licences des composants
 
 Leaflet (BSD-2-Clause), Preact (MIT) et htm (Apache-2.0) sont embarqués dans `public/vendor/` avec leurs licences (voir `public/vendor/README.txt`).
-Données cartographiques © contributeurs OpenStreetMap (ODbL).
+Données cartographiques © IGN et © contributeurs OpenStreetMap (ODbL).

@@ -71,6 +71,14 @@ function randomCode() {
   return s;
 }
 
+/** Limite du jour de l'offre gratuite de Cloudflare atteinte (stockage) : l'appli l'explique au lieu d'une erreur. */
+export const isQuotaError = (e) => /free tier|exceeded allowed/i.test(String(e?.message || e));
+export const quotaReply = (allowOrigin = '*') =>
+  new Response(JSON.stringify({ error: { code: 'quota', message: "Trop de monde aujourd'hui. Réessayez demain." } }), {
+    status: 429,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': allowOrigin },
+  });
+
 export class HttpError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -557,6 +565,7 @@ export function createApi({ store, clock = () => Date.now(), allowOrigin = '*', 
       return json(404, { error: { code: 'not_found', message: 'Route inconnue.' } });
     } catch (e) {
       if (e instanceof HttpError) return json(e.status, { error: { code: e.code, message: e.message } });
+      if (isQuotaError(e)) return quotaReply(allowOrigin);
       console.error('[parkavoo] erreur interne', e);
       return json(500, { error: { code: 'internal', message: 'Erreur interne du serveur.' } });
     }

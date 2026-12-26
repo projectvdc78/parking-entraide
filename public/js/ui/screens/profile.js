@@ -290,7 +290,7 @@ export function Profile({ ctx, onClose }) {
         : null}
       <${DeleteAccount} ctx=${ctx} />
       <${InfoLinks} />
-      <p class="muted small">Parkavoo · Fond de carte © OpenStreetMap.</p>
+      <p class="muted small">Parkavoo · Fond de carte © IGN, OpenStreetMap.</p>
     </${Section}>
   </div>`;
 }
