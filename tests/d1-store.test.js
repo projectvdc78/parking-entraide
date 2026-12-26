@@ -1,7 +1,9 @@
 // Stockage Cloudflare D1 : même comportement que les autres stockages, écritures concurrentes sûres.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { d1Store } from '../server/d1-store.js';
+import { findDatabase } from '../server/durable.js';
 import { createApi } from '../server/handler.js';
 import { fakeD1 } from './d1-fake.js';
 import { P208 } from './helpers.js';
@@ -50,4 +52,16 @@ test('D1 : l’API complète tourne dessus, sans écriture perdue', async () => 
   const { data } = await store.getState();
   assert.equal(Object.keys(data.users).length, 8);
   assert.equal(Object.keys(data.vehicles).length, 8);
+});
+
+test('essai d’une branche (Cloudflare Previews) : jamais relié à la base des vrais comptes', () => {
+  const DB = fakeD1();
+  assert.equal(findDatabase({ DB }), DB);
+  assert.equal(findDatabase({ DB, PREVIEW: '1' }), null);
+  assert.equal(findDatabase({ AUTRE_NOM: DB, PREVIEW: '1' }), null);
+  const conf = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  const previews = conf.slice(conf.indexOf('"previews": {'), conf.indexOf('"keep_vars"'));
+  assert.match(previews, /"PREVIEW": "1"/);
+  assert.doesNotMatch(previews, /d1_databases/);
+  assert.equal(conf.match(/"PREVIEW"/g).length, 1, 'pas en ligne : seulement dans les essais');
 });

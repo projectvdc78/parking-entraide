@@ -24,6 +24,12 @@
   // Ancienne base D1 « parklib » : relue une seule fois au premier démarrage du Durable Object, puis
   // gardée telle quelle (copie de secours).
   "d1_databases": [{ "binding": "DB", "database_name": "parklib" }],
+  // Essai de chaque branche avant fusion (`npx wrangler preview`, lancé par Cloudflare) : données à part, vides
+  // au départ. Ne pas y relier la base « DB » : l'essai recopierait les vrais comptes (voir findDatabase).
+  "previews": {
+    "vars": { "PREVIEW": "1" },
+    "durable_objects": { "bindings": [{ "name": "PARKLIB", "class_name": "ParklibState" }] }
+  },
   // les variables ajoutées dans le tableau de bord (ex. ADMIN_CODE) sont gardées à chaque mise en ligne
   "keep_vars": true,
   "observability": { "enabled": true }
