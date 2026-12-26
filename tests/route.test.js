@@ -1,9 +1,10 @@
 // Guidage jusqu'à la place : lecture de l'itinéraire, consignes, progression, écart au trajet.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseOsrm, stepText, spokenDistance, stepIcon, routeProgress, isOffRoute, remainingLine, snapToRoute } from '../public/js/core/route.js';
+import { parseIgn, parseOsrm, streetName, stepText, spokenDistance, stepIcon, routeProgress, isOffRoute, remainingLine, snapToRoute } from '../public/js/core/route.js';
 import { bearingDeg, destinationPoint, distanceM } from '../public/js/core/geo.js';
-import { fakeOsrm, parseOsrmUrl } from './route-fake.js';
+import { fetchRoute } from '../public/js/services/routing.js';
+import { fakeIgn, fakeOsrm, parseOsrmUrl } from './route-fake.js';
 
 const A = { lat: 48.8566, lng: 2.3522 };
 const corner = destinationPoint(A, 300, 0); // 300 m au nord
@@ -107,4 +108,81 @@ test('cap : direction entre deux points, et sens de la route là où se trouve l
   assert.ok(distanceM(a, destinationPoint(A, 150, 0)) < 2, JSON.stringify(a));
   assert.ok(a.heading < 1 || a.heading > 359, `vers le nord : ${a.heading}`);
   assert.ok(Math.abs(at(destinationPoint(destinationPoint(corner, 100, 90), 8, 0)).heading - 90) < 1, "vers l'est après le virage");
+});
+
+test('IGN : même itinéraire que le format OSRM, noms de rues lisibles', () => {
+  const r = parseIgn(fakeIgn(A, B), { from: A, to: B });
+  assert.deepEqual(r.line, route.line);
+  assert.deepEqual(r.steps.map((s) => [s.type, s.modifier, Math.round(s.along)]), route.steps.map((s) => [s.type, s.modifier, Math.round(s.along)]));
+  assert.equal(stepText(r.steps[1]), 'Tournez à droite, Rue de la Place');
+  assert.equal(r.durationS, route.durationS);
+  // à pied : 4,5 km/h
+  assert.ok(Math.abs(parseIgn(fakeIgn(A, B), { mode: 'foot' }).durationS - 400) < 5);
+});
+
+test('IGN : réponse vide, ou trajet accroché loin des points demandés (hors de France) : refusé', () => {
+  assert.equal(parseIgn(null), null);
+  assert.equal(parseIgn({ geometry: { coordinates: [] } }), null);
+  const brussels = { lat: 50.85, lng: 4.35 };
+  assert.equal(parseIgn(fakeIgn(A, B), { from: brussels, to: B }), null);
+  assert.equal(parseIgn(fakeIgn(A, B), { from: A, to: brussels }), null);
+});
+
+test('IGN : un rond-point découpé en plusieurs virages donne une entrée et une sortie', () => {
+  const at = (m) => {
+    const p = destinationPoint(A, m, 0);
+    return [p.lng, p.lat];
+  };
+  const step = (type, modifier, name, m) => ({ instruction: { type, modifier }, attributes: { name }, geometry: { coordinates: [at(m), at(m)] } });
+  const r = parseIgn({
+    distance: 400,
+    duration: 60,
+    geometry: { coordinates: [0, 100, 120, 140, 400].map(at) },
+    portions: [
+      {
+        steps: [
+          step('depart', 'left', 'R HOCHE', 0),
+          step('turn', 'slight right', 'RPT DU BOURG NEUF', 100),
+          step('continue', 'left', 'RPT DU BOURG NEUF', 120),
+          step('turn', 'slight right', 'D67', 140),
+          step('arrive', null, 'D67', 400),
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(r.steps.map(stepText), ['Partez sur Rue Hoche', 'Prenez le rond-point', 'Sortez du rond-point, D67', 'Arrivée à la place']);
+});
+
+test('noms de rues de l’IGN : abréviations, capitales et accents courants', () => {
+  for (const [raw, nice] of [
+    ['R DE RIVOLI', 'Rue de Rivoli'],
+    ['BD DE SEBASTOPOL', 'Boulevard de Sébastopol'],
+    ["QU DE L'HOTEL DE VILLE", "Quai de l'Hôtel de Ville"],
+    ["R D'ALSACE LORRAINE", "Rue d'Alsace Lorraine"],
+    ['R GEOFFROY-SAINT-HILAIRE', 'Rue Geoffroy-Saint-Hilaire'],
+    ['PONT ALEXANDRE III', 'Pont Alexandre III'],
+    ['QU HENRI IV', 'Quai Henri IV'],
+    ['LA CANEBIERE', 'La Canebiere'],
+    ['Avenue de la Grande Armée', 'Avenue de la Grande Armée'],
+    ['D36', 'D36'],
+    ['CTE531-4', ''],
+    ['', ''],
+  ])
+    assert.equal(streetName(raw), nice);
+});
+
+test('trajet : l’IGN d’abord, OSRM si l’IGN est en panne ou ne couvre pas l’endroit', async (t) => {
+  const asked = [];
+  let ign = () => Response.json(fakeIgn(A, B));
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const { host } = new URL(url);
+    asked.push(host);
+    return host === 'data.geopf.fr' ? ign() : Response.json(fakeOsrm(A, B));
+  });
+  assert.equal((await fetchRoute(A, B)).credit, 'Trajet : IGN');
+  assert.deepEqual(asked, ['data.geopf.fr'], 'le secours n’est pas appelé pour rien');
+  for (const down of [() => new Response('', { status: 429 }), () => Promise.reject(new Error('réseau')), () => Response.json(fakeIgn({ lat: 50.36, lng: 4.02 }, B))]) {
+    ign = down;
+    assert.equal((await fetchRoute(A, B)).credit, 'Trajet : OSRM / FOSSGIS');
+  }
 });

@@ -42,7 +42,7 @@ import ece from 'http_ece';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fakeGoogle, TEST_CLIENT_ID } from '../google-fake.js';
-import { fakeOsrm, parseOsrmUrl } from '../route-fake.js';
+import { fakeIgn, parseIgnUrl } from '../route-fake.js';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ONLINE_PORT = Number(process.env.E2E_ONLINE_PORT || 8891);
@@ -149,11 +149,10 @@ async function phone(browser, base, name, { mode, pos, forceSim = true, nativeAp
   await ctx.route(/accounts\.google\.com\/gsi\/client/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_GIS }));
   // Faux calculateur d'itinéraire : trajet en « L » entre les deux points demandés
   const routeCalls = [];
-  await ctx.route(/routing\.openstreetmap\.de/, (r) => {
-    const q = parseOsrmUrl(r.request().url());
-    q.foot = /routed-foot/.test(r.request().url());
+  await ctx.route(/data\.geopf\.fr\/navigation/, (r) => {
+    const q = parseIgnUrl(r.request().url());
     routeCalls.push(q);
-    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fakeOsrm(q.from, q.to)) });
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(fakeIgn(q.from, q.to)) });
   });
   // Voix : on note les phrases prononcées au lieu de les lire
   await ctx.addInitScript(() => {

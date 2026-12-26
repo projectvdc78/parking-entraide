@@ -48,3 +48,24 @@ export function parseOsrmUrl(url) {
   if (!m) return null;
   return { from: { lng: +m[1], lat: +m[2] }, to: { lng: +m[3], lat: +m[4] } };
 }
+
+/** Même trajet au format de l'IGN (Géoplateforme), avec ses noms de rues en capitales. */
+export function fakeIgn(from, to, { first = 'R DU DEPART', second = 'R DE LA PLACE' } = {}) {
+  const r = fakeOsrm(from, to, { first, second }).routes[0];
+  const steps = r.legs[0].steps.map((s) => ({
+    geometry: { type: 'LineString', coordinates: [s.maneuver.location, s.maneuver.location] },
+    attributes: { name: s.name },
+    instruction: { type: s.maneuver.type, modifier: s.maneuver.modifier },
+  }));
+  return { distance: r.distance, duration: r.duration, geometry: r.geometry, portions: [{ steps }] };
+}
+
+/** Points demandés à l'IGN (paramètres start et end). */
+export function parseIgnUrl(url) {
+  const q = new URL(url).searchParams;
+  const point = (k) => {
+    const [lng, lat] = q.get(k).split(',').map(Number);
+    return { lng, lat };
+  };
+  return { from: point('start'), to: point('end'), foot: q.get('profile') === 'pedestrian' };
+}

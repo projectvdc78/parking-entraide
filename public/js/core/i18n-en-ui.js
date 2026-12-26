@@ -721,6 +721,7 @@ export default {
   'Activer la voix': 'Turn the voice on',
   'Couper la voix': 'Turn the voice off',
   Agrandir: 'Enlarge',
+  'Trajet : IGN': 'Route: IGN',
   'Trajet : OSRM / FOSSGIS': 'Route: OSRM / FOSSGIS',
 
   // ----- Search without result -----

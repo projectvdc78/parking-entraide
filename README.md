@@ -239,11 +239,12 @@ conduit. Réglages : `RULES.chat`.
   avertir » (avertissement avec le motif, sans le nom de l'auteur) ou « Rien de grave » (ne compte plus pour la suspension).
 - **Durée** : effacés 24 h après l'échange ; copie d'un signalement effacée après la décision, 90 jours au plus.
 
-Les itinéraires viennent du serveur OSRM public d'OpenStreetMap (FOSSGIS, `routing.openstreetmap.de`),
-gratuit et sans clé, mais à usage raisonnable (pas de garantie de service). Pour un vrai lancement : un
-service dédié (Géoplateforme IGN, GraphHopper, Mapbox… ou votre propre serveur OSRM), réglé dans
-`routing` de `public/config.js` (un autre format de réponse demande une adaptation de
-`public/js/services/routing.js`). Si le service ne répond pas, l'appli le dit ; le bouton « Waze, Maps » reste utilisable.
+Les itinéraires viennent de l'IGN (Géoplateforme, `data.geopf.fr/navigation`, ressource `bdtopo-osrm`), gratuit et sans clé.
+Si l'IGN ne répond pas en 6 s, ou hors de France, l'appli demande au serveur OSRM public d'OpenStreetMap (FOSSGIS), à usage
+modéré. Réglages : `routing` dans `public/config.js` ; lecture des deux formats : `parseIgn` et `parseOsrm` (`core/route.js`).
+L'IGN ne donne pas le numéro de sortie des ronds-points : la consigne est « Prenez le rond-point », puis « Sortez du
+rond-point, … ». Ses noms de rues en capitales sont remis en forme (`streetName`).
+Si le service ne répond pas, l'appli le dit ; le bouton « Waze, Maps » reste utilisable.
 
 ### Choisir un endroit (recherche, départ, signalement)
 
@@ -292,8 +293,8 @@ voiture garée sur l'accueil et dans le formulaire de départ.
   « Créer une alerte ici » (endroit, distance, jours et heures déjà remplis ; la recherche continue).
   Si la recherche s'arrête toute seule
   (`searchMaxMin`), l'accueil propose le même bouton pendant 1 h.
-- **Retrouver ma voiture** : sur l'accueil quand la voiture est garée, guidage **à pied** (serveur OSRM
-  `routed-foot`, `routing.footUrl` dans `public/config.js`), voix, Google Maps / Plans à pied, écran
+- **Retrouver ma voiture** : sur l'accueil quand la voiture est garée, guidage **à pied** (IGN, profil
+  `pedestrian`, OSRM en secours), voix, Google Maps / Plans à pied, écran
   allumé, et le guidage reprend après un rafraîchissement.
 - **Classement du quartier** (bouton « Classement ») : conducteurs à moins de 3 km, 30 derniers jours,
   rangés par places transmises (seulement celles qui ont rapporté des points, pour éviter la triche entre
@@ -581,7 +582,7 @@ tests/                       tests du moteur, de l'identification, de l'API ; e2
 npm test
 ```
 
-216 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
+221 tests (moteur, comptes par e-mail (mot de passe jamais envoyé, essais en série, code de secours), dictée des messages, messages entre conducteurs (filtre, limites, signalement, vérification, effacement), conditions d'utilisation, stockage (lignes modifiées, annulation, redémarrage, reprise de l'ancienne base), traduction anglaise (phrases composées, notifications push dans la langue choisie), commentaires des utilisateurs, rayon de 800 m au maximum, adresses favorites, alertes programmées (heures, jours, fuseau, plage après minuit), classement du quartier, listes de choix, notifications push chiffrées, parrainage (codes, récompense au premier échange, plafond, triche), notes, signalements, blocages, suspension et modération, chiffres publics (totaux sans donnée personnelle), site de présentation (fichiers, liens, chiffres jamais écrits en dur), guidage (lecture de l'itinéraire, consignes en français, progression, écart au trajet), identification des véhicules, API avec stockage mémoire et
 avec le serveur Netlify Blobs local), dont le **scénario complet Paul / Léa du §36** et les exemples
 chiffrés du cahier des charges (§13 : A 6 min 520 pts passe avant B et C ; §14 : en « Maintenant »,
 A à 2 min passe avant B à 5 min même avec 600 points), et la connexion Google avec des jetons de test
