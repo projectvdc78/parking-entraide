@@ -289,9 +289,9 @@ voiture garée sur l'accueil et dans le formulaire de départ.
   (au plus une toutes les 10 min par alerte, rien si elle cherche déjà) et un bandeau « Chercher une place
   là-bas » qui pré-remplit la recherche. 5 alertes au plus.
 - **Recherche sans résultat** : tant que personne ne part près de la destination, l'écran de recherche propose
-  « Créer une alerte ici » (endroit, distance, jours et heures déjà remplis ; la recherche continue) et
-  « Inviter le quartier » (lien de parrainage). Si la recherche s'arrête toute seule
-  (`searchMaxMin`), l'accueil propose les deux mêmes boutons pendant 1 h.
+  « Créer une alerte ici » (endroit, distance, jours et heures déjà remplis ; la recherche continue).
+  Si la recherche s'arrête toute seule
+  (`searchMaxMin`), l'accueil propose le même bouton pendant 1 h.
 - **Retrouver ma voiture** : sur l'accueil quand la voiture est garée, guidage **à pied** (serveur OSRM
   `routed-foot`, `routing.footUrl` dans `public/config.js`), voix, Google Maps / Plans à pied, écran
   allumé, et le guidage reprend après un rafraîchissement.
@@ -610,7 +610,7 @@ la localisation coupée puis retrouvée (refusée, autorisée puis retour dans l
 « Réessayer »), les deux messages quand celui qui roule passe dans Waze (avant de partir, puis chez celui qui
 attend), ainsi que les notifications bloquées puis réautorisées (réabonnement automatique), et
 « Retrouver ma voiture » à pied, l'adresse « Maison », une alerte reçue quand un autre conducteur part tout
-près (puis la recherche pré-remplie) et le classement du quartier, et la recherche sans résultat (alerte, invitation).
+près (puis la recherche pré-remplie) et le classement du quartier, et la recherche sans résultat (alerte).
 Le calculateur d'itinéraire est remplacé par un faux trajet. `npm run test:e2e -- --only=google` ne lance que les scénarios dont le nom
 contient ce texte.
 Prérequis, une seule fois :

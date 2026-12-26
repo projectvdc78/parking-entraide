@@ -20,8 +20,8 @@
 //      l'aide à l'installation, code enregistré à la création du profil, visible des deux côtés.
 //   9. Localisation refusée puis retrouvée (aide pas à pas, « Réessayer »).
 //  10. Celui qui roule passe dans Waze : prévenu avant, celui qui attend voit que la position n'est plus à jour.
-//  11. Recherche sans résultat : alerte pré-remplie sans arrêter la recherche, invitation du quartier,
-//      et les deux mêmes boutons sur l'accueil quand la recherche s'est arrêtée toute seule.
+//  11. Recherche sans résultat : alerte pré-remplie sans arrêter la recherche,
+//      et le même bouton sur l'accueil quand la recherche s'est arrêtée toute seule.
 //   (Le guidage jusqu'à la place réservée est vérifié dans le scénario 1.)
 //
 // E2E_EXTERNAL=1 E2E_ONLINE_PORT=8788 : utilise un serveur déjà lancé au lieu du serveur de
@@ -957,7 +957,7 @@ async function scenarioExtras(browser) {
   return [zoe, max, ana];
 }
 
-/** Personne ne part : créer une alerte ou inviter le quartier, pendant la recherche puis après son arrêt. */
+/** Personne ne part : créer une alerte, pendant la recherche puis après son arrêt. */
 async function scenarioNoResult(browser) {
   const base = `http://localhost:${ONLINE_PORT}/`;
   const HERE = { lat: 48.83, lng: 2.29 }; // loin des places des autres scénarios
@@ -969,12 +969,6 @@ async function scenarioNoResult(browser) {
   await until(nina, 'aucun départ', async () => /Aucun départ annoncé/.test(await text(nina)), 10);
   await fits(nina, 'recherche sans résultat');
   await shot(nina, 'sans-resultat');
-
-  await nina.evaluate(() => (navigator.share = async (d) => (window.__shared = d)));
-  await click(nina, 'Inviter le quartier', 300);
-  const shared = await nina.evaluate(() => window.__shared);
-  assert.match(shared.text, /dans le quartier[\s\S]*code de parrainage : [A-Z2-9]{6}$/);
-  assert.match(shared.url, /parrain=[A-Z2-9]{6}$/);
 
   // le formulaire est pré-rempli et la recherche continue derrière
   await click(nina, 'Créer une alerte ici', 500);
@@ -1017,7 +1011,6 @@ async function scenarioNoResult(browser) {
   await until(zac, 'proposition après l’arrêt', async () => /Aucune place trouvée cette fois/.test(await text(zac)), 15);
   await shot(zac, 'arret-automatique');
   await fits(zac, 'accueil après une recherche arrêtée');
-  assert.ok(await button(zac, 'Inviter le quartier').isVisible());
   await click(zac, 'Créer une alerte ici', 500);
   assert.equal(await zac.locator('.place-input').inputValue(), 'Rue Test');
   await click(zac, 'Annuler', 400);

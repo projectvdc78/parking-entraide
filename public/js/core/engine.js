@@ -2131,7 +2131,7 @@ export function tick(state, now) {
     if (s.status === 'active' && now - s.createdAt >= RULES.searchMaxMin * MIN) {
       s.status = 'cancelled';
       s.endedAt = now;
-      // l'accueil propose alors une alerte au même endroit, ou d'inviter des conducteurs
+      // l'accueil propose alors une alerte au même endroit
       notify(state, now, s.userId, 'search_ended', `Recherche arrêtée automatiquement après ${RULES.searchMaxMin} min. Relancez-la si besoin.`, 'info', {
         dest: s.dest,
         radiusM: s.maxDistM,
