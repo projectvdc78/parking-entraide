@@ -8,8 +8,11 @@ import { liveStore, durableObjectBacking } from './live-store.js';
 import CONFIG from '../public/config.js';
 
 /** La base D1 reliée au projet : « DB » de préférence, sinon la première trouvée (nom mal tapé…). */
-export const findDatabase = (env) =>
-  env?.DB || Object.values(env || {}).find((v) => v && typeof v.prepare === 'function' && typeof v.batch === 'function') || null;
+export const findDatabase = (env) => {
+  // essai d'une branche (wrangler.jsonc > previews) : jamais les vrais comptes, même si Cloudflare relie la base
+  if (env?.PREVIEW) return null;
+  return env?.DB || Object.values(env || {}).find((v) => v && typeof v.prepare === 'function' && typeof v.batch === 'function') || null;
+};
 
 /** Réglages communs (Settings > Variables and Secrets du Worker). */
 export function apiOptions(env, request, store) {

@@ -10,5 +10,7 @@
   ],
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "." }
+  "assets": { "directory": "." },
+  // essai de chaque branche avant fusion (`npx wrangler preview`) : rien de particulier à régler
+  "previews": {}
 }
