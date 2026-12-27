@@ -1,5 +1,5 @@
 // Listes de choix affichées à l'écran.
-import { RULES, COMFORT_LABELS, COMFORT_HINTS } from '../core/rules.js';
+import { RULES, COMFORT_LABELS, COMFORT_HINTS, SPOT_PRICES, SPOT_ZONES } from '../core/rules.js';
 import { meters } from '../core/format.js';
 
 export const DRIVE_M_PER_MIN = (RULES.citySpeedKmh * 1000) / 60 / RULES.detourFactor;
@@ -28,6 +28,15 @@ export const REPORT_OPTIONS = [
   { value: 'normal', label: 'Normale', hint: `≈ ${meters(RULES.reportLengthCm.normal)}` },
   { value: 'aise', label: "À l'aise", hint: `≈ ${meters(RULES.reportLengthCm.aise)}` },
 ];
+
+/** Gratuite ou payante ? (« Je ne sais pas » : l'information n'est pas montrée aux autres) */
+export const PRICE_OPTIONS = [
+  ...Object.entries(SPOT_PRICES).map(([value, { label }]) => ({ value, label })),
+  { value: 'unknown', label: 'Je ne sais pas' },
+];
+
+/** Zone spéciale, facultative */
+export const ZONE_OPTIONS = Object.entries(SPOT_ZONES).map(([value, { label, hint }]) => ({ value, label, hint }));
 
 /** §10 */
 export const DELAY_OPTIONS = [

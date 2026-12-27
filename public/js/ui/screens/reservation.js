@@ -5,6 +5,7 @@ import { COLOR_SWATCH, clockText, minutesText, distanceText } from '../../core/f
 import { distanceM } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { ExternalNav } from '../navigation.js';
+import { SpotKind } from '../spot-kind.js';
 import { RatingBadge } from '../trust.js';
 import { ChatSheet, MessageStrip, unreadMessages } from '../chat.js';
 
@@ -88,6 +89,7 @@ function SeekerView({ ctx, r }) {
         <span class="res-tag">Place trouvée</span> · arrivée prévue ${clockText(r.expectedAt)} · tolérance jusqu'à ${clockText(r.toleranceUntil)}
         ${guided ? null : html` · ${r.seeker.arrived ? 'vous êtes à proximité' : `encore ${minutesText(r.seeker.etaMin)}`}`}
       </div>
+      <${SpotKind} spot=${r.spot} />
     </div>
     <${VehicleToSpot} other=${r.other} />
     ${r.myConfirmed

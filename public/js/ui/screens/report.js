@@ -6,12 +6,13 @@ import { REPORT_OPTIONS } from '../options.js';
 import { RULES } from '../../core/rules.js';
 import { spotLengthCm } from '../../core/engine.js';
 import { meters } from '../../core/format.js';
+import { KindFields } from '../spot-kind.js';
 import { PlacePicker } from '../place-picker.js';
 
 export function ReportForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
   const def = view.vehicles.find((v) => v.id === view.me.defaultVehicleId) || view.vehicles[0];
-  const draft = { place: null, quality: null, useRef: false, ...(ui.draft || {}) };
+  const draft = { place: null, quality: null, price: null, zone: null, useRef: false, ...(ui.draft || {}) };
   const setDraft = (d) => setUi({ draft: d });
   useEffect(() => {
     if (!draft.place && ctx.pos) setDraft({ ...draft, place: { kind: 'me', lat: ctx.pos.lat, lng: ctx.pos.lng, title: 'Ma position', sub: '', label: 'Ma position' } });
@@ -22,6 +23,8 @@ export function ReportForm({ ctx }) {
       lat: draft.place.lat,
       lng: draft.place.lng,
       quality: draft.quality,
+      price: draft.price,
+      zone: draft.zone,
       refVehicleId: draft.useRef ? def.id : undefined,
     });
     if (r.ok) go('home');
@@ -52,6 +55,7 @@ export function ReportForm({ ctx }) {
         <span>Comparer à ma voiture (${def.label}, ${meters(def.lengthCm)})</span>
       </label>
     </${Section}>
+    <${Section} title="Gratuite ou payante ? (facultatif)" step="3"><${KindFields} draft=${draft} setDraft=${setDraft} /></${Section}>
     <p class="muted small">Place affichée ${RULES.reportTtlMin} min, sans garantie qu'elle soit encore libre. Un « Merci » peut vous être envoyé, mais pas de points.</p>
     <div class="sticky-actions duo">
       <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>

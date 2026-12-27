@@ -194,6 +194,22 @@ export const COMFORT_HINTS = {
   perso: 'Je choisis ma marge',
 };
 
+/** Gratuite ou payante : dit par celui qui part (ou qui signale). Absent = non précisé. */
+export const SPOT_PRICES = {
+  free: { label: 'Gratuite', sentence: 'Place gratuite.' },
+  paid: { label: 'Payante', sentence: 'Place payante.' },
+};
+
+/** Zones spéciales : informatif, l'appli ne vérifie pas le droit de s'y garer (le panneau fait foi). */
+export const SPOT_ZONES = {
+  blue: { label: 'Zone bleue', hint: 'Disque obligatoire', sentence: 'Zone bleue : disque obligatoire.' },
+  resident: { label: 'Résidents', hint: 'Selon le panneau', sentence: 'Zone résidents : lisez le panneau.' },
+  pmr: { label: 'Handicap', hint: 'Carte obligatoire', sentence: 'Place handicap : carte obligatoire.' },
+  electric: { label: 'Recharge', hint: 'Voitures électriques', sentence: 'Place de recharge : voitures électriques seulement.' },
+  delivery: { label: 'Livraison', hint: 'Selon les horaires', sentence: 'Place de livraison : lisez le panneau.' },
+  other: { label: 'Autre', hint: 'Lire le panneau', sentence: 'Règle spéciale : lisez le panneau.' },
+};
+
 /** Motifs de signalement d'un conducteur */
 export const FLAG_REASONS = {
   no_show: "Ne s'est pas présenté",

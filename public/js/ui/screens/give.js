@@ -7,13 +7,14 @@ import { clockText, minutesText, meters, pluralize } from '../../core/format.js'
 import { destinationPoint } from '../../core/geo.js';
 import { RULES } from '../../core/rules.js';
 import { RatingBadge } from '../trust.js';
+import { KindFields, SpotKind } from '../spot-kind.js';
 import { PlacePicker, AddressLine } from '../place-picker.js';
 
 export function GiveForm({ ctx }) {
   const { view, ui, setUi, go } = ctx;
   const pk = view.parking;
   const def = view.vehicles.find((v) => v.id === view.me.defaultVehicleId) || view.vehicles[0];
-  const draft = ui.draft || { car: null, vehicleId: pk?.vehicle?.id || def.id, quality: pk?.quality && pk.quality !== 'perso' ? pk.quality : null, delay: null, customDelay: 12 };
+  const draft = ui.draft || { car: null, vehicleId: pk?.vehicle?.id || def.id, quality: pk?.quality && pk.quality !== 'perso' ? pk.quality : null, price: pk?.price || null, zone: pk?.zone || null, delay: null, customDelay: 12 };
   const setDraft = (d) => setUi({ draft: d });
   useEffect(() => {
     if (!ui.draft) setDraft(draft);
@@ -27,6 +28,8 @@ export function GiveForm({ ctx }) {
       delayMin: delayValue,
       wait,
       quality: draft.quality,
+      price: draft.price,
+      zone: draft.zone,
     };
     if (!pk) Object.assign(payload, { lat: car.lat, lng: car.lng, vehicleId: draft.vehicleId });
     const r = await ctx.act('announceDeparture', payload);
@@ -69,7 +72,11 @@ export function GiveForm({ ctx }) {
       : null}
 
     ${car && draft.quality
-      ? html`<${Section} title="Vous partez au plus tard dans…" step="3">
+      ? html`<${Section} title="Gratuite ou payante ?" step="3"><${KindFields} draft=${draft} setDraft=${setDraft} /></${Section}>`
+      : null}
+
+    ${car && draft.quality && draft.price
+      ? html`<${Section} title="Vous partez au plus tard dans…" step="4">
           <${Chips} options=${DELAY_OPTIONS} value=${draft.delay} onChange=${(d) => setDraft({ ...draft, delay: d })} columns=${4} label="Délai" />
           ${draft.delay === 'perso'
             ? html`<${Stepper} value=${draft.customDelay} min=${1} max=${60} step=${1} unit="min" onChange=${(v) => setDraft({ ...draft, customDelay: v })} />`
@@ -91,7 +98,7 @@ export function GiveForm({ ctx }) {
         </div>`
       : html`<div class="sticky-actions duo">
           <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
-          <${Btn} big kind="give" disabled=${!car || !draft.quality || draft.delay == null} busy=${ctx.busy === 'announceDeparture'} onClick=${() => submit(true)}>Annoncer mon départ</${Btn}>
+          <${Btn} big kind="give" disabled=${!car || !draft.quality || !draft.price || draft.delay == null} busy=${ctx.busy === 'announceDeparture'} onClick=${() => submit(true)}>Annoncer mon départ</${Btn}>
         </div>`}
   </div>`;
 }
@@ -113,6 +120,7 @@ export function Giving({ ctx }) {
       </div>
     </div>
     <${Card}>
+      <${SpotKind} spot=${g.spot} />
       ${g.status === 'open'
         ? html`<p>${g.candidates ? `${pluralize(g.candidates, 'conducteur compatible cherche', 'conducteurs compatibles cherchent')} près d'ici.` : 'Aucun conducteur compatible pour l’instant. Nous continuons à chercher.'}</p>`
         : html`<p>Un conducteur compatible examine votre place.</p>`}
