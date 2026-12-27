@@ -127,7 +127,7 @@ export function Home({ ctx }) {
         ? html`${pluralize(view.nearby.searchers, 'conducteur cherche', 'conducteurs cherchent')} · ${pluralize(view.nearby.departures, 'départ annoncé', 'départs annoncés')} à moins de 2 km`
         : "Au volant : réglages à l'arrêt, jamais en double file."}
     </p>
-    ${founderNew && !view.me.warning ? html`<${FounderWelcome} ctx=${ctx} onClose=${() => force((x) => x + 1)} />` : null}
+    ${founderNew && !view.me.warning ? html`<${FounderWelcome} ctx=${ctx} onClose=${() => (force((x) => x + 1), ctx.setUi({}))} />` : null}
   </div>`;
 }
 

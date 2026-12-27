@@ -28,9 +28,9 @@ export function InstallSteps({ st, ctx }) {
         <li>Touchez <b>Ajouter</b> : l'icône Parkavoo apparaît avec vos applis</li>
       </ol>
       <p class="muted small">Ouvrez ensuite Parkavoo depuis cette icône : plein écran, et notifications possibles (iOS 16.4 ou plus récent).
-        L'appli installée ne reprend pas les données de Safari : liez d'abord votre profil à Google (Mon profil) pour le retrouver.</p>`;
+        Dans l'appli installée, connectez-vous avec le même compte pour retrouver votre profil. Pas encore de compte ? Créez-le d'abord dans « Mon profil ».</p>`;
   if (st === 'inapp')
-    return html`<p class="small">Cette page est ouverte dans une autre application (Instagram, Facebook…). Ouvrez-la d'abord dans <b>Safari</b> (iPhone) ou <b>Chrome</b> (Android) : menu <b>•••</b> › <b>Ouvrir dans le navigateur</b>.</p>`;
+    return html`<p class="small">Cette page est ouverte dans une autre application (TikTok, Instagram…). Ouvrez-la d'abord dans <b>Safari</b> (iPhone) ou <b>Chrome</b> (Android) : menu <b>•••</b> › <b>Ouvrir dans le navigateur</b>.</p>`;
   if (st === 'android')
     return html`<ol class="install-steps">
       <li>Touchez le menu <b>⋮</b> en haut à droite du navigateur</li>

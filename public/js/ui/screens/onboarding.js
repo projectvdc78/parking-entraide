@@ -5,6 +5,7 @@ import { VehicleWizard } from './vehicle.js';
 import { InfoLinks } from '../info-links.js';
 import { GoogleButton } from '../google-button.js';
 import { LocationNotice } from '../location-notice.js';
+import { inAppBrowser } from '../../services/install.js';
 import { pendingReferral } from '../../services/invite.js';
 import { LangPicker } from '../lang-picker.js';
 import { TermsCheck } from '../terms.js';
@@ -100,7 +101,8 @@ export function Onboarding({ ctx }) {
       <p class="muted">Avec un compte, vous retrouvez votre profil, vos véhicules et vos points sur n'importe quel téléphone.</p>
       <${Btn} big kind="primary" onClick=${() => go('create')}>Créer mon compte</${Btn}>
       <${Btn} kind="ghost" class="btn-wide" onClick=${() => go('open')}>J'ai déjà un compte</${Btn}>
-      ${googleId ? html`<div class="or"><span>ou</span></div><${GoogleButton} clientId=${googleId} onCredential=${onGoogle} />` : null}
+      ${googleId && !inAppBrowser() ? html`<div class="or"><span>ou</span></div><${GoogleButton} clientId=${googleId} onCredential=${onGoogle} />` : null}
+      ${googleId && inAppBrowser() ? html`<p class="muted small">La connexion Google ne marche pas ici : utilisez votre e-mail, ou ouvrez cette page dans Safari ou Chrome.</p>` : null}
       <p class="muted small">Les autres conducteurs ne voient que votre pseudonyme, jamais votre nom ni votre e-mail.</p>
       <button type="button" class="link center small" onClick=${() => go('guest')}>Continuer sans compte</button>
     </${Section}>`;
@@ -118,8 +120,8 @@ export function Onboarding({ ctx }) {
       : null}
     ${intro ? html`<${FounderPromo} ctx=${ctx} />` : null}
 
-    ${intro ? html`<${LocationNotice} ctx=${ctx} waiting />` : null}
     ${account}
+    ${intro ? html`<${LocationNotice} ctx=${ctx} waiting />` : null}
     ${intro ? html`<div class="principle">
       <b>J'aide les autres</b> → <b>je gagne des points</b> → <b>je suis prioritaire</b> quand j'ai besoin d'une place.
     </div>

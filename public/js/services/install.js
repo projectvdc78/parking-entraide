@@ -32,13 +32,14 @@ const ua = () => navigator.userAgent || '';
 export const isIosDevice = () => /iPhone|iPad|iPod/.test(ua()) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const isAndroid = () => /Android/i.test(ua());
 export const isStandalone = () => navigator.standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
-const inAppBrowser = () => /FBAN|FBAV|Instagram|Snapchat|LinkedInApp|Line\/|GSA\//.test(ua());
+/** Page ouverte dans une autre appli (lien d'un profil TikTok, Instagram…) : ni installation, ni connexion Google. */
+export const inAppBrowser = (agent = ua()) => /FBAN|FBAV|Instagram|TikTok|musical_ly|BytedanceWebview|Snapchat|LinkedInApp|Line\/|GSA\//.test(agent);
 
 /**
  * 'installed' : déjà installée (ou application iPhone) ;
  * 'prompt'    : le navigateur permet l'installation en un appui ;
  * 'ios'       : iPhone, ajout à l'écran d'accueil par le menu Partager ;
- * 'inapp'     : navigateur intégré (Instagram, Facebook…) : ouvrir dans Safari / Chrome d'abord ;
+ * 'inapp'     : navigateur intégré (TikTok, Instagram…) : ouvrir dans Safari / Chrome d'abord ;
  * 'android'   : Android sans invitation du navigateur : menu ⋮ › Installer ;
  * 'desktop'   : ordinateur sans invitation : menu du navigateur.
  */

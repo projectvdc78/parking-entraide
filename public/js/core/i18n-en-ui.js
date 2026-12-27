@@ -640,10 +640,11 @@ export default {
   "Sur l'écran d'accueil": 'Add to Home Screen',
   Touchez: 'Tap',
   ": l'icône Parkavoo apparaît avec vos applis": ': the Parkavoo icon appears with your apps',
-  "Ouvrez ensuite Parkavoo depuis cette icône : plein écran, et notifications possibles (iOS 16.4 ou plus récent). L'appli installée ne reprend pas les données de Safari : liez d'abord votre profil à Google (Mon profil) pour le retrouver.":
-    'Then open Parkavoo from this icon: full screen, with notifications (iOS 16.4 or later). The installed app does not keep Safari data: first link your profile to Google (My profile) to find it again.',
-  "Cette page est ouverte dans une autre application (Instagram, Facebook…). Ouvrez-la d'abord dans": 'This page is open inside another app (Instagram, Facebook…). First open it in',
+  "Ouvrez ensuite Parkavoo depuis cette icône : plein écran, et notifications possibles (iOS 16.4 ou plus récent). Dans l'appli installée, connectez-vous avec le même compte pour retrouver votre profil. Pas encore de compte ? Créez-le d'abord dans « Mon profil ».":
+    'Then open Parkavoo from this icon: full screen, with notifications (iOS 16.4 or later). In the installed app, sign in with the same account to find your profile again. No account yet? Create it first in “My profile”.',
+  "Cette page est ouverte dans une autre application (TikTok, Instagram…). Ouvrez-la d'abord dans": 'This page is open inside another app (TikTok, Instagram…). First open it in',
   Safari: 'Safari',
+  "La connexion Google ne marche pas ici : utilisez votre e-mail, ou ouvrez cette page dans Safari ou Chrome.": 'Google sign-in does not work here: use your email, or open this page in Safari or Chrome.',
   '(iPhone) ou': '(iPhone) or',
   Chrome: 'Chrome',
   '(Android) : menu': '(Android): menu',
