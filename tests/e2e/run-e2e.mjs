@@ -1077,17 +1077,16 @@ async function scenarioReferralInstall(browser) {
 
   // Nina ouvre le lien sur son iPhone, depuis le bouton « Installer » du site de présentation
   const nina = await phone(browser, base, 'nina', { mode: 'online', pos: { lat: 48.851, lng: 2.341 }, userAgent: IPHONE_UA, url: `${base}?parrain=${code.toLowerCase()}&installer=1` });
-  await until(nina, 'aide à l’installation', async () => /Installer Parkavoo/.test(await text(nina)), 10);
-  assert.match(await text(nina), /Sur l'écran d'accueil/);
+  await until(nina, 'invitation affichée', async () => new RegExp(`Un ami vous invite \\(code ${code}\\)`).test(await text(nina)), 10);
+  assert.doesNotMatch(await text(nina), /Installer Parkavoo/, "l'inscription passe avant l'installation");
   assert.doesNotMatch(nina.url(), /parrain|installer/, 'adresse nettoyée');
-  await click(nina, 'Plus tard', 300);
-  assert.match(await text(nina), new RegExp(`Un ami vous invite \\(code ${code}\\)`));
   await onboard(nina, 'Nina', 'Peugeot 208 2021 blanche');
   await until(nina, 'invitation enregistrée', async () => /Invitation de Paul enregistrée/.test(await text(nina)), 10);
-  // accueil sur iPhone : la carte d'installation passe avant celle des notifications
-  assert.match(await text(nina), /Installer Parkavoo sur votre téléphone/);
+  // accueil sur iPhone : l'aide à l'installation s'ouvre une fois inscrit
+  await until(nina, 'aide à l’installation', async () => /Sur l'écran d'accueil/.test(await text(nina)), 10);
   assert.doesNotMatch(await text(nina), /Être prévenu même appli fermée/);
-  await click(nina, 'Plus tard', 300);
+  await nina.locator('[role=dialog]').getByRole('button', { name: 'Plus tard' }).click();
+  await nina.waitForTimeout(300);
   assert.doesNotMatch(await text(nina), /Installer Parkavoo sur votre téléphone/);
   await nina.locator('button.me').click();
   await nina.waitForTimeout(300);

@@ -27,6 +27,8 @@ import { speak, unlockSpeech, voiceEnabled } from '../services/voice.js';
 import { keepScreenOn } from '../services/wake-lock.js';
 import { pendingReferral, clearPendingReferral, installHelpRequested, clearInstallHelp } from '../services/invite.js';
 import { InstallHelp } from './install.js';
+import { founderWelcomePending } from './founder.js';
+import { installLater } from '../services/install.js';
 import { isStandalone } from '../services/install.js';
 import { RateCard, FlagModal } from './trust.js';
 import { reverseAddress } from '../services/geocode.js';
@@ -645,7 +647,9 @@ export function App({ backend, position, modeInfo }) {
       : null}
     ${modal?.type === 'flag' ? html`<${FlagModal} ctx=${ctx} data=${modal.data} onClose=${() => setModal(null)} />` : null}
     ${ui.overlay === 'profile' && view?.me ? html`<${Profile} ctx=${ctx} onClose=${() => setUi({ overlay: null })} />` : null}
-    ${installHelp && !modal ? html`<${InstallHelp} ctx=${ctx} onClose=${() => (clearInstallHelp(), setInstallHelp(false))} />` : null}
+    ${installHelp && !modal && screen === 'home' && !founderWelcomePending(view?.me) // après l'inscription et la carte de fondateur
+      ? html`<${InstallHelp} ctx=${ctx} onClose=${() => (clearInstallHelp(), installLater(), setInstallHelp(false))} />`
+      : null}
     ${ui.overlay === 'vehicle' && view?.me
       ? html`<div class="overlay">
           <div class="overlay-head">
