@@ -62,12 +62,12 @@ export function giverAt(w, pseudo, vehicle, spot, { quality = 'normal', delayMin
 }
 
 /** Crée un chercheur dont la destination est près de `spot`, à `etaMin` minutes de route. */
-export function seekerNear(w, pseudo, vehicle, spot, { etaMin = 5, points = 0, reliability = 100, maxDistM = 400, destOffsetM = 80, comfort, bearing = 90 } = {}) {
+export function seekerNear(w, pseudo, vehicle, spot, { etaMin = 5, points = 0, reliability = 100, maxDistM = 400, destOffsetM = 80, comfort, wants, bearing = 90 } = {}) {
   const id = w.user(pseudo, vehicle, { points, reliability });
   const dest = destinationPoint(spot, destOffsetM, 0);
   const pos = destinationPoint(spot, metersForEta(etaMin), bearing);
   w.pos(id, pos);
-  const searchId = w.act(id, 'startSearch', { dest: { ...dest, label: 'Destination' }, maxDistM, pos, comfort });
+  const searchId = w.act(id, 'startSearch', { dest: { ...dest, label: 'Destination' }, maxDistM, pos, comfort, wants });
   return { id, searchId, pos };
 }
 

@@ -871,7 +871,13 @@ async function scenarioReportGuidance(browser) {
   await shot(ana, 'signalement');
   await click(ana, 'Signaler cette place', 800);
 
-  await searchHere(bob);
+  await click(bob, 'Je cherche une place', 500);
+  await click(bob, /^Ma position$/);
+  await radio(bob, 'Gratuites seulement');
+  await bob.getByLabel('Ma voiture est électrique').check();
+  await bob.getByText('Quelles places ?').scrollIntoViewIfNeeded();
+  await shot(bob, 'places-souhaitees');
+  await click(bob, 'Lancer la recherche', 800);
   await until(bob, 'place signalée listée', async () => /PLACE SIGNALÉE/.test(await text(bob)), 15);
   assert.match(await text(bob), /Gratuite/);
   await shot(bob, 'place-signalee');
@@ -888,7 +894,11 @@ async function scenarioReportGuidance(browser) {
   await click(bob, 'Arrêter le guidage', 400);
   assert.equal(await bob.locator('.nav-banner').count(), 0);
   assert.equal(await bob.locator('path.route-line').count(), 0, 'trajet effacé');
+  assert.match(await text(bob), /Gratuites seulement/);
   await click(bob, 'Arrêter la recherche', 600);
+  await click(bob, 'Je cherche une place', 500);
+  assert.ok(await bob.getByLabel('Ma voiture est électrique').isChecked(), 'choix retenu sur le téléphone');
+  assert.ok(!(await bob.getByLabel(/carte de stationnement handicap/).isChecked()));
   return [ana, bob];
 }
 

@@ -28,6 +28,12 @@ const cleanKind = ({ price, zone } = {}) => ({
 const kindView = (s) => ({ price: s.price || null, zone: s.zone || null });
 /** « Place payante. Zone bleue : disque obligatoire. », ajouté à la fin d'un message. */
 const kindText = (s) => [SPOT_PRICES[s.price], SPOT_ZONES[s.zone]].filter(Boolean).map((k) => ` ${k.sentence}`).join('');
+/** Places que cette personne accepte : le handicap et la recharge ne sont proposés qu'à ceux qui ont dit y avoir droit. */
+const cleanWants = (w) => ({ freeOnly: w?.freeOnly === true, pmr: w?.pmr === true, electric: w?.electric === true });
+export function kindSuits(spot, wants) {
+  if ((spot.zone === 'pmr' || spot.zone === 'electric') && !wants?.[spot.zone]) return false;
+  return !wants?.freeOnly || spot.price === 'free';
+}
 /** Préférences proposées pour un véhicule ; « serré » et « personnalisé » deviennent « normal ». */
 const VEHICLE_COMFORTS = ['normal', 'aise'];
 const vehicleComfort = (c) => (VEHICLE_COMFORTS.includes(c) ? c : 'normal');
@@ -533,7 +539,7 @@ function clearParking(state, userId) {
 // Recherche (§8, §9)
 // ---------------------------------------------------------------------------
 
-function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfortCustomCm, pos } = {}, now) {
+function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfortCustomCm, pos, wants } = {}, now) {
   assertNotSuspended(getUser(state, userId), now);
   assertFree(state, userId);
   const v = ownVehicle(state, userId, vehicleId);
@@ -558,6 +564,7 @@ function startSearch(state, userId, { vehicleId, dest, maxDistM, comfort, comfor
     comfortCustomCm: custom,
     needCm: needCm(v, c, custom),
     widthCm: v.widthCm,
+    wants: cleanWants(wants),
     pos: { lat: p.lat, lng: p.lng, at: now },
     status: 'active',
     createdAt: now,
@@ -621,6 +628,7 @@ export function evaluateCandidate(state, spot, search, now) {
   if (isSuspended(user, now) || isBlocked(state, spot.userId, search.userId)) return null; // signalements, blocages
   if (activeReservationOf(state, search.userId)) return null;
   if (!sizeCompatible(spot, search.needCm, search.widthCm)) return null; // taille
+  if (!kindSuits(spot, search.wants)) return null; // gratuite seulement, handicap, recharge
   const distDestM = distanceM(spot, search.dest); // destination
   let outOfRadius = false;
   if (distDestM > search.maxDistM) {
@@ -2201,6 +2209,7 @@ function reportsNear(state, center, radiusM, userId, search, now) {
   const out = [];
   for (const s of Object.values(state.spots)) {
     if (s.status !== 'report') continue;
+    if (search && s.userId !== userId && !kindSuits(s, search.wants)) continue;
     const d = distanceM(s, center);
     if (d > radiusM) continue;
     out.push({
@@ -2400,7 +2409,7 @@ export function buildView(state, userId, now) {
     const ext = extendedLimitM(search, now);
     let departures = 0;
     for (const s of Object.values(state.spots)) {
-      if (s.kind === 'depart' && ['open', 'offered', 'reserved'].includes(s.status) && distanceM(s, search.dest) <= ext) departures++;
+      if (s.kind === 'depart' && ['open', 'offered', 'reserved'].includes(s.status) && kindSuits(s, search.wants) && distanceM(s, search.dest) <= ext) departures++;
     }
     view.search = {
       id: search.id,
@@ -2412,6 +2421,7 @@ export function buildView(state, userId, now) {
       comfort: search.comfort,
       comfortCustomCm: search.comfortCustomCm,
       needCm: search.needCm,
+      freeOnly: !!search.wants?.freeOnly,
       vehicle: vehicleView(v),
       departuresNearby: departures,
     };

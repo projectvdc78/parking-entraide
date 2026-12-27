@@ -9,6 +9,7 @@ import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
 import { ExternalNav } from '../navigation.js';
 import { SpotKind } from '../spot-kind.js';
+import { WantsFields, loadWants, saveWants } from '../wants.js';
 import { RatingBadge } from '../trust.js';
 import { NoResultAlert, dismissSearchEnded } from '../no-result.js';
 
@@ -23,6 +24,8 @@ export function SearchForm({ ctx }) {
   const vehicle = view.vehicles.find((v) => v.id === draft.vehicleId) || defVehicle;
   const margin = RULES.comfortMarginCm[draft.comfort];
 
+  const wants = draft.wants || loadWants(view.me.id);
+
   const start = async () => {
     let pos = ctx.pos;
     if (!pos) return ctx.toast('Position inconnue : activez la localisation ou la position simulée (profil).', 'warn');
@@ -34,7 +37,9 @@ export function SearchForm({ ctx }) {
       ctx.toast('Position simulée placée à 1,2 km de votre destination.', 'info');
     }
     dismissSearchEnded(view); // nouvelle recherche : l'ancienne n'a plus à être rappelée
+    saveWants(view.me.id, wants);
     await ctx.act('startSearch', {
+      wants,
       vehicleId: draft.vehicleId,
       dest: draft.dest,
       maxDistM: draft.maxDistM,
@@ -74,6 +79,9 @@ export function SearchForm({ ctx }) {
     <${Section} title="Votre marge pour vous garer">
       <${Chips} options=${COMFORT_OPTIONS.map((o) => ({ value: o.value, label: o.label }))} value=${draft.comfort} onChange=${(c) => setDraft({ ...draft, comfort: c })} columns=${2} label="Marge" />
       <p class="muted small hint-line">${vehicle.label} : ${meters(vehicle.lengthCm)} + ${margin} cm = <b>${meters(vehicle.lengthCm + margin)}</b></p>
+    </${Section}>
+    <${Section} title="Quelles places ?">
+      <${WantsFields} value=${wants} onChange=${(w) => setDraft({ ...draft, wants: w })} />
     </${Section}>
     <div class="sticky-actions duo">
       <${Btn} kind="ghost" onClick=${() => go('home')}>Annuler</${Btn}>
@@ -131,6 +139,7 @@ export function Searching({ ctx }) {
         <span>Rayon <b>${distanceText(s.maxDistM)}</b></span>
         <span>Marge <b>${COMFORT_LABELS[s.comfort]}</b></span>
         <span>Besoin <b>${meters(s.needCm)}</b></span>
+        ${s.freeOnly ? html`<b>Gratuites seulement</b>` : null}
       </div>
       <p class="muted small">
         ${s.departuresNearby
