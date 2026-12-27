@@ -118,5 +118,35 @@
     "dire": [[0.15, "Tu préfères…"], [1.6, "Tourner en rond pendant vingt minutes ?"], [4.2, "Ou te garer loin, et marcher vingt minutes ?"], [6.8, "Avec les courses, et sous la pluie."], [9.1, "Tu as trois secondes pour choisir."], [12.5, "Ou alors, tu choisis le trois."], [15.0, "Quelqu'un s'en va, il te prévient, et tu te gares."], [19.1, "Je pars, tu te gares."], [21.1, "C'est gratuit, sur Parkavoo point com."]],
     "sons": [["pop", 1.5], ["vent", 4.2], ["pop", 4.3], ["pop", 6.8], ["tic", 9.0], ["tic", 10.0], ["tic", 11.0], ["ding", 12.2], ["vent", 14.7], ["pop", 17.6], ["pop", 18.9]],
     "legende": "Réponds avant la fin du compte à rebours ⏱️ 1, 2 ou 3 ? #tupreferes #choix #parking #voiture #humour"
+  },
+  "klaxon": {
+    "n": 35, "titre": "Un coup de klaxon pour qu'il parte plus vite ?",
+    "dire": [[0.35, "Tu attends sa place, il prend son temps. Un petit coup de klaxon, c'est permis ?"], [5.3, "C'est interdit en ville. Trente-cinq euros d'amende."], [9.35, "Pas besoin de s'énerver."], [11.9, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [15.75, "Et hop, la place est prise."], [18.4, "Je pars, tu te gares."], [20.4, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["klaxon", 0.05], ["pop", 1.5], ["pop", 1.7], ["klaxon", 2.9], ["tic", 2.2], ["tic", 3.2], ["tic", 4.2], ["klaxon", 4.4], ["ding", 5.2], ["pop", 6.4], ["pop", 18.3]],
+    "legende": "Et toi, tu klaxonnes dans ces cas-là ? 📢🚗 #codedelaroute #klaxon #permis #parking #lesaviezvous"
+  },
+  "creneau": {
+    "n": 36, "titre": "Le créneau raconté comme un match",
+    "dire": [[0.2, "Mesdames et messieurs, bienvenue au grand créneau du soir !"], [3.5, "Il recule, il recule encore !"], [5.75, "Aïe, le trottoir !"], [7.4, "Il redresse. Quelle maîtrise !"], [9.95, "Et c'est garé ! C'est garé !"], [12.2, "Trouver la place, c'est encore plus dur que le créneau."], [15.5, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [19.1, "Je pars, tu te gares."], [21.0, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["notif", 0.02], ["tic", 3.4], ["non", 5.3], ["pop", 7.3], ["ding", 9.8], ["pop", 10.2], ["vent", 15.4], ["ding", 18.0], ["pop", 18.9]],
+    "legende": "Ton record, c'est combien de manœuvres ? 🎙️😂 #creneau #humour #permis #parking #voiture"
+  },
+  "chaine": {
+    "n": 37, "titre": "1 personne prévient, 3 se garent",
+    "dire": [[0.2, "Regarde ce qui se passe quand une seule personne prévient."], [3.6, "Léa s'en va, et elle prévient."], [5.7, "Alors Karim prend sa place."], [7.9, "Et Inès prend celle de Karim."], [10.2, "Et Hugo se gare à la place d'Inès."], [12.4, "Une seule personne a prévenu, et trois sont garées."], [15.35, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [19.0, "Je pars, tu te gares."], [21.0, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["pop", 3.5], ["vent", 4.6], ["vent", 7.35], ["vent", 9.55], ["vent", 10.6], ["ding", 12.5], ["ding", 12.85], ["ding", 13.2], ["vent", 15.2], ["ding", 18.0], ["pop", 18.8]],
+    "legende": "Il suffit d'une personne pour lancer la chaîne 🔗🚗 Ce sera qui, dans ta rue ? #entraide #parking #voisins #astuce #appli"
+  },
+  "laquelle": {
+    "n": 38, "titre": "La voiture rouge… oui, mais laquelle ?",
+    "dire": [[0.2, "On te dit : c'est la voiture rouge. Oui, mais laquelle ?"], [3.6, "Avec Parkavoo, tu vois la couleur et le modèle."], [6.65, "Et la fin de la plaque, pour être sûr."], [9.2, "C'est elle !"], [11.4, "Et l'autre conducteur te reconnaît aussi."], [14.4, "Celui qui part prévient celui qui cherche."], [19.1, "Je pars, tu te gares."], [21.0, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["pop", 1.7], ["pop", 1.9], ["pop", 2.1], ["vent", 3.4], ["pop", 4.3], ["pop", 6.6], ["vent", 9.0], ["ding", 9.3], ["vent", 11.1], ["pop", 12.0], ["vent", 14.1], ["ding", 17.0], ["pop", 18.9]],
+    "legende": "Trois voitures rouges, une seule est la bonne 🔴🔴🔴 La tienne, elle est de quelle couleur ? #parking #voiture #astuce #appli #entraide"
+  },
+  "devinette": {
+    "n": 39, "titre": "Devinette : on me cherche tous les soirs",
+    "dire": [[0.2, "Une devinette. On me cherche tous les soirs."], [3.2, "On tourne autour de moi, mais je ne bouge jamais."], [6.2, "Quand on me trouve enfin, on me roule dessus."], [8.8, "Devine qui je suis. Tu as trois secondes."], [14.6, "Une place de parking, bien sûr !"], [16.95, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [20.5, "Je pars, tu te gares."], [22.4, "C'est gratuit, sur Parkavoo point com."]],
+    "sons": [["pop", 0.1], ["pop", 3.1], ["pop", 6.1], ["tic", 11.3], ["tic", 12.3], ["tic", 13.3], ["ding", 14.4], ["vent", 16.8], ["ding", 19.4], ["pop", 20.3]],
+    "legende": "Tu as trouvé à quel indice ? 1, 2 ou 3 🤔 #devinette #quiz #jeu #parking #voiture"
   }
 }
