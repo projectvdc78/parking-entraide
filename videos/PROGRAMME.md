@@ -23,7 +23,7 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Je pars, tu te gares 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
-Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 15 (du 26 décembre au 5 janvier). **La suite commence à la 16**, une question de code un jour sur deux. Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
+Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 15 (du 26 décembre au 5 janvier). **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 6, 20, 8, 25, 10, 30, 12, 35, 14, 15 (jusqu'au 5 janvier). Ensuite : les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
 
 ### TikTok et Instagram
 
@@ -31,7 +31,7 @@ Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 15 
 - La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
 - Texte : la légende, puis « Je pars, tu te gares 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
-- Programmé : 1 à 12, du 26 au 31 décembre. **La suite commence à la 13.**
+- Programmé : 1 à 12, du 26 au 31 décembre. **La suite : 13 à 12 h 30, 14 à 19 h 30**, puis à 19 h 30 toujours une question de code (15, 20, 25, 30, 35, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (16, 17, 18, 19, 21…).
 
 ### Le dossier des vidéos (Google Drive)
 
@@ -70,6 +70,7 @@ Aucun commentaire. TikTok affichait encore zéro vue : à surveiller.
 
 - Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**.
 - **Slogan, à partir du lot du 25 décembre : « Je pars, tu te gares ».** Chaque vidéo finit par `fin(t, a, question)` (logo, slogan, parkavoo.com) et non plus par `endcard` ; une question de code se fait avec `question({…})` et non plus `quiz({…})`. La voix dit « Je pars, tu te gares. » environ 0,4 s après le début de la fin, puis « C'est gratuit, sur Parkavoo point com. ». Garder 4,5 à 5,5 s pour la fin. Une question aux spectateurs se met en haut de la fin (et dans la légende).
+- **QR code à la fin, à l'essai depuis le 27 décembre** (idée du propriétaire) : `fin()` le dessine tout seul, vers https://parkavoo.com, avec l'adresse en grand à côté pour ceux qui regardent sur leur téléphone. Après tout changement de la fin, vérifier qu'un lecteur de QR code lit bien une image de la vidéo finie. Déjà dans les versions refaites de 20, 25, 30 et 35 et dans toutes les vidéos à partir de la 40.
 - 18 à 25 secondes, une accroche dans les deux premières, une question à la fin quand c'est possible.
 - Varier dans un même lot : l'ambiance (`sky` : nuit, soir, jour), le format et l'accroche. Pas deux vidéos qui se ressemblent.
 - **Rien d'inventé** : aucun chiffre d'utilisateurs, aucun avis, aucune promesse de place garantie. Une règle du code de la route se vérifie sur au moins deux sources avant de l'utiliser.
@@ -128,23 +129,30 @@ Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, 
 - [x] Appli : reconnaître la voiture grâce à la couleur, au modèle et à la plaque
 - [x] Devinette : « On me cherche tous les soirs, qui suis-je ? »
 
+Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choix du propriétaire). Sujets à vérifier sur deux sources avant usage : ouvrir sa portière sans regarder, arrêt de bus, place de livraison, sortie de stationnement et priorité, clignotant en quittant sa place, stationnement gênant devant une bouche d'incendie.
+
 **Jour 5**
 - [ ] Question : une autre règle de stationnement à trouver et à vérifier (le passage piéton est déjà fait, n° 14)
 - [ ] Humour : bulletin météo des places de parking
 - [ ] Histoire : dimanche soir, retour de week-end, voiture pleine
 - [ ] Appli : la carte de membre fondateur, numérotée
-- [ ] Calcul : dix minutes par jour à chercher, ça fait combien par an ?
+- [ ] Deuxième question de code (à vérifier)
 
 **Jour 6**
 - [ ] Question : dormir dans sa voiture garée ? (à vérifier)
 - [ ] Humour : le clignotant qui espère
-- [ ] Histoire : l'artisan et ses rendez-vous
+- [ ] Deuxième question de code (à vérifier)
 - [ ] Appli : noter le conducteur après l'échange
 - [ ] Vrai ou faux, deuxième partie (à vérifier)
 
 **Jour 7**
 - [ ] Question : à quoi sert le disque bleu ? (à vérifier)
 - [ ] Humour : si chercher une place était un jeu vidéo
-- [ ] Histoire : la place parle, deuxième épisode
+- [ ] Deuxième question de code (à vérifier)
 - [ ] Appli : inviter ses voisins pour que ça marche dans sa rue
 - [ ] Résumé : Parkavoo expliqué en quinze secondes
+
+**En réserve**
+- [ ] Calcul : dix minutes par jour à chercher, ça fait combien par an ?
+- [ ] Histoire : l'artisan et ses rendez-vous
+- [ ] Histoire : la place parle, deuxième épisode

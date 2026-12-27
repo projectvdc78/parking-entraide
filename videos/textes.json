@@ -31,7 +31,7 @@
   },
   "carte": {
     "n": 20, "titre": "Place handicapée, juste deux minutes ?",
-    "dire": [[0.35, "Une place handicapée, sans la carte, juste deux minutes. C'est permis ?"], [5.3, "C'est interdit, même deux minutes. Cent trente-cinq euros d'amende."], [9.35, "Quelqu'un en a vraiment besoin."], [11.9, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [15.75, "Et hop, la place est prise."], [18.4, "C'est gratuit, sur Parkavoo point com."]],
+    "dire": [[0.35, "Une place handicapée, sans la carte, juste deux minutes. C'est permis ?"], [5.3, "C'est interdit, même deux minutes. Cent trente-cinq euros d'amende."], [9.35, "Quelqu'un en a vraiment besoin."], [11.9, "Avec Parkavoo, celui qui part prévient celui qui cherche."], [15.75, "Et hop, la place est prise."], [18.4, "Je pars, tu te gares."], [20.4, "C'est gratuit, sur Parkavoo point com."]],
     "sons": [["pop", 1.5], ["pop", 1.7], ["tic", 2.2], ["tic", 3.2], ["tic", 4.2], ["ding", 5.2], ["pop", 6.4], ["pop", 18.3]],
     "legende": "« Je reste juste deux minutes » : tu l'as déjà entendu ? 🙄 #codedelaroute #permis #handicap #parking #respect"
   },
