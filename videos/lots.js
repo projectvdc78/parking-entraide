@@ -41,14 +41,25 @@ function lock(cx, cy, w, heure, lines, k, shake = 0) {
 }
 
 // ---------- la fin, avec le slogan (à partir du 25 décembre) ----------
-/** Logo, slogan « Je pars, tu te gares », adresse ; q = une question posée tout en haut (facultative). Compter au moins 4,5 s. */
+/** QR code vers https://parkavoo.com (version 2, correction Q), une ligne de 25 cases par nombre. Ne pas retoucher à la main : relire l'image avec un lecteur après tout changement. */
+const QR = '1fc7c7f 105e441 1740c5d 175ab5d 1755c5d 1041c41 1fd557f 1eb00 bd85da 1200e3e 5fe3d9 1c9464f 151d41 1d0c792 187bf5f 1721a2d 13737f6 17316 1fccd51 1059311 17507f3 175a3c3 174b29f 10538b7 1fc1909'.split(' ').map((l) => parseInt(l, 16));
+/** Le QR code sur sa carte blanche : (x, y) coin haut gauche, m = taille d'une case, marge de 4 cases tout autour. */
+function qrcode(x, y, m) {
+  c.fillStyle = '#fff'; rr(x, y, 33 * m, 33 * m, 28); c.fill(); c.fillStyle = '#020617';
+  QR.forEach((l, j) => { for (let i = 0; i < 25; i++) if ((l >> (24 - i)) & 1) c.fillRect(x + (i + 4) * m, y + (j + 4) * m, m, m); });
+}
+/** Logo, slogan « Je pars, tu te gares », QR code et adresse côte à côte ; q = une question posée tout en haut (facultative). Compter au moins 4,5 s. */
 function fin(t, a, q) {
   const k = seg(t, a, a + 0.35), u = t - a; if (k <= 0) return;
   alpha(k, () => {
-    navy(); if (q) caption([].concat(q), 400, t, a + 0.1, 999, { size: 74, color: GOLD }); at(W / 2, 760, lerp(0.7, 1, back(seg(u, 0.1, 0.6))), () => wordmark(0, 0, 180));
+    navy(); if (q) caption([].concat(q), 345, t, a + 0.1, 999, { size: 74, color: GOLD }); at(W / 2, 710, lerp(0.7, 1, back(seg(u, 0.1, 0.6))), () => wordmark(0, 0, 180));
     c.font = `900 84px ${F}`; const s1 = 'Je pars,', s2 = 'tu te gares', w1 = c.measureText(s1).width, w2 = c.measureText(s2).width, g = 24, x0 = W / 2 - (w1 + g + w2) / 2;
-    for (const [s, x, w, d] of [[s1, x0, w1, 0.35], [s2, x0 + w1 + g, w2, 0.95]]) { const p = seg(u, d, d + 0.3); if (p > 0) at(x + w / 2, 940, lerp(0.6, 1, back(p)), () => alpha(cl(p * 2), () => { c.font = `900 84px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(s, 0, 0); })); }
-    alpha(seg(u, 1.4, 1.7), () => { c.font = `800 76px ${F}`; const s = 'parkavoo.com', w = c.measureText(s).width + 90; c.fillStyle = '#15803d'; rr(W / 2 - w / 2, 1035, w, 128, 40); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, W / 2, 1102); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', W / 2, 1230); });
+    for (const [s, x, w, d] of [[s1, x0, w1, 0.35], [s2, x0 + w1 + g, w2, 0.95]]) { const p = seg(u, d, d + 0.3); if (p > 0) at(x + w / 2, 880, lerp(0.6, 1, back(p)), () => alpha(cl(p * 2), () => { c.font = `900 84px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(s, 0, 0); })); }
+    // Le QR code pour qui regarde sur un autre écran ; l'adresse en grand pour qui regarde sur son téléphone
+    alpha(seg(u, 0.7, 1), () => {
+      qrcode(70, 975, 10); c.textAlign = 'center'; c.textBaseline = 'middle'; const x = 713; c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Scanne, ou tape', x, 1022);
+      c.fillStyle = '#15803d'; rr(x - 280, 1070, 560, 132, 40); c.fill(); c.font = `800 72px ${F}`; c.fillStyle = '#fff'; c.fillText('parkavoo.com', x, 1139); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', x, 1254);
+    });
     // « Je pars » : la rouge s'en va ; « tu te gares » : la blanche prend sa place
     c.fillStyle = 'rgb(255 255 255 / 14%)'; c.fillRect(0, 1454, W, 5); for (const x of [250, 830]) car(x, 1456, 250, '#475569'); const go = io(seg(u, 0.4, 1.5)), come = io(seg(u, 1, 2.3));
     if (go < 1) car(540 + go * 900, 1456 + 90 * io(seg(u, 0.4, 0.8)), 250, RED, { roll: go * 45, beam: 1 }); if (come > 0) car(lerp(-260, 540, come), lerp(1546, 1456, io(seg(u, 1.7, 2.3))), 250, '#fff', { roll: come * 40, beam: come < 1 ? 1 : 0 });
@@ -178,7 +189,7 @@ function parc(t) {
 
 Object.assign(VIDEOS, {
   // question de code (article R417-11)
-  carte: Object.assign(quiz({ q: ['Place handicapée,', 'sans la carte,', 'juste deux minutes ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Même deux minutes,', 'même en restant au volant.'], pv: '135 €', pont: ['Cette place,', 'quelqu\'un en a', 'vraiment besoin.'], scene: carte, at: [860, 1050], end: 'Laisse-la à qui en a besoin' }), { sky: 'soir' }),
+  carte: question({ q: ['Place handicapée,', 'sans la carte,', 'juste deux minutes ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Même deux minutes,', 'même en restant au volant.'], pv: '135 €', pont: ['Cette place,', 'quelqu\'un en a', 'vraiment besoin.'], scene: carte, at: [860, 1050], sky: 'soir', fin: ['Laisse-la', 'à qui en a besoin'] }),
 
   // humour : les excuses quand on arrive en retard
   excuses: { dur: 23, sky: 'jour', draw(t) {
