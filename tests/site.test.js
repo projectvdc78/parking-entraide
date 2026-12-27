@@ -50,16 +50,16 @@ test('chiffres : lus en direct dans l’application, jamais écrits en dur dans 
 });
 
 test('aperçu des liens partagés : adresse complète du site', () => {
-  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=8" \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/partage\.jpg\?v=9" \/>/);
   assert.match(html, /<meta property="og:url" content="https:\/\/parkavoo\.com\/" \/>/);
 });
 
 test('slogan : en grand en haut, en bas de page et dans l’aperçu des liens partagés', () => {
   const en = readFileSync(`${dir}en/index.html`, 'utf8');
-  for (const [page, un, deux] of [[html, 'Je pars,', 'tu te gares.'], [en, 'I leave,', 'you park.']]) {
+  for (const [page, un, deux] of [[html, 'Parkavoo,', 'une place à vous.'], [en, 'Parkavoo,', 'a spot for you.']]) {
     assert.ok(page.includes(`<h1 class="slogan">${un}<br />${deux}</h1>`));
     assert.ok(page.includes(`<p class="tagline">${un} ${deux}</p>`));
-    assert.ok(page.includes(`<meta property="og:title" content="Parkavoo — ${un} ${deux.slice(0, -1)}" />`));
+    assert.ok(page.includes(`<meta property="og:title" content="${un} ${deux.slice(0, -1)}" />`));
   }
 });
 
@@ -113,7 +113,7 @@ describe('Version anglaise du site (site/en/)', () => {
   });
 
   test('aperçu des liens partagés : image en anglais', () => {
-    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=8" \/>/);
+    assert.match(en, /<meta property="og:image" content="https:\/\/parkavoo\.com\/img\/en\/share\.jpg\?v=9" \/>/);
     assert.ok(existsSync(`${dir}img/en/share.jpg`));
   });
 });
