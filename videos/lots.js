@@ -433,4 +433,97 @@ Object.assign(VIDEOS, {
   } },
 });
 
+// ---------- lot 5 (27 décembre) ----------
+/** Ondes de klaxon devant une voiture ; k de 0 à 1. */
+function tuut(x, y, k) { if (k <= 0 || k >= 1) return; alpha(1 - k * k, () => { c.strokeStyle = GOLD; c.lineWidth = 13; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(x, y, 34 + i * 38 + k * 26, -0.62, 0.62); c.stroke(); } }); }
+function klaxon(t, rev) {
+  sky = 'jour'; street(2600); parked([[70, COLORS[1]], [1010, COLORS[2]]]); car(560, 1326, 360, RED, { blink: rev && Math.floor(t * 2.4) % 2 });
+  const u = [0.05, 1.5, 2.9, 4.2].filter((a) => t >= a).at(-1) ?? 0, k = rev ? 0 : (t - u) / 0.75; car(250 + (k > 0 && k < 1 ? Math.sin(t * 60) * 4 : 0), 1590, 400, '#f8fafc', { beam: 1 }); tuut(462, 1530, k); if (k > 0 && k < 1) at(700, 1535, lerp(0.8, 1.1, out(k)), () => { c.font = `900 92px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD; c.fillText('TUUUT !', 92, 0); }, -0.06);
+  if (rev) bubble('Pardon…', 250, 1440, seg(t, 6.8, 7.1)); else bubble('Deux secondes !', 560, 1180, seg(t, 2, 2.3));
+}
+// Le créneau vu du dessus : [instant, x, y, angle] ; l'avant de la voiture est à droite quand l'angle vaut 0.
+const CRENEAU = [[0.4, -200, 880, 0], [2.6, 800, 880, 0], [3.4, 800, 880, 0], [4.5, 680, 965, -0.5], [5.7, 548, 1098, -0.62], [6.9, 548, 1098, -0.62], [7.9, 610, 1040, -0.32], [8.5, 610, 1040, -0.32], [9.8, 540, 1110, 0]];
+function match(t) {
+  c.fillStyle = '#0b1220'; c.fillRect(0, 0, W, H); c.fillStyle = '#334155'; c.fillRect(0, 620, W, 590); c.fillStyle = 'rgb(248 250 252 / 55%)'; for (let x = 30; x < W; x += 190) c.fillRect(x, 722, 110, 10); c.fillStyle = '#cbd5e1'; c.fillRect(0, 1200, W, 150); c.fillStyle = '#f8fafc'; c.fillRect(0, 1196, W, 12);
+  const joie = t > 9.8 ? 1 : seg(t, 5.7, 5.9) * (1 - seg(t, 7, 7.3)); for (let i = 0; i < 13; i++) { const x = 46 + i * 82, y = 1292 + (i % 2) * 22 - joie * Math.abs(Math.sin(t * 9 + i)) * 26; at(x, y, 1, () => { c.fillStyle = ['#f97316', '#22d3ee', '#a3e635', '#f472b6', '#facc15'][i % 5]; c.beginPath(); c.ellipse(0, 10, 36, 20, 0, 0, 7); c.fill(); if (joie) for (const d of [-30, 30]) { c.beginPath(); c.arc(d, -26, 11, 0, 7); c.fill(); } c.fillStyle = ['#3f2a1d', '#d6a15e', '#0b1220', '#92400e'][i % 4]; c.beginPath(); c.arc(0, 0, 22, 0, 7); c.fill(); }); }
+  const haut = (x, y, col, r = 0) => at(x, y, 1, () => dessus(0, 0, col, 1.32), Math.PI / 2 + r); haut(196, 1110, '#0ea5e9'); haut(884, 1110, '#64748b');
+  let i = CRENEAU.findIndex(([a]) => a > t); if (i < 0) i = CRENEAU.length; const p = CRENEAU[Math.max(0, i - 1)], q = CRENEAU[Math.min(i, CRENEAU.length - 1)], k = p === q ? 1 : io(seg(t, p[0], q[0])), choc = t > 5.7 && t < 6.2 ? Math.sin(t * 70) * 7 * (1 - seg(t, 5.7, 6.2)) : 0;
+  haut(lerp(p[1], q[1], k), lerp(p[2], q[2], k) + choc, RED, lerp(p[3], q[3], k)); const b = seg(t, 5.7, 6.1); if (b > 0 && t < 7) at(452, 1206, back(b), () => { c.fillStyle = GOLD; c.beginPath(); for (let j = 0; j < 20; j++) { const r = j % 2 ? 44 : 86, a = (j * Math.PI) / 10; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.fill(); c.font = `900 40px ${F}`; c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Aïe !', 0, 2); });
+  if (t > 10) for (let j = 0; j < 60; j++) { const d = t - 10 - rnd(j) * 0.8; if (d > 0) { c.fillStyle = ['#f97316', '#22d3ee', '#a3e635', '#f472b6', '#facc15'][j % 5]; at(rnd(j + 50) * W, 600 + d * (190 + rnd(j + 9) * 160), 1, () => c.fillRect(-9, -5, 18, 10), d * 5 + j); } }
+  // la cabine du commentateur
+  const g = c.createLinearGradient(0, 1350, 0, H); g.addColorStop(0, '#1e3a8a'); g.addColorStop(1, '#0b1224'); c.fillStyle = g; c.fillRect(0, 1350, W, H - 1350); c.fillStyle = '#3b82f6'; c.fillRect(0, 1350, W, 8); const parle = t < 3 || (t > 3.5 && t < 5.2) || (t > 5.8 && t < 7) || (t > 7.4 && t < 9.4) || (t > 10 && t < 11.4) || (t > 12.2 && t < 15);
+  at(540, 1860 - joie * Math.abs(Math.sin(t * 8)) * 30, 0.6, () => { panneau(0, 0, 1, { t, talk: parle, mood: 1, look: Math.sin(t * 1.4) }); c.strokeStyle = '#0b1220'; c.lineWidth = 24; c.beginPath(); c.arc(0, -560, 196, Math.PI * 1.06, -Math.PI * 0.06); c.stroke(); c.fillStyle = '#ef4444'; for (const d of [-190, 190]) { rr(d - 34, -590, 68, 130, 30); c.fill(); } c.strokeStyle = '#0b1220'; c.lineWidth = 12; c.beginPath(); c.moveTo(-190, -470); c.quadraticCurveTo(-180, -318, -84, -322); c.stroke(); c.fillStyle = '#0b1220'; c.beginPath(); c.arc(-76, -322, 24, 0, 7); c.fill(); });
+  c.fillStyle = '#92400e'; rr(120, 1740, 840, 240, 30); c.fill(); c.fillStyle = '#b45309'; rr(100, 1720, 880, 44, 22); c.fill();
+  pill('● EN DIRECT', 250, 170, 1, { bg: Math.floor(t * 1.5) % 2 ? RED : '#991b1b', size: 44 }); pill(t < 3.4 ? 'Échauffement' : t < 7.2 ? 'Manœuvre 1' : t < 8.5 ? 'Manœuvre 2' : t < 9.8 ? 'Manœuvre 3' : 'Garé !', 745, 170, 1, { bg: t < 9.8 ? '#1d4ed8' : GREEN, size: 44 });
+}
+/** Une bande de rue de 390 px de haut, posée à y0 : trois rues à la fois. */
+function rue3(y0, cam, fn) { c.save(); c.beginPath(); c.rect(0, y0, W, 390); c.clip(); c.translate(0, y0 - 1110); street(cam); car(150, 1326, 250, '#64748b'); car(930, 1326, 250, '#94a3b8'); fn(); c.restore(); }
+/** Plaque d'immatriculation dont on ne voit que la fin, comme dans l'appli. */
+function plaque(s, x, y, k, z = 1) { if (k > 0) at(x, y, back(cl(k)) * z, () => { c.fillStyle = '#0b1220'; rr(-157, -44, 314, 88, 16); c.fill(); c.fillStyle = '#fff'; rr(-150, -37, 300, 74, 11); c.fill(); c.fillStyle = '#1d4ed8'; rr(-150, -37, 40, 74, 11); c.fill(); c.fillStyle = INK; c.font = `800 46px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, 20, 3); }); }
+/** Zoom sur la voiture à reconnaître, découpé dans la vraie capture. part : 0 couleur et modèle, 1 plaque. */
+function zoom(img, k, part, kp) {
+  if (k <= 0) return; at(W / 2, 1180, lerp(0.7, 1, back(cl(k))), () => alpha(cl(k * 2), () => { const w = 980, h = (w * 128) / 732; c.shadowColor = 'rgb(0 0 0 / 60%)'; c.shadowBlur = 60; c.fillStyle = '#fff'; rr(-w / 2, -h / 2, w, h, 40); c.fill(); c.shadowBlur = 0; c.save(); rr(-w / 2, -h / 2, w, h, 40); c.clip(); c.drawImage(img, 24, 1276, 732, 128, -w / 2, -h / 2, w, h); c.restore();
+    alpha(kp, () => { c.strokeStyle = '#f59e0b'; c.lineWidth = 12; c.beginPath(); if (part) c.roundRect(116, -14, 356, 92, 24); else { c.arc(-418, 0, 60, 0, 7); c.moveTo(148, -42); c.roundRect(-344, -78, 492, 70, 22); } c.stroke(); }); }));
+}
+/** Fond de jeu télévisé : des rayons qui tournent. */
+function rayons(t) { c.fillStyle = '#4c1d95'; c.fillRect(0, 0, W, H); c.save(); c.translate(W / 2, 1060); c.rotate(t * 0.12); c.fillStyle = '#5b21b6'; for (let i = 0; i < 12; i++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 1700, (i * Math.PI) / 6, (i * Math.PI) / 6 + Math.PI / 12); c.fill(); } c.restore(); c.fillStyle = '#2e1065'; c.beginPath(); c.ellipse(W / 2, 1570, 470, 86, 0, 0, 7); c.fill(); }
+/** Le panneau en ombre chinoise : on ne voit que ses yeux. */
+function mystere(x, y, s, t, tasse = 1) { at(x, y, s, () => { c.scale(2 - tasse, tasse); c.fillStyle = '#0b0420'; rr(-13, -330, 26, 330, 10); c.fill(); rr(-150, -660, 300, 380, 50); c.fill(); for (const d of [-62, 62]) { c.beginPath(); c.arc(d, -672, 56, 0, 7); c.fill(); c.fillStyle = '#fff'; if (t % 2.3 > 0.13) { c.beginPath(); c.arc(d, -672, 40, 0, 7); c.fill(); c.fillStyle = '#0b0420'; c.beginPath(); c.arc(d + Math.sin(t * 2.2) * 17, -668, 18, 0, 7); c.fill(); } c.fillStyle = '#0b0420'; } c.fillStyle = GOLD; c.font = `900 250px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 0, -458); }); }
+
+Object.assign(VIDEOS, {
+  // question de code (article R416-1) : le klaxon en ville
+  klaxon: question({ q: ['Il prend son temps', 'pour partir :', 'un coup de klaxon ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['En ville, c\'est seulement', 'en cas de danger immédiat.'], pv: '35 €', pont: ['Pas besoin', 'de s\'énerver.'], scene: klaxon, at: [860, 1080], sky: 'jour', fin: ['Et toi,', 'tu klaxonnes ?'] }),
+
+  // humour : un créneau raconté comme un match
+  creneau: { dur: 23.9, draw(t) {
+    if (t < 15.4) {
+      match(t); const l = [[0.1, 3.4, ['Bienvenue au grand', 'créneau du soir !']], [3.5, 5.6, ['Il recule…', 'il recule encore !']], [5.7, 7.2, ['Aïe !', 'Le trottoir !']], [7.4, 9.7, ['Il redresse.', 'Quelle maîtrise !']], [9.9, 12, ['Et c\'est garé !', 'C\'EST GARÉ !']], [12.1, 15.4, ['Trouver la place,', 'c\'est encore plus dur.']]].find(([a, b]) => t >= a && t < b); if (l) caption(l[2], 355, t, l[0], l[1], { size: 100, color: l[0] === 9.9 ? GOLD : '#fff' });
+    } else { principe(t, 15.4, 18.9); fin(t, 18.8, ['Ton record :', 'combien de manœuvres ?']); }
+    wipe(t, 15.4);
+  } },
+
+  // histoire : une personne prévient, trois se garent (trois rues à la fois)
+  chaine: { dur: 23.8, sky: 'jour', draw(t) {
+    if (t < 15.2) {
+      c.fillStyle = INK; c.fillRect(0, 0, W, H); const Y = [520, 926, 1332], nom = (s, x, a, b, bg, col = '#fff') => { if (t < b) pill(s, x, 1166, seg(t, a, a + 0.25), { bg, color: col, size: 46 }); };
+      const suit = (a, col) => { const g = io(seg(t, a, a + 1.3)); return [lerp(-300, 540, g), g, col]; };
+      rue3(Y[0], 5200, () => { quitte(t, 4.4, 540, RED); rentre(t, 6, 540, '#2563eb'); if (t < 4.4) nom('Léa', 540, 0.4, 3.5, RED); if (t > 3.5) nom('Je pars !', 540, 3.5, 5, '#fff', INK); if (suit(6, 0)[1] >= 1) nom('Karim', 540, 7.3, 99, '#2563eb'); });
+      rue3(Y[1], 3100, () => { quitte(t, 5.4, 540, '#2563eb'); rentre(t, 8.1, 540, '#facc15'); nom('Karim', 540, 0.6, 5.5, '#2563eb'); nom('Inès', 540, 9.4, 99, '#facc15', INK); });
+      rue3(Y[2], 1500, () => { quitte(t, 7.5, 540, '#facc15'); rentre(t, 10.4, 540, '#16a34a'); nom('Inès', 540, 0.8, 7.6, '#facc15', INK); nom('Hugo', 540, 11.7, 99, '#16a34a'); const g = (t % 3.3) / 3.3; if (t < 9.9) car(lerp(-300, W + 300, g), 1480, 250, '#16a34a', { roll: g * 55, beam: 1 }); });
+      if (t > 12.4) Y.forEach((y, i) => { const k = seg(t, 12.5 + i * 0.35, 12.8 + i * 0.35); if (k > 0) at(760, y + 78, back(k), () => { c.fillStyle = '#16a34a'; c.beginPath(); c.arc(0, 0, 44, 0, 7); c.fill(); tick(0, 0, 44, '#fff'); }); });
+      const l = [[0.1, 3.3, ['Une seule personne', 'prévient. Regarde.']], [3.4, 5.5, ['Léa s\'en va,', 'et elle prévient.']], [5.6, 7.7, ['Karim prend', 'sa place.']], [7.8, 10, ['Inès prend', 'celle de Karim.']], [10.1, 12.2, ['Hugo prend', 'celle d\'Inès.']], [12.3, 15.2, ['1 a prévenu,', '3 sont garés !']]].find(([a, b]) => t >= a && t < b); if (l) caption(l[2], 250, t, l[0], l[1], { size: 104, color: l[0] > 12 ? GOLD : '#fff' });
+    } else { principe(t, 15.2, 18.8); fin(t, 18.7, ['Qui lance la chaîne', 'dans ta rue ?']); }
+    wipe(t, 15.2);
+  } },
+
+  // reconnaître la bonne voiture (vraies captures des deux téléphones)
+  laquelle: { dur: 23.8, sky: 'soir', draw(t) {
+    const trois = (k) => [190, 540, 890].forEach((x, i) => { car(x, 1326, 330, RED, { glow: k && i === 1 ? '#4ade80' : null, blink: k && i === 1 && Math.floor(t * 3) % 2 }); });
+    if (t < 3.4) { street(5200); trois(0); car(lerp(-300, 520, out(seg(t, 0.1, 1.5))), 1590, 420, '#f8fafc', { roll: out(seg(t, 0.1, 1.5)) * 40, beam: 1 }); [190, 540, 890].forEach((x, i) => { const k = seg(t, 1.7 + i * 0.2, 2 + i * 0.2); if (k > 0) at(x, 1130 + Math.sin(t * 5 + i) * 10, back(k), () => { c.font = `900 150px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = GOLD; c.fillText('?', 0, 0); }); }); caption(['« C\'est la', 'voiture rouge. »'], 380, t, 0.1, 3.4, { size: 112 }); if (t > 1.9) caption(['Oui, mais laquelle ?'], 700, t, 1.9, 3.4, { size: 84, color: GOLD }); }
+    else if (t < 9) { navy(); phone(IM.reconnait, W / 2, lerp(2300, PY, out(seg(t, 3.4, 3.9))), PW); if (t > 4.2) { alpha(seg(t, 4.2, 4.5) * 0.55, () => { c.fillStyle = INK; c.fillRect(0, 0, W, H); }); zoom(IM.reconnait, seg(t, 4.2, 4.6), t > 6.5, t > 6.5 ? seg(t, 6.6, 6.8) : seg(t, 4.8, 5)); } caption(['La couleur', 'et le modèle'], 150, t, 3.7, 6.5, { size: 98 }); caption(['Et la fin', 'de la plaque'], 150, t, 6.6, 9, { size: 98 }); }
+    else if (t < 11.1) { street(5200); trois(1); [['••-•41-RM', 190], ['••-•82-KL', 540], ['••-•07-VD', 890]].forEach(([s, x], i) => alpha(i === 1 ? 1 : 0.55, () => plaque(s, x, 1140 - (i === 1 ? 30 : 0), seg(t, 9.05 + i * 0.08, 9.3 + i * 0.08), i === 1 ? 1.12 : 0.92))); car(520, 1590, 420, '#f8fafc', { beam: 1 }); caption(['C\'est elle !'], 480, t, 9.1, 11.1, { size: 140, color: '#4ade80' }); }
+    else if (t < 14.1) { navy(); phone(IM.reconnu, W / 2, lerp(2300, PY, out(seg(t, 11.1, 11.5))), PW); if (t > 11.9) { alpha(seg(t, 11.9, 12.2) * 0.55, () => { c.fillStyle = INK; c.fillRect(0, 0, W, H); }); zoom(IM.reconnu, seg(t, 11.9, 12.3), 1, 0); } caption(['Et l\'autre', 'te reconnaît aussi'], 150, t, 11.3, 14.1, { size: 98 }); }
+    else { swap(t - 14.7); caption(['Celui qui part', 'prévient celui', 'qui cherche.'], 370, t, 14.3, 18.9, { size: 96 }); if (t > 17) bubble('Merci !', 540, 1176, seg(t, 17, 17.3)); fin(t, 18.7, ['Ta voiture,', 'elle est de quelle couleur ?']); }
+    [3.4, 9, 11.1, 14.1].forEach((a) => wipe(t, a));
+  } },
+
+  // devinette : trois indices, trois secondes
+  devinette: { dur: 24.9, draw(t) {
+    if (t < 16.8) {
+      rayons(t); const X = W / 2, Yb = 1580; const tour = t > 3.1 && t < 6.1 ? (t - 3.1) * 2.9 : null, autour = (dev) => { if (tour === null) return; for (const d of [0, 2.1, 4.2]) { const a = tour + d, z = Math.sin(a); if (z > 0 === dev) car(X + Math.cos(a) * 390, 1480 + z * 120, 230 + z * 50, ['#f8fafc', '#22d3ee', '#fb923c'][d / 2.1], { dir: z > 0 ? -1 : 1, roll: a * 6 }); } };
+      if (t < 14.4) {
+        autour(false); const g = seg(t, 6.5, 8.3), px = lerp(-300, W + 300, g), sur = 1 - cl(Math.abs(px - X) / 260); mystere(X, Yb, 1.2, t, 1 - 0.16 * sur); autour(true);
+        if (t < 3.1) { const a = Math.sin(t * 1.9) * 0.4; c.save(); c.globalAlpha = 0.24; c.fillStyle = GOLD; for (const [x0, s] of [[60, 1], [1020, -1]]) { c.save(); c.translate(x0, 1760); c.rotate(s * 0.45 + a * s); c.beginPath(); c.moveTo(-24, 0); c.lineTo(24, 0); c.lineTo(190, -1300); c.lineTo(-190, -1300); c.fill(); c.restore(); } c.restore(); }
+        if (g > 0 && g < 1) car(px, 1210 - Math.sin(g * Math.PI) * 372, 330, '#f8fafc', { roll: g * 50 });
+        const n = t < 3.1 ? 1 : t < 6.1 ? 2 : t < 8.7 ? 3 : 0; if (n) pill(`Indice ${n}`, X, 200, seg(t, [0, 0.05, 3.1, 6.1][n], [0, 0.3, 3.35, 6.35][n]), { bg: GOLD, color: INK, size: 58 });
+        caption(['On me cherche', 'tous les soirs.'], 380, t, 0.2, 3.1, { size: 112 }); caption(['On tourne autour', 'de moi.'], 380, t, 3.2, 6.1, { size: 112 }); caption(['Et on finit par', 'me rouler dessus.'], 380, t, 6.2, 8.7, { size: 108 }); caption(['Qui suis-je ?'], 330, t, 8.8, 14.4, { size: 140, color: GOLD });
+        if (t > 11.3) { const r = 14.3 - t; c.strokeStyle = 'rgb(255 255 255 / 22%)'; c.lineWidth = 24; c.beginPath(); c.arc(X, 560, 100, 0, 7); c.stroke(); c.strokeStyle = GOLD; c.beginPath(); c.arc(X, 560, 100, -Math.PI / 2, -Math.PI / 2 + Math.max(0, r / 3) * Math.PI * 2); c.stroke(); if (r > 0) at(X, 560, lerp(1.35, 1, seg((t - 11.3) % 1, 0, 0.3)), () => { c.font = `900 120px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(String(Math.ceil(r)), 0, 6); }); }
+      } else {
+        const k = seg(t, 14.4, 14.8); panneau(X, Yb, 1.2 * lerp(0.7, 1, back(k)), { t, talk: t < 16.5, mood: 1 }); for (let j = 0; j < 70; j++) { const d = t - 14.4, a = rnd(j) * 6.3, v = 420 + rnd(j + 30) * 620; c.fillStyle = ['#f97316', '#22d3ee', '#a3e635', '#f472b6', '#facc15'][j % 5]; at(X + Math.cos(a) * v * d, 960 + Math.sin(a) * v * d + 420 * d * d, 1, () => c.fillRect(-11, -6, 22, 12), d * 6 + j); } caption(['Une place', 'de parking !'], 330, t, 14.5, 16.8, { size: 132 });
+      }
+    } else { principe(t, 16.8, 20.2); fin(t, 20.1, ['Trouvée à quel indice ?', '1, 2 ou 3 ?']); }
+    wipe(t, 16.8);
+  } },
+});
+
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));

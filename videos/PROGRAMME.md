@@ -23,7 +23,7 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Je pars, tu te gares 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
-Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 (du 26 décembre au 4 janvier). **La suite commence à la 15**, une question de code un jour sur deux. Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
+Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 15 (du 26 décembre au 5 janvier). **La suite commence à la 16**, une question de code un jour sur deux. Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
 
 ### TikTok et Instagram
 
@@ -31,7 +31,7 @@ Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 14 
 - La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
 - Texte : la légende, puis « Je pars, tu te gares 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
-- Programmé : 1 à 10, du 26 au 30 décembre. **La suite commence à la 11.**
+- Programmé : 1 à 12, du 26 au 31 décembre. **La suite commence à la 13.**
 
 ### Le dossier des vidéos (Google Drive)
 
@@ -56,6 +56,16 @@ Buffer donne les vues, les « J'aime » et les commentaires (`list_posts` avec `
 
 Premier signe, à confirmer avec plus de vidéos : les questions de code sont devant.
 
+| Relevé du 26 décembre au soir | YouTube (22 h 19) | Instagram (22 h 37) | TikTok (21 h 37) |
+|---|---|---|---|
+| 1 Encore un tour (l'appli) | 1 061 vues, 12 J'aime | 125 vues, 5 J'aime | 0 vue |
+| 2 Devant ton propre garage (code) | 1 161 vues, 6 J'aime | 20 vues, 0 J'aime | 0 vue |
+| 3 Les 3 types de conducteurs (humour) | 507 vues, 5 J'aime | | |
+| 4 Le téléphone au feu rouge (code) | 914 vues, 13 J'aime | | |
+| 5 La voiture qui pollue pour rien (écologie) | 122 vues, 1 J'aime | | |
+
+Aucun commentaire. TikTok affichait encore zéro vue : à surveiller.
+
 ## Règles
 
 - Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**.
@@ -65,6 +75,7 @@ Premier signe, à confirmer avec plus de vidéos : les questions de code sont de
 - **Rien d'inventé** : aucun chiffre d'utilisateurs, aucun avis, aucune promesse de place garantie. Une règle du code de la route se vérifie sur au moins deux sources avant de l'utiliser.
 - On ne montre que des fonctions qui existent dans l'appli, avec de vraies captures (`shots/`). Les points se gagnent en aidant et rendent prioritaire quand plusieurs conducteurs veulent la même place ; ils ne s'achètent pas. Un don ou la carte de fondateur, eux, ne donnent ni points ni priorité.
 - Personne ne touche son téléphone en conduisant : l'appli s'utilise à l'arrêt.
+- Bruitage `klaxon` : à garder bas, et jamais pendant un mot important (la réécoute le montre tout de suite). Une voix rendue plus aiguë se comprend moins bien.
 - Pas de vraie personne, pas de marque, pas de musique (elle s'ajoute dans TikTok).
 - **Le style du premier lot (15 à 19) est validé : le garder.** Avec un peu d'humour de temps en temps : environ deux vidéos sur cinq vraiment drôles, et un petit clin d'œil possible dans les autres. Un humour gentil, sur les galères de tout le monde (jamais sur une personne, un quartier ou un handicap). La question du code et le principe de l'appli restent clairs.
 - Tutoiement, phrases courtes. « sur Parkavoo point com » se comprend mieux que « Parkavoo point com » tout seul.
@@ -82,11 +93,12 @@ Premier signe, à confirmer avec plus de vidéos : les questions de code sont de
 | Place handicapée sans la carte, même un simple arrêt | R417-11 | 135 € |
 | Piste ou bande cyclable, même un simple arrêt | R417-11 | 135 € |
 | Téléphone en main, même au feu rouge | R412-6-1 | 135 € et 3 points |
+| Klaxon en ville sans danger immédiat | R416-1 | 35 € |
 | Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
@@ -110,11 +122,11 @@ Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, 
 - [x] Choix : tu préfères tourner vingt minutes ou te garer à vingt minutes à pied ?
 
 **Jour 4**
-- [ ] Question : klaxonner en ville pour presser quelqu'un qui part ? (à vérifier)
-- [ ] Humour : le commentateur sportif raconte un créneau
-- [ ] Histoire : la chaîne, chacun prend la place de l'autre
-- [ ] Appli : reconnaître la voiture grâce à la couleur, au modèle et à la plaque
-- [ ] Devinette : « On me cherche tous les soirs, qui suis-je ? »
+- [x] Question : klaxonner en ville pour presser quelqu'un qui part ? (vérifié)
+- [x] Humour : le commentateur sportif raconte un créneau
+- [x] Histoire : la chaîne, chacun prend la place de l'autre
+- [x] Appli : reconnaître la voiture grâce à la couleur, au modèle et à la plaque
+- [x] Devinette : « On me cherche tous les soirs, qui suis-je ? »
 
 **Jour 5**
 - [ ] Question : une autre règle de stationnement à trouver et à vérifier (le passage piéton est déjà fait, n° 14)

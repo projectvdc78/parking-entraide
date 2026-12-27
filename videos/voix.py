@@ -38,6 +38,8 @@ def son(nom):
         t, e = _env(0.5, chute=9); a = 0.13 * e * np.sin(2 * np.pi * 880 * t); b = 0.13 * e * np.sin(2 * np.pi * 1318.5 * t); x = np.zeros(int(0.66 * SR)); x[: len(a)] += a; k = int(0.14 * SR); x[k:k + len(b)] += b; return x
     if nom == 'non':
         t, e = _env(0.4, chute=7); return 0.12 * e * np.sin(2 * np.pi * (330 * t - 190 * t * t))
+    if nom == 'klaxon':  # deux notes tenues, un peu râpeuses
+        t, e = _env(0.55, attaque=0.012, chute=0.0); e = e * np.minimum(1, (0.55 - t) / 0.05); return 0.05 * e * sum(np.sign(np.sin(2 * np.pi * f * t)) * 0.4 + np.sin(2 * np.pi * f * t) for f in (415.0, 523.0))
     if nom == 'vent':  # commence 0,2 s avant l'instant donné, comme la bande bleue
         n = int(0.45 * SR); t = np.arange(n) / n; r = np.random.default_rng(7).normal(size=n); r = np.convolve(r, np.ones(9) / 9, 'same'); return 0.16 * r * np.sin(np.pi * t) ** 2
     raise SystemExit('bruitage inconnu : ' + nom)
