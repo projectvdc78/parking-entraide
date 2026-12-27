@@ -12,6 +12,7 @@ import { googleSignedOut } from '../../services/google.js';
 import { InfoLinks } from '../info-links.js';
 import { PushCard } from '../push-card.js';
 import { forgetPushHere } from '../../services/push.js';
+import { forgetWants } from '../wants.js';
 import { FounderSection } from '../founder.js';
 import { ReferralSection } from '../referral.js';
 import { TrustSection } from '../trust.js';
@@ -74,6 +75,7 @@ export function DeleteAccount({ ctx }) {
   const remove = async () => {
     const r = await ctx.act('deleteAccount', { confirm: 'SUPPRIMER' });
     if (!r.ok) return;
+    forgetWants();
     await forgetPushHere(backend, { server: false });
     if (backend.mode === 'online') googleSignedOut();
     backend.logout();

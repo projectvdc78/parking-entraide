@@ -808,6 +808,13 @@ export default {
   "J'ai compris": 'I understand',
 
   // ----- Free, paid or special spot -----
+  'Quelles places ?': 'Which spots?',
+  'Places souhaitées': 'Wanted spots',
+  'Gratuites et payantes': 'Free and paid',
+  'Gratuites seulement': 'Free only',
+  "J'ai la carte de stationnement handicap": 'I have a disabled parking permit',
+  'Ma voiture est électrique': 'My car is electric',
+  'Sans ces cases, les places handicap et de recharge ne vous sont pas proposées.': 'Unless ticked, disabled and charging bays are not offered to you.',
   'Gratuite ou payante ?': 'Free or paid?',
   'Gratuite ou payante ? (facultatif)': 'Free or paid? (optional)',
   'Gratuite ou payante': 'Free or paid',

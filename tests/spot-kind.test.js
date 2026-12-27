@@ -42,7 +42,7 @@ describe('Type de place', () => {
     const w = world();
     const a = w.user('Ana', CAPTUR);
     w.act(a, 'reportSpot', { ...CENTER, quality: 'normal', price: 'free', zone: 'pmr' });
-    const s = seekerNear(w, 'Léa', P208, CENTER);
+    const s = seekerNear(w, 'Léa', P208, CENTER, { wants: { pmr: true } });
     assert.deepEqual(kind(w.view(s.id).reports[0]), { price: 'free', zone: 'pmr' });
   });
 
@@ -54,6 +54,43 @@ describe('Type de place', () => {
       assert.deepEqual(kind(w.view(s.id).proposal.spot), { price: null, zone: null });
       assert.match(w.inbox(s.id).at(-1), /de votre destination\.$/);
     }
+  });
+
+  test('seules les places qui conviennent sont proposées', () => {
+    const cases = [
+      // place, souhait, proposée ?
+      [{ price: 'free' }, { freeOnly: true }, true],
+      [{ price: 'paid' }, { freeOnly: true }, false],
+      [{}, { freeOnly: true }, false], // prix inconnu : pas « gratuite »
+      [{ price: 'paid' }, undefined, true],
+      [{ zone: 'pmr' }, undefined, false], // ancienne version de l'appli : pas de carte connue
+      [{ zone: 'pmr' }, { electric: true }, false],
+      [{ zone: 'pmr' }, { pmr: true }, true],
+      [{ zone: 'electric' }, {}, false],
+      [{ zone: 'electric' }, { electric: true }, true],
+      [{ price: 'paid', zone: 'pmr' }, { pmr: true, freeOnly: true }, false],
+      [{ zone: 'blue' }, {}, true],
+    ];
+    for (const [spot, wants, ok] of cases) {
+      const label = JSON.stringify([spot, wants]);
+      let w = world();
+      giver(w, spot);
+      let s = seekerNear(w, 'Léa', P208, CENTER, { wants });
+      assert.equal(!!w.view(s.id).proposal, ok, `départ ${label}`);
+      assert.equal(w.view(s.id).search.departuresNearby, ok ? 1 : 0, `compteur ${label}`);
+      w = world();
+      w.act(w.user('Ana', CAPTUR), 'reportSpot', { ...CENTER, quality: 'normal', ...spot });
+      s = seekerNear(w, 'Léa', P208, CENTER, { wants });
+      assert.equal(w.view(s.id).reports.length, ok ? 1 : 0, `signalement ${label}`);
+    }
+  });
+
+  test('la carte handicap n’est jamais montrée à l’autre conducteur', () => {
+    const w = world();
+    const g = giver(w, { zone: 'pmr' });
+    const s = seekerNear(w, 'Léa', P208, CENTER, { wants: { pmr: true } });
+    w.act(s.id, 'respondOffer', { offerId: w.view(s.id).proposal.offerId, accept: true });
+    assert.doesNotMatch(JSON.stringify(w.view(g)), /wants/);
   });
 
   test('tout est traduit en anglais', () => {
