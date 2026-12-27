@@ -298,6 +298,9 @@ async function announce(page, delayLabel) {
   await click(page, 'Ma voiture est garée à ma position', 500);
   await click(page, /^NORMAL\b/i, 500);
   await click(page, 'Je vais libérer ma place', 500);
+  await radio(page, 'Payante');
+  await page.getByRole('radio', { name: /^Zone bleue/ }).click();
+  await shot(page, 'type-de-place');
   await radio(page, delayLabel);
   await click(page, 'Annoncer mon départ', 800);
   await until(page, 'annonce enregistrée', async () => /Votre place est proposée|proposition est en cours/i.test(await text(page)));
@@ -331,6 +334,7 @@ async function scenarioOnline(browser) {
   await until(lea, 'proposition reçue', async () => /je veux cette place/i.test(await text(lea)), 20);
   await until(lea, 'itinéraire affiché avec la proposition', async () => /Itinéraire sur la carte : [\d,]+ k?m par la route/.test(await text(lea)), 10);
   assert.ok((await lea.locator('path.route-line').count()) >= 1, 'trajet dessiné sur la carte');
+  assert.match(await text(lea), /Payante\s+Zone bleue\s+Disque obligatoire/, 'type de place montré avant d’accepter');
   await shot(lea, 'proposition');
   await fits(lea, 'proposition');
   await click(lea, 'Je veux cette place', 800);
@@ -863,10 +867,14 @@ async function scenarioReportGuidance(browser) {
 
   await click(ana, 'Je signale une place libre', 500);
   await ana.getByRole('radio', { name: /^Normale\b/i }).click();
+  await ana.getByRole('radio', { name: 'Gratuite', exact: true }).click();
+  await shot(ana, 'signalement');
   await click(ana, 'Signaler cette place', 800);
 
   await searchHere(bob);
   await until(bob, 'place signalée listée', async () => /PLACE SIGNALÉE/.test(await text(bob)), 15);
+  assert.match(await text(bob), /Gratuite/);
+  await shot(bob, 'place-signalee');
   await click(bob, /^Y aller$/, 500);
   await until(bob, 'guidage vers la place signalée', async () => /Tournez à (droite|gauche), Rue de la Place/.test(await text(bob)), 10);
   assert.match(await text(bob), /Votre recherche continue/);

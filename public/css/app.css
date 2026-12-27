@@ -1126,6 +1126,34 @@ p {
   color: var(--amber);
   letter-spacing: 0.02em;
 }
+.spot-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 2px 0;
+}
+.kind-tag {
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ink);
+}
+.kind-free {
+  background: #15803d;
+}
+.kind-paid {
+  background: #b45309;
+}
+.kind-zone {
+  background: #1d4ed8;
+}
+.kind-hint {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
 .proposal-card {
   background: #fff;
   border: 3px solid var(--blue);

@@ -8,6 +8,7 @@ import { distanceText, minutesText, clockText, meters, pluralize } from '../../c
 import { distanceM, destinationPoint } from '../../core/geo.js';
 import { RULES, COMFORT_LABELS } from '../../core/rules.js';
 import { ExternalNav } from '../navigation.js';
+import { SpotKind } from '../spot-kind.js';
 import { RatingBadge } from '../trust.js';
 import { NoResultAlert, dismissSearchEnded } from '../no-result.js';
 
@@ -89,6 +90,7 @@ function ReportItem({ ctx, r }) {
         à ${distanceText(r.distM)} · ${r.origin === 'giver_left' ? 'laissée par un conducteur' : 'vue par un passant'} · expire vers ${clockText(r.expiresAt)}
         ${r.compatible === false ? html` · <b>probablement trop petite</b>` : ''}
       </div>
+      <${SpotKind} spot=${r} />
     </div>
     ${r.mine
       ? html`<span class="muted small">Votre signalement</span>`
@@ -165,6 +167,7 @@ export function Proposal({ ctx }) {
       <div class="proposal-title">Une place compatible va se libérer</div>
       <div class="proposal-big">${`À ${distanceText(p.distDestM)} de votre destination`}</div>
       <div class="proposal-big">Vous y seriez dans environ ${minutesText(p.etaMin)}</div>
+      <${SpotKind} spot=${p.spot} />
       <div class="muted small">${delayText}</div>
       <div class="muted small proposal-more">
         ${ctx.nav?.route ? html`<span>Itinéraire sur la carte : ${distanceText(ctx.nav.route.distanceM)} par la route</span>` : null}

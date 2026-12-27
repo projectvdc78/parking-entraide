@@ -9,7 +9,7 @@
 // Règle d'or : une action vérifie tout AVANT de modifier l'état (elle lève une
 // EngineError sinon), pour ne jamais laisser l'état à moitié modifié.
 
-import { RULES, FLAG_REASONS, QUICK_MESSAGES } from './rules.js';
+import { RULES, FLAG_REASONS, QUICK_MESSAGES, SPOT_PRICES, SPOT_ZONES } from './rules.js';
 import { distanceM, driveEtaMin, walkMin, approximate, isValidPoint } from './geo.js';
 import { vehicleLabel, reliabilityLabel, clockText, distanceText, minutesText, COLORS } from './format.js';
 import { normalizePlate, maskPlate } from './plate.js';
@@ -20,6 +20,14 @@ const DAY = 24 * 60 * MIN;
 const QUALITIES = ['normal', 'aise', 'perso'];
 /** « Serré » n'existe plus : une ancienne valeur (ou une ancienne version de l'appli) vaut « normal ». */
 const normQ = (q) => (q === 'serre' ? 'normal' : q);
+/** Gratuite / payante et zone spéciale : une valeur inconnue (ou une ancienne version de l'appli) vaut « non précisé ». */
+const cleanKind = ({ price, zone } = {}) => ({
+  price: Object.hasOwn(SPOT_PRICES, price ?? '') ? price : null,
+  zone: Object.hasOwn(SPOT_ZONES, zone ?? '') ? zone : null,
+});
+const kindView = (s) => ({ price: s.price || null, zone: s.zone || null });
+/** « Place payante. Zone bleue : disque obligatoire. », ajouté à la fin d'un message. */
+const kindText = (s) => [SPOT_PRICES[s.price], SPOT_ZONES[s.zone]].filter(Boolean).map((k) => ` ${k.sentence}`).join('');
 /** Préférences proposées pour un véhicule ; « serré » et « personnalisé » deviennent « normal ». */
 const VEHICLE_COMFORTS = ['normal', 'aise'];
 const vehicleComfort = (c) => (VEHICLE_COMFORTS.includes(c) ? c : 'normal');
@@ -720,7 +728,7 @@ function createOffer(state, spot, cand, now) {
   const text = cand.outOfRadius
     ? `Une place compatible va se libérer à ${distanceText(cand.distDestM)} de votre destination. Vous aviez demandé ${distanceText(search.maxDistM)}. Voulez-vous quand même la voir ?`
     : `Une place compatible va se libérer à ${distanceText(cand.distDestM)} de votre destination.`;
-  notify(state, now, search.userId, 'proposal', text, 'alert');
+  notify(state, now, search.userId, 'proposal', text + kindText(spot), 'alert');
 }
 
 /** Termine une proposition et remet la place / la recherche en circulation. */
@@ -1241,7 +1249,7 @@ function finalizeTransmission(state, r, now, { noPointsReason = null, auto = fal
 // Annoncer son départ (§10, §14, §33)
 // ---------------------------------------------------------------------------
 
-function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, quality, customCm, vehicleId } = {}, now) {
+function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, quality, customCm, vehicleId, price, zone } = {}, now) {
   assertNotSuspended(getUser(state, userId), now);
   assertFree(state, userId);
   let parking = state.parkings[userId];
@@ -1261,7 +1269,8 @@ function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, qua
   const delay = isNow ? 0 : clamp(Math.round(Number(delayMin)), dMin, dMax);
   if (!isNow && !Number.isFinite(delay)) fail('delay_invalid', 'Délai invalide.');
 
-  state.parkings[userId] = { ...parking, quality: q, customCm: custom };
+  const kind = cleanKind({ price, zone });
+  state.parkings[userId] = { ...parking, quality: q, customCm: custom, ...kind };
   const id = newId(state, 'p');
   const readyBy = now + delay * MIN;
   const spot = {
@@ -1274,6 +1283,7 @@ function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, qua
     lengthCm: spotLengthCm(vehicle, q, custom),
     widthCm: vehicle.widthCm,
     quality: q,
+    ...kind,
     mode: isNow ? 'now' : 'delay',
     delayMin: delay,
     createdAt: now,
@@ -1309,7 +1319,7 @@ function announceDeparture(state, userId, { delayMin, wait = true, lat, lng, qua
 // Signaler une place libre (§32)
 // ---------------------------------------------------------------------------
 
-function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicleId } = {}, now) {
+function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicleId, price, zone } = {}, now) {
   const u = getUser(state, userId);
   assertNotSuspended(u, now);
   const p = { lat: Number(lat), lng: Number(lng) };
@@ -1346,6 +1356,7 @@ function reportSpot(state, userId, { lat, lng, quality, customLengthM, refVehicl
     lengthCm,
     widthCm,
     quality,
+    ...cleanKind({ price, zone }),
     mode: null,
     delayMin: null,
     createdAt: now,
@@ -2197,6 +2208,7 @@ function reportsNear(state, center, radiusM, userId, search, now) {
       lat: s.lat,
       lng: s.lng,
       quality: s.quality,
+      ...kindView(s),
       lengthCm: s.lengthCm,
       createdAt: s.createdAt,
       expiresAt: s.expiresAt,
@@ -2274,7 +2286,7 @@ function reservationView(state, r, userId, now) {
     expectedAt: r.expectedAt,
     toleranceUntil: r.toleranceUntil,
     readyBy: spot.readyBy,
-    spot: { lat: spot.lat, lng: spot.lng, lengthCm: spot.lengthCm },
+    spot: { lat: spot.lat, lng: spot.lng, lengthCm: spot.lengthCm, ...kindView(spot) },
     myVehicle: vehicleView(role === 'giver' ? gv : sv),
     other: {
       pseudo: other.pseudo,
@@ -2359,6 +2371,7 @@ export function buildView(state, userId, now) {
           lat: pk.lat,
           lng: pk.lng,
           quality: pk.quality,
+          ...kindView(pk),
           customCm: pk.customCm,
           since: pk.since,
           deferredAt: pk.deferredAt,
@@ -2419,7 +2432,7 @@ export function buildView(state, userId, now) {
           readyBy: sp.readyBy,
           mode: sp.mode,
           urgent: sp.urgent,
-          spot: { lat: sp.lat, lng: sp.lng },
+          spot: { lat: sp.lat, lng: sp.lng, ...kindView(sp) },
           giverRating: publicRating(state.users[sp.userId]),
         };
       }
@@ -2454,7 +2467,7 @@ export function buildView(state, userId, now) {
       lengthCm: spot.lengthCm,
       maxNeedCm: spot.maxNeedCm,
       quality: spot.quality,
-      spot: { lat: spot.lat, lng: spot.lng },
+      spot: { lat: spot.lat, lng: spot.lng, ...kindView(spot) },
       vehicle: vehicleView(gv),
       candidates: spot.status === 'open' ? rankCandidates(state, spot, now).length : null,
       offerPending: !!(o && o.status === 'pending'),
@@ -2636,7 +2649,7 @@ function notifyWatchers(state, spot, now) {
         spot.status !== 'report'
           ? `Une place va se libérer ${where}${spot.mode === 'delay' ? ` (dans ${minutesText(spot.delayMin)})` : ''}. Lancez une recherche pour qu'elle vous soit proposée.`
           : `Une place libre vient d'être signalée ${where} (disponibilité non garantie).`;
-      notify(state, now, u.id, 'watch', text, 'alert', { watchId: w.id, dest: { lat: w.place.lat, lng: w.place.lng, label: w.place.label }, radiusM: w.radiusM });
+      notify(state, now, u.id, 'watch', text + kindText(spot), 'alert', { watchId: w.id, dest: { lat: w.place.lat, lng: w.place.lng, label: w.place.label }, radiusM: w.radiusM });
       break; // un seul message par place
     }
   }
