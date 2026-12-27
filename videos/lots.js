@@ -48,19 +48,18 @@ function qrcode(x, y, m) {
   c.fillStyle = '#fff'; rr(x, y, 33 * m, 33 * m, 28); c.fill(); c.fillStyle = '#020617';
   QR.forEach((l, j) => { for (let i = 0; i < 25; i++) if ((l >> (24 - i)) & 1) c.fillRect(x + (i + 4) * m, y + (j + 4) * m, m, m); });
 }
-/** Logo, slogan « Je pars, tu te gares », QR code et adresse côte à côte ; q = une question posée tout en haut (facultative). Compter au moins 4,5 s. */
+/** Le slogan « Parkavoo, une place à vous » (le logo, puis la suite en dessous), QR code et adresse côte à côte ; q = une question posée tout en haut (facultative). Compter au moins 4,5 s. */
 function fin(t, a, q) {
   const k = seg(t, a, a + 0.35), u = t - a; if (k <= 0) return;
   alpha(k, () => {
     navy(); if (q) caption([].concat(q), 345, t, a + 0.1, 999, { size: 74, color: GOLD }); at(W / 2, 710, lerp(0.7, 1, back(seg(u, 0.1, 0.6))), () => wordmark(0, 0, 180));
-    c.font = `900 84px ${F}`; const s1 = 'Je pars,', s2 = 'tu te gares', w1 = c.measureText(s1).width, w2 = c.measureText(s2).width, g = 24, x0 = W / 2 - (w1 + g + w2) / 2;
-    for (const [s, x, w, d] of [[s1, x0, w1, 0.35], [s2, x0 + w1 + g, w2, 0.95]]) { const p = seg(u, d, d + 0.3); if (p > 0) at(x + w / 2, 880, lerp(0.6, 1, back(p)), () => alpha(cl(p * 2), () => { c.font = `900 84px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(s, 0, 0); })); }
+    const p = seg(u, 0.95, 1.25); if (p > 0) at(W / 2, 880, lerp(0.6, 1, back(p)), () => alpha(cl(p * 2), () => { c.font = `900 100px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText('une place à vous', 0, 0); }));
     // Le QR code pour qui regarde sur un autre écran ; l'adresse en grand pour qui regarde sur son téléphone
     alpha(seg(u, 0.7, 1), () => {
       qrcode(70, 975, 10); c.textAlign = 'center'; c.textBaseline = 'middle'; const x = 713; c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Scanne, ou tape', x, 1022);
       c.fillStyle = '#15803d'; rr(x - 280, 1070, 560, 132, 40); c.fill(); c.font = `800 72px ${F}`; c.fillStyle = '#fff'; c.fillText('parkavoo.com', x, 1139); c.font = `600 42px ${F}`; c.fillStyle = '#cbd5e1'; c.fillText('Gratuit · iPhone et Android', x, 1254);
     });
-    // « Je pars » : la rouge s'en va ; « tu te gares » : la blanche prend sa place
+    // La rouge s'en va, la blanche prend sa place
     c.fillStyle = 'rgb(255 255 255 / 14%)'; c.fillRect(0, 1454, W, 5); for (const x of [250, 830]) car(x, 1456, 250, '#475569'); const go = io(seg(u, 0.4, 1.5)), come = io(seg(u, 1, 2.3));
     if (go < 1) car(540 + go * 900, 1456 + 90 * io(seg(u, 0.4, 0.8)), 250, RED, { roll: go * 45, beam: 1 }); if (come > 0) car(lerp(-260, 540, come), lerp(1546, 1456, io(seg(u, 1.7, 2.3))), 250, '#fff', { roll: come * 40, beam: come < 1 ? 1 : 0 });
   });
