@@ -20,7 +20,7 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
 2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite). **Buffer gratuit n'accepte qu'un Short par jour, et un seul par 24 heures** : programmer vers 19 h, chaque jour 2 minutes plus tard que la veille, pour toujours garder plus de 24 heures d'écart. Ne pas suivre le calendrier de la chaîne, ses heures sont parfois trop proches.
 3. Envoyer le fichier (`upload_asset`, puis l'adresse reçue), attendre `ready`, puis créer la publication : Short public, catégorie 2 (Autos), pas pour les enfants, « contenu généré par l'IA » activé (la voix est artificielle).
-4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Je pars, tu te gares 👉 https://parkavoo.com ».
+4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Parkavoo, une place à vous 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
 Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 15 (du 26 décembre au 5 janvier). **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 6, 20, 8, 25, 10, 30, 12, 35, 14, 15 (jusqu'au 5 janvier). Ensuite : les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
@@ -29,7 +29,7 @@ Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 à 15 
 
 - 10 vidéos en attente au maximum par compte, donc cinq jours d'avance : compléter à chaque lot.
 - La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
-- Texte : la légende, puis « Je pars, tu te gares 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
+- Texte : la légende, puis « Parkavoo, une place à vous 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
 - Programmé : 1 à 12, du 26 au 31 décembre. **La suite : 13 à 12 h 30, 14 à 19 h 30**, puis à 19 h 30 toujours une question de code (15, 20, 25, 30, 35, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (16, 17, 18, 19, 21…).
 
@@ -39,7 +39,8 @@ Demandé par le propriétaire le 26 décembre : un dossier toujours à jour avec
 
 1. Ajouter les vidéos du jour dans « Pas encore postées » (`create_file`, le fichier donné par sa référence `sha256:…:/chemin`, type `video/mp4`). Nom : `30 - Titre court.mp4`, numéro sur deux chiffres, sans point d'interrogation.
 2. Une vidéo sortie sur au moins une des trois applis passe dans « Déjà postées » (`update_file` avec le nouveau dossier). Se fier à Buffer (`list_posts`, état `sent`), pas à la date prévue. Ne rien supprimer.
-3. Vérifier le compte : les numéros des deux dossiers, sans trou ni doublon. Dire au propriétaire combien il en reste.
+3. Le dossier « Anciennes versions (ancien slogan) » garde les premières versions de 20 et 25 à 39 : ne pas les publier.
+4. Vérifier le compte : les numéros des deux dossiers, sans trou ni doublon. Dire au propriétaire combien il en reste.
 
 ### Ce qui marche
 
@@ -69,8 +70,8 @@ Aucun commentaire. TikTok affichait encore zéro vue : à surveiller.
 ## Règles
 
 - Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**.
-- **Slogan, à partir du lot du 25 décembre : « Je pars, tu te gares ».** Chaque vidéo finit par `fin(t, a, question)` (logo, slogan, parkavoo.com) et non plus par `endcard` ; une question de code se fait avec `question({…})` et non plus `quiz({…})`. La voix dit « Je pars, tu te gares. » environ 0,4 s après le début de la fin, puis « C'est gratuit, sur Parkavoo point com. ». Garder 4,5 à 5,5 s pour la fin. Une question aux spectateurs se met en haut de la fin (et dans la légende).
-- **QR code à la fin, à l'essai depuis le 27 décembre** (idée du propriétaire) : `fin()` le dessine tout seul, vers https://parkavoo.com, avec l'adresse en grand à côté pour ceux qui regardent sur leur téléphone. Après tout changement de la fin, vérifier qu'un lecteur de QR code lit bien une image de la vidéo finie. Déjà dans les versions refaites de 20, 25, 30 et 35 et dans toutes les vidéos à partir de la 40.
+- **Slogan, depuis le 27 décembre : « Parkavoo, une place à vous »** (choix du propriétaire ; avant : « Je pars, tu te gares », à ne plus utiliser). Les vidéos 20 et 25 à 39 ont été refaites avec lui ; 1 à 19 et 21 à 24 n'ont pas de slogan dans l'image. Chaque vidéo finit par `fin(t, a, question)` (logo, slogan, parkavoo.com) et non plus par `endcard` ; une question de code se fait avec `question({…})` et non plus `quiz({…})`. La voix dit « Parkavoo, une place à vous. » environ 0,4 s après le début de la fin, puis « C'est gratuit, sur Parkavoo point com. ». Garder 4,5 à 5,5 s pour la fin. Une question aux spectateurs se met en haut de la fin (et dans la légende).
+- **QR code à la fin, à l'essai depuis le 27 décembre** (idée du propriétaire) : `fin()` le dessine tout seul, vers https://parkavoo.com, avec l'adresse en grand à côté pour ceux qui regardent sur leur téléphone. Après tout changement de la fin, vérifier qu'un lecteur de QR code lit bien une image de la vidéo finie. Déjà dans 20, 25 à 39 et dans toutes les vidéos à partir de la 40.
 - 18 à 25 secondes, une accroche dans les deux premières, une question à la fin quand c'est possible.
 - Varier dans un même lot : l'ambiance (`sky` : nuit, soir, jour), le format et l'accroche. Pas deux vidéos qui se ressemblent.
 - **Rien d'inventé** : aucun chiffre d'utilisateurs, aucun avis, aucune promesse de place garantie. Une règle du code de la route se vérifie sur au moins deux sources avant de l'utiliser.
