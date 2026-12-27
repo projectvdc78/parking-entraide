@@ -948,12 +948,16 @@ async function scenarioExtras(browser) {
   await click(zoe, 'Tous les jours', 200);
   await zoe.locator('.time-range input').nth(0).fill('00:00');
   await zoe.locator('.time-range input').nth(1).fill('00:00');
+  await zoe.getByLabel('Ma voiture est électrique').check();
+  await zoe.getByText('Quelles places ?').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot(zoe, 'alerte-places');
   await click(zoe, 'Créer l’alerte', 800);
   await until(zoe, 'alerte créée', async () => (await button(zoe, 'Alertes : 1 alerte active').count()) === 1, 10);
   await announce(max, '10 min');
   await until(zoe, 'alerte reçue', async () => /Une place va se libérer à \d+ m de « Maison » \(dans 10 min\)/.test(await text(zoe)), 40);
   await click(zoe, 'Chercher une place là-bas', 600);
   assert.equal(await zoe.locator('.place-input').inputValue(), 'Maison', 'recherche pré-remplie');
+  assert.ok(await zoe.getByLabel('Ma voiture est électrique').isChecked(), 'mêmes places que l’alerte');
   await click(zoe, 'Lancer la recherche', 800);
   await until(zoe, 'place de Max proposée', async () => /proposée|Une place va se libérer pour vous/i.test(await text(zoe)), 20);
 

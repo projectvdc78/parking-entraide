@@ -542,6 +542,8 @@ export default {
   'toute la journée': 'all day',
   'de {a} à {b}': 'from {a} to {b}',
   '{a}, {b} · à moins de {c}': '{a}, {b} · within {c}',
+  '{a}, {b} · à moins de {c} · gratuites seulement': '{a}, {b} · within {c} · free only',
+  "Ces choix sont enregistrés avec l'alerte, jusqu'à ce que vous la supprimiez.": 'These choices are saved with the alert until you delete it.',
   'Alerte modifiée.': 'Alert updated.',
   'Alerte créée : vous serez prévenu {a} {b}.': 'Alert created: you will be notified {a} {b}.',
   'Alerte créée : vous serez prévenu {a}.': 'Alert created: you will be notified {a}.',

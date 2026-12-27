@@ -2599,7 +2599,7 @@ export function watchActive(w, now) {
   return min < w.toMin && w.days.includes((day + 6) % 7);
 }
 
-function saveWatch(state, userId, { id, place, radiusM, days, fromMin, toMin, tz, on } = {}) {
+function saveWatch(state, userId, { id, place, radiusM, days, fromMin, toMin, tz, on, wants } = {}) {
   const u = getUser(state, userId);
   const list = (u.watches ||= []);
   const cur = id ? list.find((w) => w.id === id) : null;
@@ -2625,6 +2625,7 @@ function saveWatch(state, userId, { id, place, radiusM, days, fromMin, toMin, tz
     toMin: minute(toMin),
     tz: validTz(tz),
     on: on !== false,
+    wants: wants === undefined ? cur?.wants || null : cleanWants(wants), // absent : ancienne version de l'appli
     lastAt: cur?.lastAt || null,
   };
   if (cur) {
@@ -2650,6 +2651,7 @@ function notifyWatchers(state, spot, now) {
     if (activeSearchOf(state, u.id) || activeReservationOf(state, u.id)) continue; // déjà en recherche : la proposition arrive d'elle-même
     if (isBlocked(state, u.id, spot.userId)) continue;
     for (const w of u.watches) {
+      if (!kindSuits(spot, w.wants)) continue; // gratuite seulement, handicap, recharge
       if (w.lastAt && now - w.lastAt < WATCH_COOLDOWN_MIN * MIN) continue;
       const d = distanceM(spot, w.place);
       if (d > w.radiusM || !watchActive(w, now)) continue;

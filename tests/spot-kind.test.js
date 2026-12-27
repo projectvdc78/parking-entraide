@@ -1,7 +1,7 @@
 // Place gratuite, payante ou en zone spéciale : dite par celui qui part, montrée à celui qui cherche.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { world, seekerNear, CENTER, CAPTUR, P208 } from './helpers.js';
+import { world, seekerNear, CENTER, CAPTUR, P208, MIN } from './helpers.js';
 import { translate, isTranslated } from '../public/js/core/i18n.js';
 import { SPOT_PRICES, SPOT_ZONES } from '../public/js/core/rules.js';
 import { PRICE_OPTIONS, ZONE_OPTIONS } from '../public/js/ui/options.js';
@@ -83,6 +83,33 @@ describe('Type de place', () => {
       s = seekerNear(w, 'Léa', P208, CENTER, { wants });
       assert.equal(w.view(s.id).reports.length, ok ? 1 : 0, `signalement ${label}`);
     }
+  });
+
+  test('les alertes programmées ne préviennent que pour les places qui conviennent', () => {
+    const alert = { place: { ...CENTER, label: 'Maison' }, radiusM: 500, days: [0, 1, 2, 3, 4, 5, 6], fromMin: 0, toMin: 0, tz: 'Europe/Paris' };
+    const w = world();
+    const make = (name, wants) => {
+      const id = w.user(name, P208);
+      return { id, wid: w.act(id, 'saveWatch', { ...alert, wants }) };
+    };
+    const count = ({ id }) => (w.state.inbox[id] || []).filter((n) => n.kind === 'watch').length;
+    const old = make('Ancienne', undefined);
+    const free = make('Gratuit', { freeOnly: true });
+    const card = make('Carte', { pmr: true });
+    const all = () => [old, free, card].map(count);
+    const report = (n, spot) => w.act(w.user(`Ana${n}`, CAPTUR), 'reportSpot', { ...CENTER, quality: 'normal', ...spot });
+    report(1, { price: 'paid', zone: 'pmr' });
+    assert.deepEqual(all(), [0, 0, 1]);
+    report(2, { price: 'free' }); // tout de suite après : une place écartée n'a pas lancé le délai de 10 min
+    assert.deepEqual(all(), [1, 1, 1]);
+    w.advance(11 * MIN);
+    report(3, { price: 'paid' });
+    assert.deepEqual(all(), [2, 1, 2]);
+    // modifiée par une ancienne version de l'appli : le choix reste ; décochée : il part
+    w.act(card.id, 'saveWatch', { ...alert, id: card.wid });
+    assert.equal(w.view(card.id).me.watches[0].wants.pmr, true);
+    w.act(card.id, 'saveWatch', { ...alert, id: card.wid, wants: { pmr: false } });
+    assert.equal(w.view(card.id).me.watches[0].wants.pmr, false);
   });
 
   test('la carte handicap n’est jamais montrée à l’autre conducteur', () => {

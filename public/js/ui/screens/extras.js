@@ -9,6 +9,7 @@ import { reverseAddress } from '../../services/geocode.js';
 import { comfortChoice, DISTANCE_OPTIONS } from '../options.js';
 import { distanceM } from '../../core/geo.js';
 import { distanceText, minutesText, pluralize } from '../../core/format.js';
+import { WantsFields, loadWants } from '../wants.js';
 import { FounderBadge } from '../founder.js';
 
 // ---------------------------------------------------------------------------
@@ -48,7 +49,7 @@ export function daysText(days) {
 
 export function watchSummary(w) {
   const hours = w.fromMin === w.toMin ? 'toute la journée' : `de ${hourText(w.fromMin)} à ${hourText(w.toMin)}`;
-  return `${daysText(w.days)}, ${hours} · à moins de ${distanceText(w.radiusM)}`;
+  return `${daysText(w.days)}, ${hours} · à moins de ${distanceText(w.radiusM)}${w.wants?.freeOnly ? ' · gratuites seulement' : ''}`;
 }
 
 const localTz = () => {
@@ -73,6 +74,7 @@ export function AlertForm({ ctx }) {
   const toggleDay = (d) => set({ days: draft.days.includes(d) ? draft.days.filter((x) => x !== d) : [...draft.days, d].sort() });
   const fromMin = fromTime(draft.from);
   const toMin = fromTime(draft.to);
+  const wants = draft.wants || loadWants(view.me.id);
   const ok = draft.place && draft.days.length && fromMin != null && toMin != null;
 
   const save = async () => {
@@ -87,6 +89,7 @@ export function AlertForm({ ctx }) {
       fromMin,
       toMin,
       tz: localTz(),
+      wants,
     });
     if (!r.ok) return;
     ctx.toast(draft.id ? 'Alerte modifiée.' : `Alerte créée : vous serez prévenu ${daysText(draft.days)}${fromMin === toMin ? '' : ` de ${hourText(fromMin)} à ${hourText(toMin)}`}.`, 'success', 6000);
@@ -133,6 +136,9 @@ export function AlertForm({ ctx }) {
       </div>
       ${fromMin != null && toMin != null && toMin < fromMin ? html`<p class="muted small">L'alerte continue après minuit, jusqu'à ${hourText(toMin)}.</p>` : null}
     </${Section}>
+    <${Section} title="Quelles places ?">
+      <${WantsFields} value=${wants} onChange=${(w) => set({ wants: w })} note="Ces choix sont enregistrés avec l'alerte, jusqu'à ce que vous la supprimiez." />
+    </${Section}>
     ${pushEnabledHere()
       ? null
       : html`<${Banner} tone="info" icon="🔔">
@@ -153,6 +159,7 @@ export function editWatchDraft(w) {
     id: w.id,
     place: { kind: 'map', lat: w.place.lat, lng: w.place.lng, title: w.place.label, sub: '', label: w.place.label },
     radiusM: w.radiusM,
+    wants: w.wants || undefined, // alerte d'avant ce choix : celui du téléphone
     days: [...w.days],
     from: toTime(w.fromMin),
     to: toTime(w.toMin),
@@ -209,8 +216,9 @@ export function WatchBanner({ ctx, onClose }) {
     if (!v) return;
     const maxDistM = (DISTANCE_OPTIONS.find((o) => o.value >= hit.data.radiusM) || DISTANCE_OPTIONS[DISTANCE_OPTIONS.length - 1]).value;
     const d = hit.data.dest;
+    const wants = view.me.watches?.find((w) => w.id === hit.data.watchId)?.wants || undefined; // mêmes places que l'alerte
     localStorage.setItem(DISMISS_KEY, String(hit.id));
-    ctx.go('search-form', { dest: { kind: 'map', lat: d.lat, lng: d.lng, title: d.label, sub: '', label: d.label }, maxDistM, vehicleId: v.id, comfort: comfortChoice(v.comfort) });
+    ctx.go('search-form', { dest: { kind: 'map', lat: d.lat, lng: d.lng, title: d.label, sub: '', label: d.label }, maxDistM, wants, vehicleId: v.id, comfort: comfortChoice(v.comfort) });
   };
   return html`<${Banner} tone="info" icon="🔔">
     <b>${hit.text}</b>
