@@ -536,4 +536,102 @@ Object.assign(VIDEOS, {
   } },
 });
 
+
+// ---------- lot 6 (28 décembre) ----------
+/** Bus vu de côté ; x = centre, y = bas des roues. */
+function bus(x, y, s, { roll = 0, stop = 0 } = {}) {
+  at(x, y, s, () => {
+    c.fillStyle = 'rgb(0 0 0 / 35%)'; c.beginPath(); c.ellipse(0, 0, 330, 14, 0, 0, 7); c.fill(); c.fillStyle = '#0d9488'; rr(-330, -290, 660, 262, 34); c.fill(); c.fillStyle = '#f8fafc'; c.fillRect(-330, -118, 660, 20);
+    c.fillStyle = '#0f2f3a'; for (let i = 0; i < 5; i++) { rr(-300 + i * 108, -250, 94, 100, 12); c.fill(); } rr(246, -250, 76, 130, 14); c.fill(); c.fillStyle = 'rgb(255 255 255 / 20%)'; rr(148, -238, 6, 200, 3); c.fill();
+    ['#fcd9b8', '#e8b58f', '#fcd9b8', '#c68a5e'].forEach((p, i) => { c.fillStyle = p; c.beginPath(); c.arc(-252 + i * 108, -184, 23, 0, 7); c.fill(); c.fillStyle = COLORS[i + 1]; rr(-282 + i * 108, -164, 60, 15, 6); c.fill(); });
+    c.fillStyle = '#0b1220'; rr(130, -284, 180, 30, 8); c.fill(); c.fillStyle = GOLD; c.font = `800 24px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LIGNE 7', 220, -268); c.fillStyle = '#fef9c3'; rr(304, -78, 24, 26, 8); c.fill(); c.fillStyle = stop ? '#ef4444' : '#7f1d1d'; rr(-330, -82, 14, 34, 5); c.fill();
+    for (const wx of [-210, 206]) { c.fillStyle = '#0b1220'; c.beginPath(); c.arc(wx, -34, 38, 0, 7); c.fill(); c.fillStyle = '#94a3b8'; c.beginPath(); c.arc(wx, -34, 19, 0, 7); c.fill(); c.strokeStyle = '#0b1220'; c.lineWidth = 5; for (let k = 0; k < 3; k++) { const a = roll + (k * Math.PI) / 3; c.beginPath(); c.moveTo(wx - 19 * Math.cos(a), -34 - 19 * Math.sin(a)); c.lineTo(wx + 19 * Math.cos(a), -34 + 19 * Math.sin(a)); c.stroke(); } }
+  });
+}
+function arretbus(t, rev) {
+  street(2600);
+  c.fillStyle = '#475569'; for (const x of [92, 388]) c.fillRect(x, 1040, 14, 290); c.fillStyle = 'rgb(186 230 253 / 35%)'; c.fillRect(106, 1070, 282, 200); c.fillStyle = '#0d9488'; rr(66, 1018, 362, 34, 12); c.fill(); c.fillStyle = '#94a3b8'; rr(150, 1262, 200, 16, 6); c.fill(); person(214, 1330, 0.88, Math.PI, '#f472b6'); person(316, 1330, 0.82, Math.PI, '#a3e635');
+  c.strokeStyle = '#facc15'; c.lineWidth = 13; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i <= 14; i++) c.lineTo(20 + i * 75, i % 2 ? 1440 : 1372); c.stroke();
+  car(700, 1424, 440, RED, { blink: Math.floor(t * 2.4) % 2 }); if (rev) alpha(rev, () => { c.strokeStyle = '#f87171'; c.lineWidth = 12; rr(456, 1232, 488, 216, 40); c.stroke(); });
+  const k = out(seg(t, 1.2, 3.4)); bus(lerp(-420, 290, k), 1770, 0.98, { roll: k * 18, stop: k > 0.95 }); if (rev) bubble('Et moi, je vais où ?', 420, 1500, seg(t, 6.9, 7.2)); else bubble('Deux secondes !', 640, 1236, seg(t, 2.6, 2.9) * (1 - seg(t, 5, 5.2)));
+}
+function clignote(t, rev) {
+  street(2600); parked([[70, COLORS[1]], [1010, COLORS[2]]]);
+  const cyc = rev ? 9 : t % 2.6, sort = rev ? 0 : io(seg(cyc, 0.5, 1.1)) * (1 - io(seg(cyc, 1.8, 2.4))), b = Math.floor(t * 3.2) % 2;
+  car(540 + sort * 70, 1326 + sort * 92, 370, RED, { blink: rev && b, beam: sort > 0.4 ? 1 : 0 }); const frein = sort > 0.4 ? Math.sin(t * 60) * 4 : 0; car(200 + frein, 1640, 420, '#f8fafc', { beam: 1 });
+  if (!rev && sort > 0.4) { bubble('Hé !', 210, 1500, seg(cyc, 0.9, 1.1)); } if (rev) { if (b) for (const [x, y] of [[716, 1262]]) { const g = c.createRadialGradient(x, y, 6, x, y, 120); g.addColorStop(0, 'rgb(251 191 36 / 85%)'); g.addColorStop(1, 'rgb(251 191 36 / 0%)'); c.fillStyle = g; c.fillRect(x - 120, y - 120, 240, 240); } bubble('Ah, merci !', 230, 1500, seg(t, 6.9, 7.2)); }
+}
+function soleil(x, y, r, t) { at(x, y, 1, () => { const g = c.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 3); g.addColorStop(0, 'rgb(253 224 71 / 70%)'); g.addColorStop(1, 'rgb(253 224 71 / 0%)'); c.fillStyle = g; c.fillRect(-r * 3, -r * 3, r * 6, r * 6); c.strokeStyle = c.fillStyle = '#fde047'; c.lineWidth = r * 0.16; c.lineCap = 'round'; for (let i = 0; i < 10; i++) { const a = (i * Math.PI) / 5 + t * 0.5; c.beginPath(); c.moveTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3); c.lineTo(Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65); c.stroke(); } c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }); }
+function nuage(x, y, s, col = '#64748b') { at(x, y, s, () => { c.fillStyle = col; c.beginPath(); for (const [dx, dy, r] of [[-90, 0, 60], [-20, -40, 80], [70, -14, 66], [0, 16, 60]]) { c.moveTo(dx + r, dy); c.arc(dx, dy, r, 0, 7); } c.fill(); }); }
+/** Le bulletin : un écran avec la vraie rue, et le panneau « P » qui présente. n = numéro du tableau, u = temps dans ce tableau. */
+function meteo(t, n, u, lieu, etat, bg) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c4a6e'); g.addColorStop(1, '#0b1224'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgb(125 211 252 / 12%)'; c.lineWidth = 3; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(W / 2, 1500, 130 + i * 130, 60 + i * 100, 0, 0, 7); c.stroke(); }
+  c.save(); rr(70, 560, 940, 640, 40); c.clip(); c.translate(0, -290); sky = n === 1 ? 'nuit' : n === 2 ? 'soir' : 'jour'; street(n * 900 + 400);
+  const X = [130, 400, 670, 940];
+  if (n === 0) { X.forEach((x, i) => car(x, 1326, 250, COLORS[i])); soleil(270, 1000, 54, t); nuage(560, 1010, 0.8, '#e2e8f0'); c.strokeStyle = '#fde047'; c.lineWidth = 16; c.lineJoin = 'round'; nuage(840, 990, 0.8); c.beginPath(); c.moveTo(850, 1040); c.lineTo(812, 1100); c.lineTo(850, 1100); c.lineTo(818, 1160); c.stroke(); }
+  if (n === 1) { X.forEach((x, i) => car(x, 1326 - Math.abs(Math.sin(t * 13 + i)) * 5, 250, COLORS[i])); const k = (u % 1.7) / 1.7; car(lerp(-100, 1200, k), 1462, 280, '#f8fafc', { roll: k * 50, beam: 1 }); nuage(300, 930, 1.5, '#1e293b'); nuage(760, 910, 1.7, '#0f172a'); pluie(t); if (u % 1.4 < 0.14) { c.fillStyle = 'rgb(224 242 254 / 45%)'; c.fillRect(0, 800, W, 800); c.strokeStyle = '#fef08a'; c.lineWidth = 14; c.beginPath(); c.moveTo(560, 960); c.lineTo(500, 1080); c.lineTo(570, 1080); c.lineTo(510, 1220); c.stroke(); } }
+  if (n === 2) { X.forEach((x, i) => car(x, 1326, 250, COLORS[i + 2])); const x = lerp(-60, 860, seg(u, 0, 3.4)); car(x, 1462, 290, '#f8fafc', { roll: x / 22, beam: 1 }); c.fillStyle = 'rgb(203 213 225 / 62%)'; c.fillRect(0, 800, W, 800); for (let i = 0; i < 7; i++) { c.globalAlpha = 0.5; nuage(((i * 230 + t * 60) % 1500) - 200, 950 + (i % 4) * 130, 2, '#e2e8f0'); } c.globalAlpha = 1; bubble('Allô ?', Math.max(210, Math.min(800, x)), 1330, seg(u, 1.2, 1.5)); }
+  if (n === 3) { X.forEach((x, i) => { if (i !== 2) car(x, 1326, 250, COLORS[i]); }); const pris = io(seg(u, 1.4, 2.3)), gris = seg(u, 2.2, 2.6); if (gris < 1) { soleil(670, 990, 70, t); c.save(); c.globalAlpha = 0.35 * (1 - gris); c.fillStyle = '#fef08a'; c.beginPath(); c.moveTo(630, 1040); c.lineTo(710, 1040); c.lineTo(810, 1336); c.lineTo(530, 1336); c.fill(); c.restore(); } if (pris > 0) car(lerp(-100, 670, pris), lerp(1450, 1326, io(seg(u, 1.95, 2.3))), 250, '#f97316', { roll: pris * 40, beam: pris < 1 ? 1 : 0 }); alpha(gris, () => { c.fillStyle = 'rgb(15 23 42 / 45%)'; c.fillRect(0, 800, W, 800); nuage(lerp(1200, 690, out(gris)), 980, 1.7, '#475569'); }); const q = seg(u, 0.3, 2.6); car(lerp(-250, 330, q), 1476, 280, '#f8fafc', { roll: q * 25, beam: 1 }); }
+  if (n === 4) { X.forEach((x, i) => { if (i !== 2) car(x, 1326, 250, COLORS[i]); }); soleil(250, 970, 80, t); quitte(t, 14.8, 670, RED); rentre(t, 15.8, 670, '#f8fafc'); if (u < 0.9) bubble('Je pars !', 670, 1210, seg(u, 0.1, 0.3)); if (t > 17.2) bubble('Merci !', 670, 1210, seg(t, 17.2, 17.4)); }
+  c.restore(); c.strokeStyle = '#7dd3fc'; c.lineWidth = 10; rr(70, 560, 940, 640, 40); c.stroke();
+  pill('● MÉTÉO DU PARKING', W / 2, 190, 1, { bg: '#0369a1', size: 44 }); if (lieu) { pill(lieu, 705, 1330, seg(u, 0.1, 0.4), { bg: '#fff', color: INK, size: 52 }); pill(etat, 705, 1462, seg(u, 0.6, 0.9), { bg, size: 60 }); }
+  panneau(270, 1900, 0.9, { t, talk: n !== 3 || u < 1.9 || u > 2.3, mood: n === 1 || (n === 3 && u > 2.2) ? -1 : 1, look: u < 0.8 ? 0 : 0.8 }); at(270, 1650, 0.9, () => { c.fillStyle = '#ef4444'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-62, -34); c.lineTo(-62, 34); c.lineTo(62, -34); c.lineTo(62, 34); c.fill(); c.beginPath(); c.arc(0, 0, 16, 0, 7); c.fill(); });
+}
+/** La voiture du retour de week-end : coffre de toit, valises qui débordent et poisson rouge à l'arrière. */
+function chargee(x, y, w, { roll = 0, beam = 0, t = 0, blink = 0 } = {}) {
+  const b = Math.sin(t * 9) * 2 * beam; at(x, y - b, w / 160, () => { c.translate(-80, -61); c.lineCap = 'round'; const L = [['#b45309', 38, -20, 30, 22], ['#0d9488', 70, -26, 34, 28], ['#db2777', 44, -40, 26, 19]]; for (const [col, lx, ly, lw, lh] of L) { c.fillStyle = col; rr(lx, ly, lw, lh, 5); c.fill(); c.fillStyle = 'rgb(255 255 255 / 30%)'; c.fillRect(lx + lw * 0.45, ly, 4, lh); } c.fillStyle = '#facc15'; c.beginPath(); c.arc(82, -36, 10, 0, 7); c.fill(); c.strokeStyle = '#f97316'; c.lineWidth = 2; c.beginPath(); c.moveTo(73, -40); c.quadraticCurveTo(82, -32, 91, -40); c.stroke(); c.strokeStyle = '#0b1220'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(34, 6); c.lineTo(42, -46); c.moveTo(108, 6); c.lineTo(98, -30); c.stroke(); c.fillStyle = '#0b1220'; rr(34, 1, 78, 4, 2); c.fill(); });
+  car(x, y - b, w, '#2563eb', { roll, beam, blink }); at(x, y - b, w / 160, () => { c.translate(-80, -61); c.fillStyle = 'rgb(186 230 253 / 90%)'; c.beginPath(); c.arc(47, 14, 7.5, 0, 7); c.fill(); c.fillStyle = '#f97316'; const f = Math.sin(t * 3) * 2; c.beginPath(); c.ellipse(47 + f, 15, 3.6, 2.3, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(44 + f, 15); c.lineTo(40.5 + f, 12.5); c.lineTo(40.5 + f, 17.5); c.fill(); for (const [ex, col] of [[64, '#fcd9b8'], [86, '#fcd9b8']]) { c.fillStyle = col; c.beginPath(); c.arc(ex, 16, 5.6, 0, 7); c.fill(); c.fillStyle = '#3f2a1d'; c.beginPath(); c.arc(ex, 14.6, 5.8, Math.PI, 0); c.fill(); c.strokeStyle = INK; c.lineWidth = 1; for (const d of [-2, 2.4]) { c.beginPath(); c.arc(ex + d, 16.4, 1.3, 0.2, Math.PI - 0.2); c.stroke(); } } });
+}
+function dodo(x, y, t) { c.fillStyle = '#e0f2fe'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < 3; i++) { const k = (t * 0.5 + i / 3) % 1; alpha(Math.sin(k * Math.PI), () => { c.font = `900 ${44 + k * 44}px ${F}`; c.fillText('z', x + k * 90 + Math.sin(k * 7) * 14, y - k * 190); }); } }
+function maison(x, y) { c.fillStyle = '#7c2d12'; c.fillRect(x - 190, y - 420, 380, 420); c.fillStyle = '#451a03'; c.beginPath(); c.moveTo(x - 226, y - 414); c.lineTo(x, y - 570); c.lineTo(x + 226, y - 414); c.fill(); c.fillStyle = '#fde68a'; for (const d of [-120, 50]) { rr(x + d, y - 360, 74, 86, 8); c.fill(); } rr(x - 120, y - 190, 74, 86, 8); c.fill(); c.fillStyle = '#15803d'; rr(x + 34, y - 210, 104, 210, 10); c.fill(); c.fillStyle = GOLD; c.beginPath(); c.arc(x + 120, y - 104, 8, 0, 7); c.fill(); }
+/** Le quartier vu du dessus, façon plan : une seule voiture dorée. */
+function quartier(t, k) {
+  c.fillStyle = '#dbe4ee'; c.fillRect(0, 0, W, H); c.fillStyle = '#bbf7d0'; rr(60, 1330, 400, 420, 40); c.fill(); c.fillStyle = '#c7d2e0'; for (const [x, y, w, h] of [[60, 560, 400, 250], [640, 560, 380, 250], [60, 1010, 400, 220], [640, 1010, 380, 220], [640, 1330, 380, 420]]) { rr(x, y, w, h, 26); c.fill(); } c.fillStyle = '#fff'; c.fillRect(470, 0, 160, H); c.fillRect(0, 820, W, 180); c.fillRect(0, 1240, W, 80);
+  c.fillStyle = '#94a3b8'; for (let y = 20; y < H; y += 90) c.fillRect(546, y, 8, 44); const d = (y) => ((y + t * 150) % 2300) - 200; dessus(590, 1900 - d(300), '#94a3b8', 0.6); dessus(510, d(1100), '#94a3b8', 0.6, 1); for (const [x, col] of [[860, '#64748b']]) at(x, 960, 1, () => dessus(0, 0, col, 0.6), Math.PI / 2);
+  const p = 1 + 0.06 * Math.sin(t * 5); alpha(k, () => { const g = c.createRadialGradient(330, 915, 20, 330, 915, 260 * p); g.addColorStop(0, 'rgb(245 158 11 / 75%)'); g.addColorStop(1, 'rgb(245 158 11 / 0%)'); c.fillStyle = g; c.fillRect(60, 640, 540, 540); }); at(330, 915, lerp(0.6, 1.5, back(cl(k))), () => dessus(0, 0, k > 0 ? '#fbbf24' : '#94a3b8', 0.8), Math.PI / 2);
+}
+
+Object.assign(VIDEOS, {
+  // question de code (article R417-10) : l'arrêt de bus
+  arretbus: question({ q: ['Sur l\'arrêt de bus,', 'juste pour déposer', 'quelqu\'un ?'], ch: ['OK', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Même pour un simple arrêt.', 'La place est au bus.'], pv: '35 €', pont: ['Le bus, lui,', 'n\'a nulle part', 'où aller.'], scene: arretbus, at: [880, 1080], sky: 'jour', fin: 'Honnêtement, ça t\'est arrivé ?' }),
+
+  // humour : le bulletin météo des places de parking
+  meteo: { dur: 25.2, draw(t) {
+    if (t < 17.7) {
+      const T = [[0, null, '', ''], [3.4, 'CENTRE-VILLE', '0 place', RED], [6.8, 'QUARTIER GARE', 'On ne voit rien', '#475569'], [10.1, 'DEVANT CHEZ TOI', 'Ah ! Une place', GREEN], [14, 'DEMAIN', 'Grand soleil', '#d97706']]; let n = T.findIndex(([a]) => a > t); n = (n < 0 ? T.length : n) - 1; const u = t - T[n][0], perdu = n === 3 && u > 2.3; meteo(t, n, u, T[n][1], perdu ? 'Trop tard' : T[n][2], perdu ? RED : T[n][3]);
+      const l = [[0.1, 3.4, ['Bonsoir ! Voici', 'la météo du', 'stationnement.']], [3.5, 6.8, ['Avis de', 'tempête.']], [6.9, 10.1, ['Épais', 'brouillard.']], [10.2, 12.4, ['Une belle', 'éclaircie !']], [12.45, 14, ['Trop tard,', 'elle est passée.']], [14.1, 17.7, ['Un voisin', 'a prévenu', 'qu\'il partait.']]].find(([a, b]) => t >= a && t < b); if (l) caption(l[2], l[2].length > 2 ? 295 : 330, t, l[0], l[1], { size: l[2].length > 2 ? 84 : 104 });
+    } else { principe(t, 17.7, 20.4); fin(t, 20.3, ['Et chez toi,', 'quel temps il fait ?']); }
+    [3.4, 6.8, 10.1, 14, 17.7].forEach((a) => wipe(t, a));
+  } },
+
+  // histoire : le retour de week-end, la voiture pleine à craquer
+  dimanche: { dur: 25, draw(t) {
+    if (t < 11) {
+      const cam = 520 * t; street(cam); if (t > 2.4) row(cam); chargee(520 + Math.sin(t * 1.2) * 20, 1560, 620, { roll: cam / 26, beam: 1, t }); if (t > 2.6 && t < 7.9) dodo(560, 1290, t); const h = t < 5.4 ? '21 h 04' : t < 6.4 ? '21 h 11' : t < 7.2 ? '21 h 18' : '21 h 26'; clock(h, 1);
+      if (t > 5.4 && t < 7.9) { const n = t < 6.1 ? 1 : t < 6.8 ? 2 : 3; pill(n === 1 ? '1er tour' : `${n}e tour`, W / 2, 720, seg(t, [5.4, 6.1, 6.8][n - 1], [5.6, 6.3, 7][n - 1]), { bg: GOLD, color: INK, size: 64 }); } if (t > 8.2) bubble('Encore ?', 200, 1375, seg(t, 8.5, 8.8));
+      const l = [[0.1, 2.7, ['Dimanche soir,', 'retour', 'de week-end.']], [2.8, 5.3, ['Le coffre est plein,', 'les enfants dorment.']], [5.4, 7.9, ['Et on tourne…']], [8, 11, ['Même le poisson', 'rouge s\'impatiente.']]].find(([a, b]) => t >= a && t < b); if (l) caption(l[2], 420, t, l[0], l[1], { size: 92 });
+    } else if (t < 18.6) {
+      street(5200); maison(540, 1318); car(90, 1326, 300, COLORS[1]); car(1000, 1326, 300, COLORS[2]); const go = io(seg(t, 13.9, 15.1)), k = io(seg(t, 14.7, 16.4)); if (t < 12.4) person(lerp(700, 560, seg(t, 11.1, 12.3)), 1340, 0.9, t * 9, '#34d399');
+      if (go < 1) car(540 + go * 1100, 1326 + 170 * io(seg(t, 13.9, 14.4)), 330, RED, { roll: go * 48, beam: t > 13 ? 1 : 0, blink: t > 13 && Math.floor(t * 3) % 2 }); if (k > 0) chargee(lerp(-420, 540, k), lerp(1560, 1330, io(seg(t, 15.8, 16.4))), lerp(560, 370, io(seg(t, 15.2, 16.4))), { roll: k * 40, beam: k < 1 ? 1 : 0, t }); if (t > 12.5 && t < 14) bubble('Je pars !', 540, 1180, seg(t, 12.5, 12.8)); if (t > 16.6) dodo(560, 1130, t); clock('21 h 27', 1);
+      const l = [[11.2, 14.4, ['Au même moment,', 'Nadia part travailler.']], [14.5, 16.9, ['La place est juste', 'devant la porte.']], [17, 18.6, ['Les enfants', 'n\'ont rien vu.']]].find(([a, b]) => t >= a && t < b); if (l) caption(l[2], 420, t, l[0], l[1], { size: 88 });
+    } else { principe(t, 18.6, 20.7); fin(t, 20.6, ['Ton pire retour', 'de week-end ?']); }
+    wipe(t, 11); wipe(t, 18.6);
+  } },
+
+  // l'appli : la carte de membre fondateur, ce qu'elle fait et ce qu'elle ne fait pas
+  numero: { dur: 23.8, draw(t) {
+    if (t < 6.3) {
+      navy(); const o = out(seg(t, 0.5, 1.5)), y = lerp(1330, 900, o), z = io(seg(t, 3.9, 4.4)); ticket(W / 2, y + Math.sin(t * 2) * 6, lerp(0.92, 1.12, z), 'N° ?', -0.04 * (1 - z)); if (z < 1) alpha(1 - z, () => { c.fillStyle = '#1d4ed8'; rr(90, 1180, 900, 520, 30); c.fill(); c.fillStyle = '#2563eb'; c.beginPath(); c.moveTo(90, 1700); c.lineTo(540, 1390); c.lineTo(990, 1700); c.fill(); c.strokeStyle = '#1e40af'; c.lineWidth = 8; c.beginPath(); c.moveTo(96, 1190); c.lineTo(540, 1480); c.lineTo(984, 1190); c.stroke(); });
+      if (t > 4.6) at(740, 1340, lerp(2.2, 1, out(seg(t, 4.6, 4.9))), () => alpha(seg(t, 4.6, 4.75), () => { c.strokeStyle = c.fillStyle = '#f87171'; c.lineWidth = 12; rr(-210, -78, 420, 156, 26); c.stroke(); c.font = `900 92px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('À TOI', 0, 6); }), -0.12);
+      caption(['Les 10 000 premiers', 'ont une carte', 'avec un numéro.'], 270, t, 0.2, 3.9, { size: 84 }); caption(['Le tien ne sera à', 'personne d\'autre.'], 320, t, 4, 6.3, { size: 88 });
+    } else if (t < 8.9) { quartier(t, seg(t, 6.9, 7.3)); NIGHT(); caption(['Dans l\'appli,', 'ta voiture', 'devient dorée.'], 280, t, 6.4, 8.9, { size: 92 }); }
+    else if (t < 12.6) { sky = 'jour'; street(1500); const fier = t < 10.9; bavarde(268, 1420, 500, '#fbbf24', { t, talk: t > 9.2 && t < 10.5, look: 1, mood: t > 11.2 ? -1 : 1 }); bavarde(812, 1420, 500, '#64748b', { t: t + 1.3, talk: t > 11 && t < 12, look: -1 }); if (fier) bulle(['Pardon, je suis', 'en or !'], 330, 1215, seg(t, 9.2, 9.5)); else bulle(['Et alors ?', 'Chacun son tour.'], 780, 1215, seg(t, 10.9, 11.2)); caption(['Aucune priorité.', 'Juste la fierté.'], 420, t, 9, 12.6, { size: 100 }); }
+    else if (t < 15.9) { navy(); ticket(W / 2, 960 + Math.sin(t * 2) * 8, 1.05, 'N° ?', -0.05, Math.cos((1 - out(seg(t, 12.6, 13.5))) * Math.PI * 2)); pill('0 €', 800, 1330, seg(t, 14, 14.3), { bg: GREEN, size: 110 }); caption(['Elle ne s\'achète pas.', 'Tu la reçois', 'en t\'inscrivant.'], 300, t, 12.7, 15.9, { size: 84 }); }
+    else { principe(t, 15.9, 19.1); fin(t, 19, ['Ton numéro', 'porte-bonheur ?']); }
+    [6.3, 8.9, 12.6, 15.9].forEach((a) => wipe(t, a));
+  } },
+
+  // question de code (article R412-10) : partir sans clignotant
+  clignote: question({ q: ['Tu quittes ta place', 'sans clignotant.', 'Points perdus ?'], ch: ['0', '1', '3'], good: 2, rep: '3 POINTS', why: ['Le clignotant prévient', 'avant que tu bouges.'], pv: '35 €', pont: ['Prévenir les autres,', 'ça change tout.'], scene: clignote, at: [860, 1080], sky: 'soir', fin: ['Tu le mets', 'à chaque fois ?'] }),
+});
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));
