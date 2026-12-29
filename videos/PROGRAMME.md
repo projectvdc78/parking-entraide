@@ -23,7 +23,7 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Parkavoo, une place à vous 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
-Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 et 6 (en ligne) ; le reste ci-dessous. **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 20, 8, 25, 10, 30, 12, 35, 14, 15, 40 (jusqu'au 6 janvier, 19 h 22). Ensuite : 44, les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39, 41 à 43). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
+Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5, 6 et 20 (en ligne) ; le reste ci-dessous. **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 8, 25, 10, 30, 12, 35, 14, 15, 40 (jusqu'au 6 janvier, 19 h 22). Ensuite : 44 (le 7 janvier à 19 h 24 ; refusée par Buffer le 29 décembre, « maximum par jour (0) », à réessayer), 45, 47, 49, les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39, 41 à 43, 46, 48). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
 
 ### TikTok et Instagram
 
@@ -31,7 +31,7 @@ Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5 et 6 (
 - La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
 - Texte : la légende, puis « Parkavoo, une place à vous 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
-- Programmé : 1 à 14, du 26 décembre au 1er janvier. **La suite, à partir du 2 janvier : 16 à 12 h 30, 15 à 19 h 30**, puis à 19 h 30 toujours une question de code (20, 25, 30, 35, 40, 44, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (17, 18, 19, 21…).
+- Programmé : 1 à 16, du 26 décembre au 2 janvier. **La suite, à partir du 3 janvier : 17 à 12 h 30, 20 à 19 h 30**, puis à 19 h 30 toujours une question de code (25, 30, 35, 40, 44, 45, 47, 49, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (18, 19, 21…).
 
 ### Le dossier des vidéos (Google Drive)
 
@@ -78,6 +78,18 @@ Aucun commentaire. TikTok affichait encore zéro vue : à surveiller.
 
 Aucun commentaire. TikTok : les 4 vidéos sont bien sur le profil public, mais toujours sans vue ni J'aime. La 6 n'a presque pas démarré sur YouTube (8 h après sa sortie) : à revoir au relevé suivant.
 
+| Relevé du 28 décembre au soir | YouTube | Instagram (22 h 48) | TikTok (19 h 38) |
+|---|---|---|---|
+| 1 Encore un tour (l'appli) | pas mis à jour | 149 vues, 5 J'aime | 0 vue |
+| 2 Devant ton propre garage (code) | pas mis à jour | 106 vues, 0 J'aime | 0 vue |
+| 3 Les 3 types de conducteurs (humour) | pas mis à jour | 113 vues, 0 J'aime | 0 vue |
+| 4 Le téléphone au feu rouge (code) | pas mis à jour | 42 vues, 3 J'aime | 0 vue |
+| 5 La voiture qui pollue pour rien (écologie) | pas mis à jour | 4 vues, 0 J'aime | 0 vue |
+| 6 Combien de jours à la même place (code) | pas mis à jour | 46 vues, 0 J'aime | 0 vue |
+| 20 Place handicapée (code) | sortie à 19 h 11, 0 vue à 19 h 14 | | |
+
+Aucun commentaire. Pour YouTube, Buffer en était encore au relevé du 28 décembre à 3 h 27.
+
 ## Règles
 
 - Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**.
@@ -101,6 +113,9 @@ Aucun commentaire. TikTok : les 4 vidéos sont bien sur le profil public, mais t
 | Double file | R417-10 | 35 € |
 | Place de recharge sans recharger | R417-10 | 35 € |
 | Arrêt de bus, même pour déposer quelqu'un | R417-10 | 35 € |
+| Place de livraison, hors des heures indiquées sur place | R417-10 | 35 € |
+| Devant une bouche d'incendie | R417-11 | 135 € |
+| Dormir dans sa voiture bien garée | pas interdit par le Code ; des villes l'interdisent (Paris) | souvent 35 € dans ces villes |
 | Quitter sa place sans clignotant | R412-10 | 35 € et 3 points |
 | Contresens du stationnement | R417-1 | 35 € |
 | Plus de 7 jours au même endroit | R417-12 | 35 € |
@@ -113,7 +128,7 @@ Aucun commentaire. TikTok : les 4 vidéos sont bien sur le profil public, mais t
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
@@ -143,7 +158,7 @@ Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, 
 - [x] Appli : reconnaître la voiture grâce à la couleur, au modèle et à la plaque
 - [x] Devinette : « On me cherche tous les soirs, qui suis-je ? »
 
-Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choix du propriétaire). Sujets à vérifier sur deux sources avant usage : ouvrir sa portière sans regarder (R417-7, 11 €, les passagers aussi : montant trouvé dans une seule source), place de livraison (R417-10, 35 €, sauf horaires fixés par la mairie), devant une bouche d'incendie (R417-11, 135 €, vérifié), sortie de stationnement et priorité.
+Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choix du propriétaire). Sujets à vérifier sur deux sources avant usage : ouvrir sa portière sans regarder (R417-7, 11 €, les passagers aussi : montant trouvé dans une seule source), sortie de stationnement et priorité.
 
 **Jour 5**
 - [x] Question : s'arrêter sur un arrêt de bus pour déposer quelqu'un ? (vérifié)
@@ -153,11 +168,11 @@ Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choi
 - [x] Deuxième question de code : quitter sa place sans clignotant, combien de points ? (vérifié)
 
 **Jour 6**
-- [ ] Question : dormir dans sa voiture garée ? (à vérifier)
-- [ ] Humour : le clignotant qui espère
-- [ ] Deuxième question de code (à vérifier)
-- [ ] Appli : noter le conducteur après l'échange
-- [ ] Vrai ou faux, deuxième partie (à vérifier)
+- [x] Question : dormir dans sa voiture garée ? (vérifié)
+- [x] Humour : le clignotant qui espère
+- [x] Deuxième question de code : la place de livraison (vérifié)
+- [x] Appli : noter le conducteur après l'échange
+- [x] Vrai ou faux, deuxième partie (vérifié)
 
 **Jour 7**
 - [ ] Question : à quoi sert le disque bleu ? (à vérifier)
