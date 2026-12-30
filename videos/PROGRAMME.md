@@ -15,6 +15,8 @@
 
 ## Publier sur YouTube, TikTok et Instagram avec Buffer
 
+**Depuis le 29 décembre 2026, Buffer gratuit ne publie plus tout seul sur YouTube** ([page d'aide de Buffer](https://support.buffer.com/en-us/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)) : limite « temporaire », sans date de fin. La n° 8 a échoué le 29 au soir, et les huit Shorts encore dans la file (25, 10, 30, 12, 35, 14, 15, 40) vont échouer aussi. Toute création ou modification est refusée (« maximum par jour (0) »). Restent : YouTube Studio (le propriétaire programme lui-même, dossier Drive `1_xtzHQr1tcIOKwOVPIg7YxHHACB-ZF8G`, 17 vidéos), « Notify Me » ou l'offre payante. S'il passe par YouTube Studio, vider la file YouTube de Buffer pour éviter les doublons. TikTok et Instagram ne sont pas touchés. Ce qui suit sur YouTube vaut pour le jour où Buffer le permettra de nouveau.
+
 Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule, sans lui redemander à chaque fois. La chaîne « Parkavoo » est reliée à son compte Buffer. Depuis le 25 décembre au soir, les comptes `parkavoo` de TikTok et d'Instagram aussi : **deux vidéos par jour** sur chacun, à sa demande.
 
 1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
@@ -24,6 +26,8 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
 Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5, 6 et 20 (en ligne) ; le reste ci-dessous. **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 8, 25, 10, 30, 12, 35, 14, 15, 40 (jusqu'au 6 janvier, 19 h 22). Ensuite : 44 (le 7 janvier à 19 h 24 ; refusée par Buffer le 29 décembre, « maximum par jour (0) », à réessayer), 45, 47, 49, les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39, 41 à 43, 46, 48). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
+
+**Mêmes vidéos sur les trois applis (demandé par le propriétaire le 29 décembre) :** autant de vidéos, et les mêmes, sur YouTube, TikTok et Instagram, au rythme le plus élevé possible, donc deux par jour. Buffer gratuit reste à un Short par 24 heures. La deuxième vidéo YouTube (12 h 30) passe par YouTube Studio, si le propriétaire veut bien la programmer lui-même (proposé le 29 décembre, réponse à venir). Dossier Drive `1_xtzHQr1tcIOKwOVPIg7YxHHACB-ZF8G`, copies des n° 7, 9, 11, 13, 16, 17, 18, 19 (une par jour, du 30 décembre au 6 janvier). Pour que les trois comptes aient les mêmes vidéos le 6 janvier au soir, programmer sur TikTok et Instagram : 3 janvier 17 et 25 (déjà programmées) ; 4 janvier 18 et 30 ; 5 janvier 19 et 35 ; 6 janvier 20 et 40 (12 h 30 et 19 h 30). Vérifier sur la page de la chaîne que les vidéos de Studio sont sorties. Ne pas remettre dans Buffer YouTube une vidéo déjà passée par Studio.
 
 ### TikTok et Instagram
 
@@ -89,6 +93,18 @@ Aucun commentaire. TikTok : les 4 vidéos sont bien sur le profil public, mais t
 | 20 Place handicapée (code) | sortie à 19 h 11, 0 vue à 19 h 14 | | |
 
 Aucun commentaire. Pour YouTube, Buffer en était encore au relevé du 28 décembre à 3 h 27.
+
+| Relevé du 29 au 30 décembre | YouTube (chaîne, 30, 7 h 09 ; * Buffer, 29, 9 h 03) | Instagram (29, 22 h 55) | TikTok (29, 18 h 40) |
+|---|---|---|---|
+| 1 Encore un tour | 1 060* vues, 12 J'aime | 149, 5 | 0 |
+| 2 Garage (code) | 1 166*, 6 | 106, 0 | 0 |
+| 3 Les 3 conducteurs | 639, 5 | 113, 0 | 0 |
+| 4 Téléphone (code) | 1 169*, 15 | 42, 3 | 0 |
+| 5 La voiture qui pollue | 321, 2 | 14, 1 | 0 |
+| 6 Même place (code) | 1, 1 | 109, 0 | 0 |
+| 7 Le petit geste | pas sortie | 6, 0 | 0 |
+| 8 Double file (code) | échec Buffer | 11, 0 | pas de relevé |
+| 20 Place handicapée (code) | 287, 1 | pas sortie | pas sortie |
 
 ## Règles
 
@@ -175,11 +191,11 @@ Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choi
 - [x] Vrai ou faux, deuxième partie (vérifié)
 
 **Jour 7**
-- [ ] Question : à quoi sert le disque bleu ? (à vérifier)
-- [ ] Humour : si chercher une place était un jeu vidéo
-- [ ] Deuxième question de code (à vérifier)
-- [ ] Appli : inviter ses voisins pour que ça marche dans sa rue
-- [ ] Résumé : Parkavoo expliqué en quinze secondes
+- [x] Question : la zone bleue sans disque (vérifié)
+- [x] Humour : si chercher une place était un jeu vidéo
+- [x] Deuxième question de code : ouvrir sa portière sans regarder, 11 € (vérifié)
+- [x] Appli : inviter ses voisins pour que ça marche dans sa rue
+- [x] Résumé : Parkavoo expliqué en quinze secondes
 
 **En réserve**
 - [ ] Calcul : dix minutes par jour à chercher, ça fait combien par an ?
