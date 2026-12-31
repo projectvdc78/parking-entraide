@@ -794,4 +794,68 @@ Object.assign(VIDEOS, {
     if (t >= 2.2 && t < 17.3) chrono(t, 2.2); [2.2, 6, 9.8, 13.2, 17.3].forEach((a) => wipe(t, a));
   } },
 });
+// ---------- lot 9 (31 décembre) ----------
+/** Il raye la voiture garée, puis file : la rayure et l'autocollant « oups ». */
+function fuite(t, rev) {
+  street(2700); parked([[1080, COLORS[1]]]); const hit = seg(t, 1.5, 1.8), go = io(seg(t, 2.8, 5)), sh = hit > 0 && hit < 1 ? Math.sin(t * 90) * 9 : 0; car(700 + sh, 1334, 440, '#0ea5e9', { blink: t > 1.6 && Math.floor(t * 4) % 2 });
+  if (hit > 0) { c.strokeStyle = '#f8fafc'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); for (const [dx, dy] of [[0, 0], [16, 15], [-8, 30]]) { c.moveTo(505 + dx + sh, 1262 + dy); c.lineTo(505 + dx + 92 * hit + sh, 1250 + dy); } c.stroke(); }
+  const x = t < 2.8 ? lerp(-280, 330, out(seg(t, 0.2, 1.6))) : lerp(330, W + 420, go); if (go < 1) car(x, t < 2.8 ? 1500 : lerp(1500, 1560, go), 440, RED, { roll: x / 40, beam: 1 }); if (t > 1.6 && t < 2.7) bubble('Scrrrtch !', 420, 1170, seg(t, 1.6, 1.8)); if (t > 3 && t < 5.1) bubble('Personne n\'a vu…', Math.max(330, Math.min(720, x)), 1390, seg(t, 3, 3.2));
+  if (rev && t < 9.2) { const k = seg(t, 6.6, 6.9); at(720, 1150, 1.05 * back(k), () => { c.fillStyle = '#fef9c3'; rr(-170, -95, 340, 190, 14); c.fill(); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 44px ${F}`; c.fillText('Désolé pour', 0, -44); c.fillText('la rayure !', 0, 8); c.font = `600 36px ${F}`; c.fillText('Mon numéro : …', 0, 60); }, -0.05); }
+}
+/** « C'est MA place ! » : la maison, son habitant, et la voiture du voisin garée devant. */
+function devantchezmoi(t, rev) {
+  street(4100); maison(300, 1322); car(600, 1400, 480, RED, { beam: t < 1.4 ? 1 : 0, roll: 0 }); person(900, 1400, 1.05, rev ? Math.PI : t * 7, '#f59e0b'); if (!rev && t > 1) bubble('C\'est MA place !', 740, 1180, seg(t, 1, 1.3)); if (rev && t < 9.2) bubble('Ah bon ?', 860, 1180, seg(t, 6.8, 7.1));
+}
+/** Un grand compteur au milieu de l'écran. */
+function compteur(s, y, u, col = GOLD, z = 250) { at(W / 2, y, back(seg(u, 0, 0.35)), () => { c.shadowColor = 'rgb(0 0 0 / 45%)'; c.shadowBlur = 40; c.font = `900 ${z}px ${F}`; while (c.measureText(s).width > 940) c.font = `900 ${--z}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, 0, 0); }); }
+/** Fourgon d'artisan : un camion repeint, une échelle sur le toit. */
+function fourgon(x, y, s, roll = 0) { camion(x, y, s, { roll }); at(x, y, s, () => { c.fillStyle = '#f8fafc'; rr(-240, -280, 325, 136, 10); c.fill(); c.fillStyle = '#1d4ed8'; c.font = `900 58px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PLOMBIER', -86, -212, 290); c.strokeStyle = '#facc15'; c.lineWidth = 9; c.beginPath(); c.moveTo(-250, -318); c.lineTo(80, -318); c.moveTo(-250, -346); c.lineTo(80, -346); for (let i = -230; i < 80; i += 44) { c.moveTo(i, -318); c.lineTo(i, -346); } c.stroke(); }); }
+/** La cuisine qui prend l'eau : n = niveau de 0 à 1. */
+function cuisine(t, n, mood) {
+  c.fillStyle = '#7c2d12'; c.fillRect(0, 0, W, H); c.fillStyle = '#c2703d'; for (let y = 760; y < 1330; y += 95) for (let x = (y / 95) % 2 < 1 ? 0 : 60; x < W; x += 120) { rr(x + 4, y + 4, 112, 87, 8); c.fill(); } c.fillStyle = '#b45309'; c.fillRect(0, 1620, W, 300); c.fillStyle = '#0f766e'; rr(90, 1200, 560, 440, 20); c.fill(); c.fillStyle = '#e2e8f0'; rr(60, 1160, 620, 60, 14); c.fill(); c.strokeStyle = '#64748b'; c.lineWidth = 34; c.lineCap = 'round'; c.beginPath(); c.moveTo(370, 1160); c.lineTo(370, 1010); c.quadraticCurveTo(370, 940, 450, 940); c.quadraticCurveTo(520, 940, 520, 1010); c.stroke();
+  c.fillStyle = '#38bdf8'; for (let i = 0; i < 9; i++) { const k = (t * 0.9 + i / 9) % 1, a = -2.8 + rnd(i) * 2.5; at(370 + Math.cos(a) * 330 * k, 1080 + Math.sin(a) * 200 * k + 460 * k * k, 1, () => { c.beginPath(); c.arc(0, 0, 15, 0, 7); c.fill(); }); }
+  person(850, 1640, 1.7, Math.PI, '#db2777'); const y = lerp(1700, 1400, n); alpha(0.72, () => { c.fillStyle = '#0ea5e9'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 30) c.lineTo(x, y + Math.sin(x / 90 + t * 3) * 12); c.lineTo(W, H); c.fill(); }); if (n > 0.3) at(230 + 40 * Math.sin(t), y - 6 + Math.sin(230 / 90 + t * 3) * 12, 1.5, () => { c.fillStyle = '#facc15'; c.beginPath(); c.ellipse(0, -22, 52, 30, 0, 0, 7); c.fill(); c.beginPath(); c.arc(42, -62, 28, 0, 7); c.fill(); c.fillStyle = '#ea580c'; c.beginPath(); c.moveTo(66, -68); c.lineTo(94, -58); c.lineTo(66, -50); c.fill(); c.fillStyle = INK; c.beginPath(); c.arc(50, -68, 5, 0, 7); c.fill(); });
+}
+
+Object.assign(VIDEOS, {
+  // question de code (article L231-1, délit de fuite) : partir après avoir rayé une voiture garée
+  fuite: question({ q: ['Tu rayes une voiture', 'garée et tu pars.', 'Tu risques quoi ?'], ch: ['UNE AMENDE', 'LA PRISON'], good: 1, rep: 'LA PRISON', why: ['Délit de fuite : jusqu\'à 3 ans,', '75 000 € et 6 points.'], pont: ['Laisse un mot,', 'avec ton nom', 'et ton numéro.'], scene: fuite, sky: 'soir', fin: 'On t\'a déjà fait le coup ?' }),
+
+  // question de code : la rue devant chez soi n'est à personne
+  devant: question({ tag: 'LE SAVAIS-TU ?', q: ['La place dans la rue,', 'devant chez toi,', 'elle est à toi ?'], ch: ['OUI', 'NON'], good: 1, rep: 'NON', why: ['La rue est à tout le monde,', 'même devant ta porte.'], pont: ['Alors, on', 's\'entraide', 'entre voisins ?'], scene: devantchezmoi, sky: 'jour', fin: 'Ton voisin le sait, lui ?' }),
+
+  // le calcul : 10 min × 365 = 3 650 min, soit 60 h 50, environ 2 jours et demi
+  calcul: { dur: 24.6, draw(t) {
+    if (t < 3.4) { const cam = 620 * t; street(cam); row(cam); car(470, 1550, 440, RED, { roll: cam / 26, beam: 1 }); caption(['Tu cherches une place', 'dix minutes par jour ?'], 330, t, 0.1, 3.4, { size: 88 }); compteur('10 min', 780, t - 1.2); }
+    else if (t < 8) { rayons(t); caption(['En un an, ça fait…'], 330, t, 3.5, 8, { size: 96 }); const k = out(seg(t, 4, 6.2)); compteur(`${Math.round(60 * k)} h`, 760, t - 3.8, '#fff', 380); pill('10 min × 365 jours', W / 2, 1060, seg(t, 4.2, 4.5), { bg: '#0b0420', size: 60 }); if (t > 6.2) caption(['Deux jours et demi', 'sans dormir !'], 1240, t, 6.3, 8, { size: 92, color: GOLD }); }
+    else if (t < 12.6) { rayons(t); caption(['Soit trente films', 'au cinéma.'], 300, t, 8.1, 12.6, { size: 100 }); const n = Math.floor(30 * seg(t, 8.4, 11)); for (let i = 0; i < n; i++) at(180 + (i % 6) * 144, 640 + Math.floor(i / 6) * 150, 1, () => { c.fillStyle = '#0b1220'; rr(-60, -52, 120, 104, 12); c.fill(); c.fillStyle = '#fff'; for (let j = 0; j < 4; j++) { c.fillRect(-50 + j * 28, -46, 16, 12); c.fillRect(-50 + j * 28, 34, 16, 12); } c.fillStyle = GOLD; c.beginPath(); c.moveTo(-14, -22); c.lineTo(24, 0); c.lineTo(-14, 22); c.fill(); }); if (t > 11) caption(['Pour tourner en rond.'], 1490, t, 11.1, 12.6, { size: 96, color: GOLD }); }
+    else if (t < 16) principe(t, 12.6, 16); else if (t < 19.6) { swap(t - 16); caption(['Moins de tours,', 'plus de temps', 'pour toi.'], 340, t, 16.2, 19.5, { size: 96 }); }
+    fin(t, 19.5, ['Tu ferais quoi', 'de ces 60 heures ?']); [3.4, 8, 12.6, 16].forEach((a) => wipe(t, a));
+  } },
+
+  // histoire (drôle) : le plombier tourne, l'eau monte
+  plombier: { dur: 26, sky: 'jour', draw(t) {
+    const rue = (a, h, b) => { const u = t - a, cam = 640 * u + a * 300; street(cam); row(cam); fourgon(500, 1580, 1.25, cam / 40); clock(h, seg(u, 0.1, 0.3)); if (b) bubble(b, 640, 1130, seg(u, 0.7, 1)); };
+    if (t < 3.4) { cuisine(t, 0.05); clock('9 h 00', seg(t, 0.1, 0.4)); caption(['Une fuite d\'eau !', 'Le plombier arrive.'], 420, t, 0.2, 3.4, { size: 90 }); }
+    else if (t < 6.6) { rue(3.4, '9 h 05', 'Je me gare !'); caption(['Enfin, il arrive', 'dans la rue.'], 420, t, 3.6, 6.6, { size: 90 }); }
+    else if (t < 9.4) { cuisine(t, 0.5); clock('9 h 20', seg(t, 6.7, 7)); caption(['Il cherche', 'une place.'], 420, t, 6.8, 9.4, { size: 96 }); }
+    else if (t < 12) { rue(9.4, '9 h 35', 'Encore un tour…'); caption(['Il cherche toujours.'], 440, t, 9.6, 12, { size: 92 }); }
+    else if (t < 14.8) { cuisine(t, 1); clock('9 h 50', seg(t, 12.1, 12.4)); caption(['Là, il faudrait', 'plutôt un maître nageur.'], 420, t, 12.2, 14.8, { size: 88 }); }
+    else if (t < 18) principe(t, 14.8, 18);
+    else { street(1500); parked([[110, COLORS[1]]]); const go = io(seg(t, 18, 19.2)), k = io(seg(t, 18.8, 20.2)); if (go < 1) car(620 + go * 900, 1326 + 170 * io(seg(t, 18, 18.5)), 330, '#7c3aed', { roll: go * 40, beam: 1 }); fourgon(lerp(-420, 620, k), lerp(1540, 1326, io(seg(t, 19.4, 20.2))), 0.95, k * 30); caption(['Une voisine part,', 'il prend la place.'], 380, t, 18.2, 21, { size: 96 }); fin(t, 20.9, ['À qui c\'est', 'déjà arrivé ?']); }
+    [3.4, 6.6, 9.4, 12, 14.8, 18].forEach((a) => wipe(t, a));
+  } },
+
+  // la place parle, deuxième épisode : ses trois sortes de conducteurs
+  vieplace2: { dur: 25.4, sky: 'soir', draw(t) {
+    const place = (o) => { street(5200); parked([[90, COLORS[1]], [990, COLORS[2]]]); panneau(540, 1322, 0.92, { t, ...o }); };
+    if (t < 3.6) { place({ talk: t < 3.2 }); caption(['Moi, la place,', 'je vois passer', 'tout le monde.'], 300, t, 0.1, 3.6, { size: 90 }); }
+    else if (t < 7) { const u = t - 3.6, k = out(seg(u, 0, 1)); place({ mood: -1, talk: u < 2.6, look: 0 }); at(lerp(-300, 540, k), 1410, 1, () => car(0, 0, 400, '#0ea5e9', { roll: k * 20 }), -0.13); numero(1, 150, 330, 74, seg(u, 0.1, 0.4), BLUE); caption(['Celui qui se gare', 'de travers.'], 480, t, 3.8, 7, { size: 94 }); }
+    else if (t < 10.8) { const u = t - 7, x = 540 + 170 * Math.sin(u * 2.6); place({ mood: -1, talk: u < 3, look: Math.sin(u * 2.6) }); car(x, 1440, 380, '#facc15', { roll: x / 20, blink: Math.floor(t * 4) % 2 }); numero(2, 150, 330, 74, seg(u, 0.1, 0.4), BLUE); caption(['Celui qui fait', 'douze manœuvres.'], 480, t, 7.2, 10.8, { size: 94 }); pill(`${Math.min(12, 1 + Math.floor(u * 3.6))} / 12`, W / 2, 1620, seg(u, 0.3, 0.6), { bg: '#020617', size: 64 }); }
+    else if (t < 15) { const u = t - 10.8, go = io(seg(u, 2.4, 3.8)); place({ mood: 1, talk: u < 3.4, look: go }); if (go < 1) car(540 + go * 1000, 1326 + 170 * io(seg(u, 2.4, 2.9)), 340, RED, { roll: go * 40, beam: 1 }); if (u > 1.3 && u < 2.6) bubble('Je pars !', 540, 1210, seg(u, 1.3, 1.6)); numero(3, 150, 270, 74, seg(u, 0.1, 0.4), GREEN); caption(['Et mon préféré :', 'celui qui prévient', 'avant de partir.'], 372, t, 11, 15, { size: 82 }); coeur(850, 760 + 12 * Math.sin(t * 4), 1.5, seg(u, 0.5, 0.8)); }
+    else if (t < 18.4) principe(t, 15, 18.4);
+    else { place({ mood: 1, talk: t < 20 }); const k = io(seg(t, 18.4, 19.6)); car(lerp(-300, 540, k), lerp(1500, 1326, io(seg(t, 19, 19.6))), 330, '#f8fafc', { roll: k * 40, beam: k < 1 ? 1 : 0 }); caption(['Et je ne reste pas', 'seule longtemps.'], 330, t, 18.6, 20.6, { size: 90 }); fin(t, 20.5, ['Et toi, tu es', 'le 1, le 2 ou le 3 ?']); }
+    [3.6, 7, 10.8, 15, 18.4].forEach((a) => wipe(t, a));
+  } },
+});
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));

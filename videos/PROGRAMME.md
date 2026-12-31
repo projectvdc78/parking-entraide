@@ -27,7 +27,7 @@ Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publié
 
 Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5, 6 et 20 (en ligne) ; le reste ci-dessous. **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 8, 25, 10, 30, 12, 35, 14, 15, 40 (jusqu'au 6 janvier, 19 h 22). Ensuite : 44 (le 7 janvier à 19 h 24 ; refusée par Buffer le 29 décembre, « maximum par jour (0) », à réessayer), 45, 47, 49, les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39, 41 à 43, 46, 48). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
 
-**Mêmes vidéos sur les trois applis (demandé par le propriétaire le 29 décembre) :** autant de vidéos, et les mêmes, sur YouTube, TikTok et Instagram, au rythme le plus élevé possible, donc deux par jour. Buffer gratuit reste à un Short par 24 heures. La deuxième vidéo YouTube (12 h 30) passe par YouTube Studio, si le propriétaire veut bien la programmer lui-même (proposé le 29 décembre, réponse à venir). Dossier Drive `1_xtzHQr1tcIOKwOVPIg7YxHHACB-ZF8G`, copies des n° 7, 9, 11, 13, 16, 17, 18, 19 (une par jour, du 30 décembre au 6 janvier). Pour que les trois comptes aient les mêmes vidéos le 6 janvier au soir, programmer sur TikTok et Instagram : 3 janvier 17 et 25 (déjà programmées) ; 4 janvier 18 et 30 ; 5 janvier 19 et 35 ; 6 janvier 20 et 40 (12 h 30 et 19 h 30). Vérifier sur la page de la chaîne que les vidéos de Studio sont sorties. Ne pas remettre dans Buffer YouTube une vidéo déjà passée par Studio.
+**Mêmes vidéos sur les trois applis (demandé par le propriétaire le 29 décembre) :** autant de vidéos, et les mêmes, sur YouTube, TikTok et Instagram, au rythme le plus élevé possible, donc deux par jour. Buffer gratuit reste à un Short par 24 heures. La deuxième vidéo YouTube (12 h 30) passe par YouTube Studio, si le propriétaire veut bien la programmer lui-même (proposé le 29 décembre, réponse à venir). Dossier Drive `1_xtzHQr1tcIOKwOVPIg7YxHHACB-ZF8G`, copies des n° 7, 9, 11, 13, 16, 17, 18, 19 (une par jour, du 30 décembre au 6 janvier). Pour que les trois comptes aient les mêmes vidéos le 6 janvier au soir, programmer sur TikTok et Instagram : 3 janvier 17 et 25 (déjà programmées) ; 4 janvier 18 et 30 ; 5 janvier 19 et 35 (4 janvier : fait) ; 6 janvier 20 et 40 (12 h 30 et 19 h 30). Vérifier sur la page de la chaîne que les vidéos de Studio sont sorties. Ne pas remettre dans Buffer YouTube une vidéo déjà passée par Studio.
 
 ### TikTok et Instagram
 
@@ -106,6 +106,24 @@ Aucun commentaire. Pour YouTube, Buffer en était encore au relevé du 28 décem
 | 8 Double file (code) | échec Buffer | 11, 0 | pas de relevé |
 | 20 Place handicapée (code) | 287, 1 | pas sortie | pas sortie |
 
+| Relevé du 30 au 31 décembre | YouTube (chaîne, 31, 7 h 09 ; * Buffer, 30, 15 h 04) | Instagram (30, 23 h 01) | TikTok (30, 17 h 46) |
+|---|---|---|---|
+| 1 Encore un tour | 1 060* vues, 12 J'aime | 149, 5 | 0 |
+| 2 Garage (code) | 1 167*, 6 | 106, 0 | 0 |
+| 3 Les 3 conducteurs | 639, 5 | 113, 0 | 0 |
+| 4 Téléphone (code) | 1 170*, 15 | 42, 3 | 0 |
+| 5 La voiture qui pollue | 322, 3 | 14, 1 | 0 |
+| 6 Même place (code) | 1, 1 | 109, 0 | 0 |
+| 7 Le petit geste | pas sortie | 9, 0 | 0 |
+| 8 Double file (code) | échec Buffer | 27, 0 | 0 |
+| 9 Vrai ou faux | pas sortie | 0, 0 | 0 |
+| 10 Trottoir (code) | pas sortie | 7, 0 | pas de relevé |
+| 20 Place handicapée (code) | 344, 2 | pas sortie | pas sortie |
+
+TikTok : vraiment 0 vue, le propriétaire le voit aussi (30 décembre). Compte public créé le 25 décembre, vidéo 1 publique, ni bloquée ni en examen. Conseillé : TikTok Studio > Vérification du compte, et publier la n° 24 à la main pour comparer (ne pas la remettre dans Buffer TikTok si c'est fait).
+
+YouTube : le propriétaire veut une solution **automatique**. Metricool (20 publications par mois en gratuit) est relié à Claude depuis le 30 ou 31 décembre ; faire un essai avec une vidéo avant le reste, puis vider la file YouTube de Buffer. Buffer payant : environ 15 $ par mois (trois comptes).
+
 ## Règles
 
 - Chaque vidéo rappelle le principe : **celui qui part prévient celui qui cherche**.
@@ -140,11 +158,13 @@ Aucun commentaire. Pour YouTube, Buffer en était encore au relevé du 28 décem
 | Piste ou bande cyclable, même un simple arrêt | R417-11 | 135 € |
 | Téléphone en main, même au feu rouge | R412-6-1 | 135 € et 3 points |
 | Klaxon en ville sans danger immédiat | R416-1 | 35 € |
+| Délit de fuite, même pour une voiture garée rayée | L231-1 et Code pénal 434-10 | jusqu'à 3 ans de prison, 75 000 € et 6 points |
+| Place dans la rue devant chez soi | domaine public : pas de place réservée au riverain | aucune (sauf entrée de garage : 35 €) |
 | Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
@@ -197,7 +217,12 @@ Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choi
 - [x] Appli : inviter ses voisins pour que ça marche dans sa rue
 - [x] Résumé : Parkavoo expliqué en quinze secondes
 
+**Jour 8** (31 décembre ; le propriétaire a choisi le 30 décembre « 5 nouvelles par jour » jusqu'au 6 janvier)
+- [x] Question : rayer une voiture garée et partir, le délit de fuite (vérifié)
+- [x] Deuxième question : la place dans la rue devant chez soi, elle est à toi ? (vérifié ; étiquette « LE SAVAIS-TU ? », ce n'est pas le Code de la route)
+- [x] Calcul : dix minutes par jour à chercher, 60 h par an (10 × 365 = 3 650 min)
+- [x] Histoire drôle : le plombier cherche une place pendant que l'eau monte
+- [x] Histoire : la place parle, deuxième épisode (ses trois sortes de conducteurs)
+
 **En réserve**
-- [ ] Calcul : dix minutes par jour à chercher, ça fait combien par an ?
-- [ ] Histoire : l'artisan et ses rendez-vous
-- [ ] Histoire : la place parle, deuxième épisode
+- [ ] À trouver chaque matin, en suivant ce qui marche le mieux (les questions de code)
