@@ -15,19 +15,25 @@
 
 ## Publier sur YouTube, TikTok et Instagram avec Buffer
 
-**Depuis le 29 décembre 2026, Buffer gratuit ne publie plus tout seul sur YouTube** ([page d'aide de Buffer](https://support.buffer.com/en-us/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)) : limite « temporaire », sans date de fin. La n° 8 a échoué le 29 au soir, et les huit Shorts encore dans la file (25, 10, 30, 12, 35, 14, 15, 40) vont échouer aussi. Toute création ou modification est refusée (« maximum par jour (0) »). Restent : YouTube Studio (le propriétaire programme lui-même, dossier Drive `1_xtzHQr1tcIOKwOVPIg7YxHHACB-ZF8G`, 17 vidéos), « Notify Me » ou l'offre payante. S'il passe par YouTube Studio, vider la file YouTube de Buffer pour éviter les doublons. TikTok et Instagram ne sont pas touchés. Ce qui suit sur YouTube vaut pour le jour où Buffer le permettra de nouveau.
+**YouTube passe par Metricool, plus par Buffer** (Buffer gratuit n'y publie plus tout seul depuis le 29 décembre 2026 ; [page d'aide](https://support.buffer.com/en-us/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)). Le 1er janvier 2027, le propriétaire a choisi **« Gratuit, 20 vidéos par mois »** : une par jour à 19 h, du lundi au vendredi, 20 au maximum par mois civil, sans rien lui demander.
+
+- Marque Metricool 9403450, fuseau Europe/Paris, `createScheduledPost` : autoPublish, short, public, AUTOS_VEHICLES, pas pour les enfants, contenu IA déclaré. `media` : l'adresse publique du fichier envoyé à Buffer.
+- Janvier : 30 (le 1er, sortie), 35 (4), 8 (5), 40 (6), 15 (7), 12 (8), 44 (11), 10 (12), 45 (13), 14 (14), 60 (15), 47 (18), 50 (19), 55 (20), 52 (21), 56 (22), 61 (25), 49 (26). Les 27 et 28 sont gardés pour les deux meilleures nouvelles. Février se programme à partir du 27 janvier.
+- Chaque matin, vérifier avec `getScheduledPosts` que celle de la veille est sortie.
+
+Ce qui suit sur Buffer vaut pour TikTok et Instagram.
 
 Demandé par le propriétaire le 25 décembre : **une vidéo par jour**, publiée toute seule, sans lui redemander à chaque fois. La chaîne « Parkavoo » est reliée à son compte Buffer. Depuis le 25 décembre au soir, les comptes `parkavoo` de TikTok et d'Instagram aussi : **deux vidéos par jour** sur chacun, à sa demande.
 
 1. Regarder ce qui est déjà publié ou programmé (`list_posts`) : jamais deux fois la même vidéo.
-2. Compléter jusqu'à 10 vidéos en attente (le maximum de l'offre gratuite). **Buffer gratuit n'accepte qu'un Short par jour, et un seul par 24 heures** : programmer vers 19 h, chaque jour 2 minutes plus tard que la veille, pour toujours garder plus de 24 heures d'écart. Ne pas suivre le calendrier de la chaîne, ses heures sont parfois trop proches.
-3. Envoyer le fichier (`upload_asset`, puis l'adresse reçue), attendre `ready`, puis créer la publication : Short public, catégorie 2 (Autos), pas pour les enfants, « contenu généré par l'IA » activé (la voix est artificielle).
+2. Compléter jusqu'à 10 vidéos en attente par compte (le maximum de l'offre gratuite).
+3. Envoyer le fichier (`upload_asset`, puis l'adresse reçue), attendre `ready`, puis créer la publication, « contenu généré par l'IA » activé (la voix est artificielle).
 4. Titre court, sous forme de question quand c'est possible. Texte : la légende de la vidéo, puis « Parkavoo, une place à vous 👉 https://parkavoo.com ».
 5. Une vidéo mise en ligne ne peut plus être retirée depuis Buffer : tout vérifier avant.
 
-Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5, 6 et 20 (en ligne) ; le reste ci-dessous. **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues) : sur YouTube, une question de code chaque jour tant qu'il y en a en stock. File actuelle : 8, 25, 10, 30, 12, 35, 14, 15, 40 (jusqu'au 6 janvier, 19 h 22). Ensuite : 44 (le 7 janvier à 19 h 24 ; refusée par Buffer le 29 décembre, « maximum par jour (0) », à réessayer), 45, 47, 49, les nouvelles questions de code, puis, quand il n'y en a plus, les autres (7, 9, 11, 13, 16 à 19, 21 à 24, 26 à 29, 31 à 34, 36 à 39, 41 à 43, 46, 48). Le propriétaire a choisi de rester à une vidéo par jour (Buffer gratuit n'en permet pas deux sur YouTube).
+Sur YouTube : 1 à 6, 20, 25 et 30 en ligne. **Depuis le 27 décembre, les questions de code passent en premier** (choix du propriétaire, ce sont les plus vues).
 
-**Mêmes vidéos sur les trois applis (demandé par le propriétaire le 29 décembre) :** autant de vidéos, et les mêmes, sur YouTube, TikTok et Instagram, au rythme le plus élevé possible, donc deux par jour. Buffer gratuit reste à un Short par 24 heures. La deuxième vidéo YouTube (12 h 30) passe par YouTube Studio, si le propriétaire veut bien la programmer lui-même (proposé le 29 décembre, réponse à venir). Dossier Drive `1_xtzHQr1tcIOKwOVPIg7YxHHACB-ZF8G`, copies des n° 7, 9, 11, 13, 16, 17, 18, 19 (une par jour, du 30 décembre au 6 janvier). Pour que les trois comptes aient les mêmes vidéos le 6 janvier au soir, programmer sur TikTok et Instagram : 3 janvier 17 et 25 (déjà programmées) ; 4 janvier 18 et 30 ; 5 janvier 19 et 35 (4 et 5 janvier : fait) ; 6 janvier 20 et 40 (12 h 30 et 19 h 30). Vérifier sur la page de la chaîne que les vidéos de Studio sont sorties. Ne pas remettre dans Buffer YouTube une vidéo déjà passée par Studio.
+**Mêmes vidéos sur les trois applis (demandé par le propriétaire le 29 décembre) :** l'offre gratuite de Metricool en permet moins sur YouTube (20 par mois), et il l'a accepté le 1er janvier. TikTok et Instagram restent à deux par jour.
 
 ### TikTok et Instagram
 
@@ -35,7 +41,7 @@ Publié ou programmé : 1 à 4 (en ligne, mises par le propriétaire) ; 5, 6 et 
 - La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
 - Texte : la légende, puis « Parkavoo, une place à vous 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
-- Programmé : 1 à 16, du 26 décembre au 2 janvier. **La suite, à partir du 3 janvier : 17 à 12 h 30, 20 à 19 h 30**, puis à 19 h 30 toujours une question de code (25, 30, 35, 40, 44, 45, 47, 49, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (18, 19, 21…).
+- Programmé jusqu'au 6 janvier : 16 et 15 (le 2), 17 et 25 (3), 18 et 30 (4), 19 et 35 (5), 20 et 40 (6). Ensuite, à 19 h 30 toujours une question de code (44, 45, 47, 49, 50, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (21, 22, 23, 24, 26…).
 
 ### Le dossier des vidéos (Google Drive)
 
@@ -139,9 +145,27 @@ TikTok : vraiment 0 vue, le propriétaire le voit aussi (30 décembre). Compte p
 | 20 Place handicapée (code) | 347+, 2 | pas sortie | pas sortie |
 | 25 Recharge (code) | 274+ en 12 h (Metricool) | pas sortie | pas sortie |
 
-YouTube : **l'essai Metricool a réussi** (n° 25, sortie seule le 31 décembre à 19 h 09). Gratuit : 20 publications par mois civil. Le rythme (gratuit ou payant) a été demandé au propriétaire ; ne rien programmer dans Metricool avant sa réponse. Ensuite : vider la file YouTube de Buffer, puis programmer d'abord les questions de code.
+YouTube : l'essai Metricool a réussi (n° 25, sortie seule le 31 décembre à 19 h 09).
 
-Avant l'essai : le propriétaire veut une solution **automatique**. Metricool (20 publications par mois en gratuit) est relié à Claude depuis le 30 ou 31 décembre ; faire un essai avec une vidéo avant le reste, puis vider la file YouTube de Buffer. Buffer payant : environ 15 $ par mois (trois comptes).
+| Relevé du 1er au 2 janvier | YouTube (Buffer, 2, 4 h 10 ; + chaîne, 7 h 08) | Instagram (1er, 23 h 13) | TikTok (1er, 15 h 50) |
+|---|---|---|---|
+| 1 Encore un tour | 1 062 vues, 12 J'aime | 149, 5 | 0 |
+| 2 Garage (code) | 1 168, 6 | 106, 0 | 0 |
+| 3 Les 3 conducteurs | 639, 5 | 113, 0 | 0 |
+| 4 Téléphone (code) | 1 171, 15 | 42, 3 | 0 |
+| 5 La voiture qui pollue | 322, 3 | 14, 1 | 0 |
+| 6 Même place (code) | 1, 1 | 109, 0 | 0 |
+| 7 Le petit geste | pas sortie | 9, 0 | 0 |
+| 8 Double file (code) | pas sortie | 27, 0 | 0 |
+| 9 Vrai ou faux | pas sortie | 0, 0 | 0 |
+| 10 Trottoir (code) | pas sortie | 22, 0 | 0 |
+| 11 Je me suis garé où | pas sortie | 44, 0 | 0 |
+| 12 À l'envers (code) | pas sortie | 113, 0 | 0 |
+| 13 10 000 numéros | pas sortie | 3, 0 | 0 |
+| 14 Passage piéton (code) | pas sortie | 29, 1 (4 h) | pas de relevé |
+| 20 Place handicapée (code) | 347, 2 | pas sortie | pas sortie |
+| 25 Recharge (code) | 448+, 3 | pas sortie | pas sortie |
+| 30 Piste cyclable (code) | 2+ en 12 h, à surveiller (comme la 6) | pas sortie | pas sortie |
 
 ## Règles
 
@@ -182,10 +206,12 @@ Avant l'essai : le propriétaire veut une solution **automatique**. Metricool (2
 | Une seule oreillette au volant | R412-6-1 | 135 € et 3 points |
 | Voiture immobile mais en état de rouler | assurance obligatoire (pas le Code de la route) | jusqu'à 3 750 € |
 | Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
+| Manger en conduisant | pas interdit en soi ; R412-6 si ça gêne pour manœuvrer | 35 €, aucun point |
+| Mégot ou déchet jeté dans la rue | Code pénal R634-2 (pas le Code de la route) | 135 € |
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59) ; oreillette, augarage, visite, anniversaire, priorite (60 à 64).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59) ; oreillette, augarage, visite, anniversaire, priorite (60 à 64) ; sandwich, megot, etapes, film, charade (65 à 69).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
@@ -251,6 +277,13 @@ Depuis le 27 décembre : **deux questions de code par jour au lieu d'une** (choi
 - [x] Humour : la visite d'une place, façon agence immobilière
 - [x] Histoire drôle : l'anniversaire surprise, l'invitée cherche une place
 - [x] Appli : deux conducteurs pour une place, qui passe d'abord (règles de `sortCandidates`)
+
+**Jour 10** (2 janvier)
+- [x] Question : un sandwich en conduisant (vérifié)
+- [x] Deuxième question : le mégot jeté par la fenêtre (vérifié ; étiquette « LE SAVAIS-TU ? »)
+- [x] Humour : on te prend ta place, les 5 étapes
+- [x] Humour : « La Dernière Place », la bande-annonce
+- [x] Jeu : la charade (pars + king)
 
 **En réserve**
 - Écarté : le pare-brise givré (article et montant différents selon les sources : 35, 68 ou 135 €)
