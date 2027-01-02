@@ -13,22 +13,13 @@
 9. Mettre à jour le dossier Google Drive (partie « Le dossier des vidéos »).
 10. Finir le message du matin par le **récapitulatif des statistiques** (partie « Ce qui marche »).
 
-## Nos personnages, l'accroche et les suites (demandé par le propriétaire le 2 janvier 2027)
+## Le style, l'accroche et les suites (demandé par le propriétaire le 2 janvier 2027)
 
-« Nos propres personnages, de propres idées, de propres voix », pour ne pas se fondre dans la masse ; capter l'attention en une à trois secondes ; une suite prête dès qu'une vidéo fait beaucoup de vues.
+**Pas de personnages de dessin animé.** Bibi, Madame Prune et Pavé ont été essayés puis refusés le jour même : « ça fait trop enfantin », « garde les trucs comme avant, avec les questions sur le code de la route et tout, pour que ça fasse plus professionnel ». Donc : les décors et la voix habituels (`question()` dans `lots.js`), des textes nets, pas de nouveaux objets avec un visage, pas de voix déguisées. Les idées restent les nôtres : des situations vécues, pas de format repris d'une autre chaîne.
 
-**Nos personnages** (dessins dans `perso.js`, voix dans `PERSONNAGES` de `voix.py`, mélangées pour Parkavoo ; ne plus changer ni les dessins ni les voix, pour qu'on les reconnaisse) :
-- **Bibi** (`bibi`), la petite voiture jaune : naïve, pressée, elle fait la bêtise. Ses essuie-glaces sont ses sourcils.
-- **Madame Prune** (`prune`), l'amende en personne : une prune à casquette. Sa phrase : « Et hop, une prune ! ».
-- **Pavé** (`pave`), le vieux pavé de la rue : lent, il a tout vu, il sort de la route et donne le conseil.
+**L'accroche, dans la première seconde :** la question est écrite en grand dès la toute première image (`debut: -1` dans `question()`), la voix part à 0,03 s, et le problème se voit tout de suite dans le décor. Vérifier l'image à 0 s et à 1 s.
 
-Dans `textes.json`, le troisième élément d'une réplique donne la voix : `[2.2, "Je vais la pousser !", "bibi"]`. Dans `lots.js`, `dialogue(D, t)` écrit les répliques, `parle(D, t, qui)` fait bouger la bouche, `choix(…)` pose la question, `secoue(…)` donne le coup de zoom. Essayer chaque phrase : `voix.py --essai bibi "…"` ; les petits mots isolés (« Hé ! », « Oh non ») se comprennent mal.
-
-**Au moins trois vidéos sur cinq avec nos personnages**, et des situations inventées par nous : pas de format, de son ni de blague repris d'une autre chaîne.
-
-**L'accroche, dans la première seconde :** dès la toute première image, un visage en très gros plan, le problème écrit en grand, et la voix qui part à 0,03 s. Pas d'étiquette, de logo ni de décor vide avant. Un changement de plan avant 3 s, puis toutes les 2 à 4 s. Vérifier l'image à 0 s et à 1 s.
-
-**Les suites :** chaque matin, regarder les vues. Une vidéo qui dépasse 300 vues sur YouTube ou 100 sur Instagram dans ses 48 premières heures, ou qui repart d'un coup, a sa suite dans le lot du jour : même sujet, même sorte de titre, nouvelle question, avec nos personnages. Elle passe en premier, sous 48 h (Buffer : décaler une vidéo de 12 h 30 ; Metricool : prendre la date d'une vidéo prévue et repousser celle-ci, sans dépasser 20 par mois).
+**Les suites :** chaque matin, regarder les vues. Une vidéo qui dépasse 300 vues sur YouTube ou 100 sur Instagram dans ses 48 premières heures, ou qui repart d'un coup, a sa suite dans le lot du jour : même sujet, même sorte de titre, nouvelle question. Elle passe en premier, sous 48 h (Buffer : décaler une vidéo de 12 h 30 ; Metricool : prendre la date d'une vidéo prévue et repousser celle-ci, sans dépasser 20 par mois).
 
 | Vidéo qui marche | Suite |
 |---|---|
@@ -241,7 +232,7 @@ YouTube : l'essai Metricool a réussi (n° 25, sortie seule le 31 décembre à 1
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59) ; oreillette, augarage, visite, anniversaire, priorite (60 à 64) ; sandwich, megot, etapes, film, charade (65 à 69) ; garage2, feu2 (70 et 71, les premières avec nos personnages).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59) ; oreillette, augarage, visite, anniversaire, priorite (60 à 64) ; sandwich, megot, etapes, film, charade (65 à 69) ; garage2, feu2 (70 et 71, les suites de la 2 et de la 4).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
