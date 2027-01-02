@@ -32,12 +32,12 @@ function fine(x, y, s, k) {
   if (k <= 0) return; at(x, y, lerp(2.2, 1, out(k)), () => alpha(cl(k * 2), () => { c.shadowColor = 'rgb(0 0 0 / 45%)'; c.shadowBlur = 40; c.fillStyle = '#fef9c3'; rr(-150, -105, 300, 210, 16); c.fill(); c.shadowBlur = 0; c.fillStyle = RED; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 34px ${F}`; c.fillText('AMENDE', 0, -62); let z = 96; c.font = `900 ${z}px ${F}`; while (c.measureText(s).width > 262) c.font = `900 ${--z}px ${F}`; c.fillText(s, 0, 22); }), 0.09);
 }
 /** Question de code : question, 3 secondes pour répondre, réponse, puis l'appli. 22 s. */
-const quiz = ({ tag = 'CODE DE LA ROUTE', q, ch, good, rep, why, pv, pont, scene, at: [fx, fy] = [845, 1010], end = 'Ta place, à celui qui cherche', clos = (t, a) => endcard(t, a, end) }) => ({ dur: 22, draw(t) {
+const quiz = ({ tag = 'CODE DE LA ROUTE', q, ch, good, rep, why, pv, pont, scene, at: [fx, fy] = [845, 1010], end = 'Ta place, à celui qui cherche', debut = 0.1, clos = (t, a) => endcard(t, a, end) }) => ({ dur: 22, draw(t) {
   if (t < 11) {
     const rev = seg(t, 5.2, 5.6); scene(t, rev); NIGHT();
     if (t < 9.2) {
-      const y = 330; pill(tag, W / 2, 190, seg(t, 0, 0.3), { size: 40 });
-      caption(q, y, t, 0.1, 5.3, { size: 84 });
+      const y = 330; pill(tag, W / 2, 190, seg(t, debut - 0.1, debut + 0.2), { size: 40 });
+      caption(q, y, t, debut, 5.3, { size: 84 });
       if (t >= 5.2) { caption([rep], y + 10, t, 5.2, 9.3, { size: 150, color: '#4ade80' }); caption(why, y + 160, t, 5.6, 9.3, { size: 62 }); }
       const n = ch.length, w = (920 - (n - 1) * 24) / n;
       ch.forEach((s, i) => { const x = 80 + w / 2 + i * (w + 24), ok = i === good, k = seg(t, 1.5 + i * 0.15, 1.9 + i * 0.15); alpha(ok ? 1 : 1 - 0.72 * rev, () => { pill(s, x, 720, k, { bg: ok && rev ? '#16a34a' : '#fff', color: ok && rev ? '#fff' : INK, size: 58, w }); }); if (ok && rev) at(x + w / 2 - 14, 668, back(rev), () => { c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 36, 0, 7); c.fill(); tick(0, 0, 34, '#16a34a'); }); });

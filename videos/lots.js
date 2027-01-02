@@ -64,7 +64,7 @@ function fin(t, a, q) {
     if (go < 1) car(540 + go * 900, 1456 + 90 * io(seg(u, 0.4, 0.8)), 250, RED, { roll: go * 45, beam: 1 }); if (come > 0) car(lerp(-260, 540, come), lerp(1546, 1456, io(seg(u, 1.7, 2.3))), 250, '#fff', { roll: come * 40, beam: come < 1 ? 1 : 0 });
   });
 }
-/** Question de code avec la nouvelle fin : comme quiz(), plus fin (question du haut) et sky. 23,5 s. */
+/** Question de code avec la nouvelle fin : comme quiz(), plus fin (question du haut) et sky. 23,5 s. debut: -1 = la question est écrite dès la toute première image (à mettre partout depuis le 2 janvier). */
 const question = ({ fin: q, sky: ciel, ...o }) => Object.assign(quiz({ ...o, clos: (t, a) => fin(t, a, q) }), { dur: 23.5, sky: ciel });
 
 // ---------- lot 1 ----------
@@ -1012,45 +1012,30 @@ Object.assign(VIDEOS, {
     fin(t, 20.9, ['Tu as trouvé', 'avant la fin ?']); [4.6, 8.4, 17.4].forEach((a) => wipe(t, a));
   } },
 });
-// ---------- lot 12 (3 janvier) : nos personnages ----------
-/** Un garage ouvert (la maison de Bibi) et, devant, la voiture d'un inconnu. */
-function devantGarage(t, { part = 0 } = {}) {
-  street(300); c.fillStyle = '#fda4af'; c.fillRect(60, 760, 960, 560); c.fillStyle = '#9f1239'; c.beginPath(); c.moveTo(10, 770); c.lineTo(540, 560); c.lineTo(1070, 770); c.fill(); c.fillStyle = '#1e293b'; c.fillRect(190, 880, 700, 440); c.fillStyle = '#e2e8f0'; c.fillRect(190, 880, 700, 46);
+// ---------- lot 12 (3 janvier) : les suites des deux vidéos les plus vues ----------
+/** La voiture d'un inconnu devant le garage ; à la réponse, la dépanneuse l'emmène. */
+function bloque(t, rev) {
+  street(300); c.fillStyle = '#94a3b8'; c.beginPath(); c.moveTo(150, 1000); c.lineTo(540, 850); c.lineTo(930, 1000); c.fill(); c.fillStyle = '#e2e8f0'; c.fillRect(190, 1000, 700, 316);
+  c.fillStyle = '#1e293b'; c.fillRect(300, 1040, 480, 276); car(540, 1316, 400, '#0ea5e9', { beam: rev ? 0 : Math.floor(t * 3) % 2 }); c.fillStyle = '#e2e8f0'; c.fillRect(300, 1040, 480, 30);
+  // La dépanneuse recule jusqu'à la voiture, puis l'emmène
+  const g = io(seg(t, 7.3, 9.1)) * 1500, loin = lerp(900, 0, out(seg(t, 5.8, 7)));
+  if (rev) { if (loin < 60) trait([[540 + g + 262, 1490], [540 + g + 330, 1450]], 14, '#0b1220'); camion(540 + g + 560 + loin, 1540, 0.95, { roll: (g + loin) / 26, blink: Math.floor(t * 6) % 2 }); at(540 + g + 560 + loin, 1540, 0.95, () => { c.fillStyle = '#1e3a8a'; c.fillRect(-262, -280, 354, 142); c.fillStyle = '#fff'; c.font = `900 54px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FOURRIÈRE', -85, -208); }); }
+  car(540 + g, 1530, 560, '#64748b', { roll: g / 26 });
 }
-const D70 = [['bibi', 0, 2.05, ['UNE VOITURE BLOQUE', 'MON GARAGE !']], ['bibi', 2.2, 3.5, ['Je vais la pousser !']], ['pave', 3.7, 4.95, ['Non, surtout pas.']], ['prune', 5.05, 6.8, ['Tu pousses, ou tu', 'appelles la police ?'], 9.2], ['prune', 9.2, 11, ['Tu appelles la', 'police municipale !']], ['prune', 11.2, 12.95, ['35 €, et parfois', 'la fourrière !']], ['pave', 13.2, 15.05, ['Il cherchait juste', 'une place.']], ['bibi', 15.2, 17, ['Il fallait prendre', 'Parkavoo !']]];
-const D71 = [['prune', 0, 1.2, ['ET HOP,', 'UNE PRUNE !']], ['bibi', 1.35, 3.85, ['C\'est injuste !', 'Je suis arrêtée !']], ['bibi', 4, 5.45, ['J\'ai mis', 'les warnings !']], ['pave', 5.6, 7.2, ['Alors, permis', 'ou interdit ?'], 9.5], ['prune', 9.5, 12.1, ['Non ! 135 €,', 'et 3 points.']], ['pave', 12.3, 15.55, ['Au bord de la route,', 'la loi dit que', 'tu circules encore.']], ['pave', 15.7, 17.2, ['Trouve une', 'vraie place.']], ['bibi', 17.35, 18.85, ['Où je trouve', 'une place ?']]];
+/** Arrêté au bord de la route, warnings allumés, le téléphone à la main. */
+function warnings(t, rev) {
+  street(900); const on = Math.floor(t * 2.6) % 2; car(430, 1545, 560, '#f8fafc', { blink: on });
+  if (on) for (const x of [178, 682]) { c.save(); c.shadowColor = '#f59e0b'; c.shadowBlur = 60; c.fillStyle = '#fbbf24'; c.beginPath(); c.arc(x, 1462, 20, 0, 7); c.fill(); c.restore(); }
+  at(430, 1180, 1, () => { c.fillStyle = '#020617'; rr(-62, -115, 124, 230, 24); c.fill(); c.fillStyle = '#22c55e'; rr(-50, -100, 100, 200, 14); c.fill(); c.fillStyle = '#fff'; c.font = `900 30px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('APPEL', 0, -50); c.beginPath(); c.arc(0, 30, 30, 0, 7); c.fill();
+    if (rev) alpha(rev, () => { c.strokeStyle = '#ef4444'; c.lineWidth = 20; c.lineCap = 'round'; c.beginPath(); c.arc(0, 0, 150, 0, 7); c.moveTo(-106, -106); c.lineTo(106, 106); c.stroke(); }); }, rev ? 0 : Math.sin(t * 26) * 0.07 * (t % 1.4 < 0.7 ? 1 : 0));
+}
+/** Un trait arrondi passant par des points. */
+function trait(pts, w, col) { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.stroke(); }
+
 Object.assign(VIDEOS, {
-  // Suite de « Devant ton propre garage » (n° 2)
-  garage2: { dur: 22.4, sky: 'jour', draw(t) {
-    const p = (q) => parle(D70, t, q);
-    if (t < 17.1) {
-      if (t < 2.15) secoue(t, 0, () => { devantGarage(t); bibi(540, 1560, lerp(2.15, 1.9, out(seg(t, 0, 0.5))), { t, talk: p('bibi'), choc: 1, mood: -1 }); });
-      else if (t < 3.65) { devantGarage(t); const k = io(seg(t, 2.3, 3.5)); bibi(540, lerp(1310, 1400, k), lerp(0.85, 1, k), { t, talk: p('bibi'), mood: -1 }); car(540, 1640, 800, '#64748b'); }
-      else if (t < 13.1) secoue(t, 3.7, () => {
-        devantGarage(t); bibi(t < 5 ? 540 : lerp(540, 350, out(seg(t, 5, 5.3))), 1300, 0.8, { t, mood: t > 9.2 ? 1 : 0, look: t < 5 ? -0.6 : 0.8, choc: t < 4.4 }); const g = io(seg(t, 11.5, 13)); car(540 - g * 1300, 1560, 640, '#64748b', { roll: -g * 30, dir: -1 });
-        if (g > 0) { trait([[540 - g * 1300 - 290, 1500], [540 - g * 1300 - 420, 1440]], 16, '#0b1220'); camion(540 - g * 1300 - 640, 1570, 1, { roll: g * 30, blink: Math.floor(t * 6) % 2 }); }
-        pave(t < 5 ? 540 : 150, 1770, t < 5 ? 1.35 : 0.72, { t, talk: p('pave'), sort: seg(t, 3.65, 3.95), look: t < 5 ? 0 : 0.6 });
-        if (t > 5) prune(lerp(1500, 620, out(seg(t, 5, 5.35))), 1770, 1.25, { t, talk: p('prune'), look: -0.3, pv: t > 11.2 ? '35 €' : '', bras: out(seg(t, 11.2, 11.5)) });
-      });
-      else if (t < 15.1) { devantGarage(t); bibi(790, 1560, 0.95, { t, look: -0.8 }); pave(330, 1700, 1.5, { t, talk: p('pave'), look: 0.3, mood: -1 }); }
-      else { devantGarage(t); pave(170, 1740, 0.7, { t, look: 0.8, mood: 1 }); bibi(560, 1660, lerp(1.5, 1.75, seg(t, 15.1, 17)), { t, talk: p('bibi') }); }
-      if (t > 5.1 && t < 11.1) choix(['POUSSER', 'POLICE'], 1, t, 5.5, 6.9, 9.15, 700); dialogue(D70, t, t > 5 && t < 11.1 ? 300 : 330);
-    }
-    fin(t, 17.1, ['On t\'a déjà bloqué', 'ton garage ?']);
-  } },
-  // Suite de « Le téléphone au feu rouge » (n° 4)
-  feu2: { dur: 24, sky: 'soir', draw(t) {
-    const p = (q) => parle(D71, t, q), w = Math.floor(t * 3) % 2, arret = (x, y, s, o) => bibi(x, y, s, { t, warn: w, tel: 1, talk: p('bibi'), ...o });
-    if (t < 18.95) {
-      if (t < 1.3) secoue(t, 0.05, () => { c.fillStyle = '#4c1d95'; c.fillRect(-200, -200, W + 400, H + 400); c.fillStyle = '#5b21b6'; for (let i = 0; i < 12; i++) { const r = (i * Math.PI) / 6 + t * 0.3; c.beginPath(); c.moveTo(385, 1250); c.arc(385, 1250, 2200, r, r + 0.26); c.fill(); } prune(385, 1740, lerp(2.2, 1.95, out(seg(t, 0, 0.35))), { t, talk: p('prune'), pv: '135 €', bras: 1, mood: 1 }); }, 1.6);
-      else if (t < 5.5) secoue(t, 1.3, () => { street(900); arret(t < 3.95 ? 500 : 540, 1640, t < 3.95 ? 1.75 : 2, { mood: -1, choc: t < 2.2, look: 0 }); });
-      else if (t < 12.2) secoue(t, 9.45, () => { street(900); arret(t < 9.4 ? 300 : 215, 1460, 0.9, { mood: t > 9.4 ? -1 : 0, look: 0.7 }); pave(t < 9.4 ? 680 : 150, 1770, t < 9.4 ? 1.35 : 0.72, { t, talk: p('pave'), sort: t < 9.4 ? seg(t, 5.5, 5.8) : 1, look: t < 9.4 ? 0 : 0.6 }); if (t > 9.4) prune(lerp(1500, 610, out(seg(t, 9.4, 9.7))), 1770, 1.3, { t, talk: p('prune'), pv: '135 €', bras: 1, look: -0.3 }); });
-      else if (t < 17.25) { street(900); arret(830, 1480, 0.85, { look: -0.8, mood: -1 }); pave(410, 1740, lerp(1.55, 1.8, seg(t, 12.2, 17)), { t, talk: p('pave'), look: 0.2 }); }
-      else { street(900); arret(540, 1640, 1.95, { mood: -1, tel: 0, warn: 0, look: Math.sin(t * 7) }); }
-      if (t > 5.8 && t < 12.2) choix(['PERMIS', 'INTERDIT'], 1, t, 6, 7.25, 9.45, 740); dialogue(D71, t, 330);
-      if (t > 1.5 && t < 5.5) pill('SUITE DU FEU ROUGE', W / 2, 1810, seg(t, 1.5, 1.8), { bg: 'rgb(15 23 42 / 80%)', color: '#fff', size: 38 });
-    }
-    fin(t, 18.9, ['Toi aussi, tu croyais', 'que c\'était permis ?']);
-  } },
+  // suite de « Devant ton propre garage » (n° 2), article R417-10
+  garage2: question({ debut: -1, q: ['Un inconnu bloque', 'ton garage.', 'Tu fais quoi ?'], ch: ['JE LA POUSSE', 'LA POLICE'], good: 1, rep: 'LA POLICE', why: ['N\'y touche pas toi-même.', 'Parfois, c\'est la fourrière.'], pv: '35 €', pont: ['Il cherchait', 'juste une place.'], scene: bloque, sky: 'jour', fin: ['On t\'a déjà bloqué', 'ton garage ?'] }),
+  // suite de « Le téléphone au feu rouge » (n° 4), article R412-6-1 et Cour de cassation, 2 février 2018
+  feu2: question({ debut: -1, q: ['Arrêté au bord, avec', 'les warnings : tu', 'peux téléphoner ?'], ch: ['PERMIS', 'INTERDIT'], good: 1, rep: 'INTERDIT', why: ['Même moteur coupé.', 'Et 3 points en moins.'], pv: '135 €', pont: ['Pour téléphoner,', 'trouve une', 'vraie place.'], scene: warnings, sky: 'soir', fin: ['Toi aussi, tu croyais', 'que c\'était permis ?'] }),
 });
 window.durs = Object.fromEntries(Object.entries(VIDEOS).map(([k, v]) => [k, v.dur]));
