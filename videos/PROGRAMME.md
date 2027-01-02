@@ -13,12 +13,40 @@
 9. Mettre à jour le dossier Google Drive (partie « Le dossier des vidéos »).
 10. Finir le message du matin par le **récapitulatif des statistiques** (partie « Ce qui marche »).
 
+## Nos personnages, l'accroche et les suites (demandé par le propriétaire le 2 janvier 2027)
+
+« Nos propres personnages, de propres idées, de propres voix », pour ne pas se fondre dans la masse ; capter l'attention en une à trois secondes ; une suite prête dès qu'une vidéo fait beaucoup de vues.
+
+**Nos personnages** (dessins dans `perso.js`, voix dans `PERSONNAGES` de `voix.py`, mélangées pour Parkavoo ; ne plus changer ni les dessins ni les voix, pour qu'on les reconnaisse) :
+- **Bibi** (`bibi`), la petite voiture jaune : naïve, pressée, elle fait la bêtise. Ses essuie-glaces sont ses sourcils.
+- **Madame Prune** (`prune`), l'amende en personne : une prune à casquette. Sa phrase : « Et hop, une prune ! ».
+- **Pavé** (`pave`), le vieux pavé de la rue : lent, il a tout vu, il sort de la route et donne le conseil.
+
+Dans `textes.json`, le troisième élément d'une réplique donne la voix : `[2.2, "Je vais la pousser !", "bibi"]`. Dans `lots.js`, `dialogue(D, t)` écrit les répliques, `parle(D, t, qui)` fait bouger la bouche, `choix(…)` pose la question, `secoue(…)` donne le coup de zoom. Essayer chaque phrase : `voix.py --essai bibi "…"` ; les petits mots isolés (« Hé ! », « Oh non ») se comprennent mal.
+
+**Au moins trois vidéos sur cinq avec nos personnages**, et des situations inventées par nous : pas de format, de son ni de blague repris d'une autre chaîne.
+
+**L'accroche, dans la première seconde :** dès la toute première image, un visage en très gros plan, le problème écrit en grand, et la voix qui part à 0,03 s. Pas d'étiquette, de logo ni de décor vide avant. Un changement de plan avant 3 s, puis toutes les 2 à 4 s. Vérifier l'image à 0 s et à 1 s.
+
+**Les suites :** chaque matin, regarder les vues. Une vidéo qui dépasse 300 vues sur YouTube ou 100 sur Instagram dans ses 48 premières heures, ou qui repart d'un coup, a sa suite dans le lot du jour : même sujet, même sorte de titre, nouvelle question, avec nos personnages. Elle passe en premier, sous 48 h (Buffer : décaler une vidéo de 12 h 30 ; Metricool : prendre la date d'une vidéo prévue et repousser celle-ci, sans dépasser 20 par mois).
+
+| Vidéo qui marche | Suite |
+|---|---|
+| 2 Devant ton propre garage | 70 Un inconnu bloque ton garage (faite) |
+| 4 Le téléphone au feu rouge | 71 Arrêté avec les warnings (faite) |
+| 25 Place de recharge | à faire |
+| 20 Place handicapée | à faire |
+| 12 Garé à l'envers (Instagram) | à faire |
+| 1 Encore un tour | à faire |
+
+**Hashtags :** cinq au maximum sur TikTok et Instagram (c'est leur limite), dont toujours #parkavoo en dernier ; sur YouTube, les mêmes plus #shorts. Des mots précis liés au sujet, pas #fyp ni #viral.
+
 ## Publier sur YouTube, TikTok et Instagram avec Buffer
 
 **YouTube passe par Metricool, plus par Buffer** (Buffer gratuit n'y publie plus tout seul depuis le 29 décembre 2026 ; [page d'aide](https://support.buffer.com/en-us/articles/temporary-youtube-shorts-limits-Ao73PFhXaG)). Le 1er janvier 2027, le propriétaire a choisi **« Gratuit, 20 vidéos par mois »** : une par jour à 19 h, du lundi au vendredi, 20 au maximum par mois civil, sans rien lui demander.
 
 - Marque Metricool 9403450, fuseau Europe/Paris, `createScheduledPost` : autoPublish, short, public, AUTOS_VEHICLES, pas pour les enfants, contenu IA déclaré. `media` : l'adresse publique du fichier envoyé à Buffer.
-- Janvier : 30 (le 1er, sortie), 35 (4), 8 (5), 40 (6), 15 (7), 12 (8), 44 (11), 10 (12), 45 (13), 14 (14), 60 (15), 47 (18), 50 (19), 55 (20), 52 (21), 56 (22), 61 (25), 49 (26). Les 27 et 28 sont gardés pour les deux meilleures nouvelles. Février se programme à partir du 27 janvier.
+- Janvier, 20 sur 20 : 30 (le 1er, sortie), 70 (4), 71 (5), 40 (6), 15 (7), 12 (8), 44 (11), 10 (12), 45 (13), 14 (14), 60 (15), 47 (18), 50 (19), 55 (20), 52 (21), 56 (22), 61 (25), 49 (26), 35 (27), 8 (28). Une nouvelle suite prend une de ces dates (`updateScheduledPost`), et la vidéo remplacée passe en février. Février se programme à partir du 27 janvier.
 - Chaque matin, vérifier avec `getScheduledPosts` que celle de la veille est sortie.
 
 Ce qui suit sur Buffer vaut pour TikTok et Instagram.
@@ -41,7 +69,7 @@ Sur YouTube : 1 à 6, 20, 25 et 30 en ligne. **Depuis le 27 décembre, les quest
 - La même vidéo sur les deux, à **12 h 30** (l'appli, humour, écologie) et à **19 h 30** (question de code).
 - Texte : la légende, puis « Parkavoo, une place à vous 👉 parkavoo.com ». Réutiliser le fichier déjà envoyé à Buffer pour YouTube.
 - TikTok : « contenu généré par l'IA » et « contenu commercial, votre marque » activés. Instagram : Reel, montré aussi dans le fil, « contenu généré par l'IA » activé.
-- Programmé jusqu'au 6 janvier : 16 et 15 (le 2), 17 et 25 (3), 18 et 30 (4), 19 et 35 (5), 20 et 40 (6). Ensuite, à 19 h 30 toujours une question de code (44, 45, 47, 49, 50, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (21, 22, 23, 24, 26…).
+- Programmé jusqu'au 6 janvier : 16 et 15 (le 2), 17 et 25 (3), 70 et 30 (4), 35 (5 au soir ; **71 à ajouter le 5 à 12 h 30** dès qu'une place se libère dans Buffer), 20 et 40 (6), 18 (7 à 12 h 30), 19 (8 à 12 h 30). Ensuite, à 19 h 30 toujours une question de code (44, 45, 47, 49, 50, puis les nouvelles) et à 12 h 30 les autres dans l'ordre (21, 22, 23, 24, 26…).
 
 ### Le dossier des vidéos (Google Drive)
 
@@ -207,11 +235,13 @@ YouTube : l'essai Metricool a réussi (n° 25, sortie seule le 31 décembre à 1
 | Voiture immobile mais en état de rouler | assurance obligatoire (pas le Code de la route) | jusqu'à 3 750 € |
 | Moteur allumé, voiture garée | R318-1 et arrêté du 12 novembre 1963 | 135 € |
 | Manger en conduisant | pas interdit en soi ; R412-6 si ça gêne pour manœuvrer | 35 €, aucun point |
+| Téléphone en main, arrêté au bord de la route, même moteur coupé et warnings | R412-6-1, Cour de cassation 2 février 2018 ; permis seulement garé sur une vraie place, moteur coupé, ou en panne | 135 € et 3 points |
+| Voiture d'un inconnu devant ton garage | appeler la police municipale (ou la gendarmerie), qui peut demander la fourrière ; ne pas la déplacer soi-même | 35 € pour elle |
 | Mégot ou déchet jeté dans la rue | Code pénal R634-2 (pas le Code de la route) | 135 € |
 
 ## Idées
 
-Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59) ; oreillette, augarage, visite, anniversaire, priorite (60 à 64) ; sandwich, megot, etapes, film, charade (65 à 69).
+Fait : place, voiture, fondateur, garage, telephone, semaine, double, trottoir, passage, contresens, ecologie, geste, vraifaux, types (1 à 14) ; moteur, phrases, vieplace, course, soir (15 à 19) ; carte, excuses, messages, cles, defi (20 à 24) ; borne, gps, rue, depart, pires (25 à 29) ; piste, bavardes, rdv, signaler, prefere (30 à 34) ; klaxon, creneau, chaine, laquelle, devinette (35 à 39) ; arretbus, meteo, dimanche, numero, clignote (40 à 44) ; dormir, espoir, livraison, note, vraifaux2 (45 à 49) ; disque, jeu, portiere, voisins, quinze (50 à 54) ; fuite, devant, calcul, plombier, vieplace2 (55 à 59) ; oreillette, augarage, visite, anniversaire, priorite (60 à 64) ; sandwich, megot, etapes, film, charade (65 à 69) ; garage2, feu2 (70 et 71, les premières avec nos personnages).
 
 **Jour 1**
 - [x] Question : une place handicapé « juste deux minutes » ? (vérifié)
