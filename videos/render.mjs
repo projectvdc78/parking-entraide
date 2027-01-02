@@ -5,7 +5,7 @@
 import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { spawn } from 'node:child_process'; import { once } from 'node:events';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright');
 const [v, out] = process.argv.slice(2); const FPS = 30;
-const srv = createServer((q, a) => { try { const f = q.url.replace(/^\/+/, ''); if (!/^(page\.html|(scenes|pubs|lots)\.js|shots\/\w+\.webp)$/.test(f)) throw 0; a.setHeader('Content-Type', f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'image/webp'); a.end(readFileSync(new URL(f, import.meta.url))); } catch { a.statusCode = 404; a.end(); } }).listen(0, '127.0.0.1');
+const srv = createServer((q, a) => { try { const f = q.url.replace(/^\/+/, ''); if (!/^(page\.html|(scenes|pubs|perso|lots)\.js|shots\/\w+\.webp)$/.test(f)) throw 0; a.setHeader('Content-Type', f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'image/webp'); a.end(readFileSync(new URL(f, import.meta.url))); } catch { a.statusCode = 404; a.end(); } }).listen(0, '127.0.0.1');
 await once(srv, 'listening');
 const b = await chromium.launch(); const p = await b.newPage(); p.on('pageerror', (e) => { console.log('erreur', e.message); process.exitCode = 1; }); await p.goto(`http://127.0.0.1:${srv.address().port}/page.html`);
 await p.evaluate((l) => load(l), Object.fromEntries(readdirSync(new URL('shots', import.meta.url)).map((f) => [f.replace('.webp', ''), `shots/${f}`])));

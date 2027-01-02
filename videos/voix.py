@@ -4,9 +4,11 @@
   python3 videos/voix.py --ecoute <fichier.mp4> …        réécoute et compare avec le texte prévu
   python3 videos/voix.py --essai "phrase" "autre phrase" note chaque formulation (1.00 = parfaitement comprise)
 
-Dans textes.json : "dire" = [début en s, phrase, hauteur (facultatif, 1.1 = voix plus aiguë)],
+  python3 videos/voix.py --essai bibi "phrase"            la même chose avec la voix d'un personnage
+
+Dans textes.json : "dire" = [début en s, phrase, voix (facultatif : un personnage, ou 1.1 = voix plus aiguë)],
 "sons" = [bruitage, instant]. À installer d'abord avec videos/installer.sh.
-Voix : Kokoro 82M, voix française (licence Apache 2.0).
+Voix : Kokoro 82M, voix française (licence Apache 2.0). Celles des personnages sont des mélanges faits pour Parkavoo.
 """
 import difflib, json, os, re, subprocess, sys, unicodedata
 
@@ -47,16 +49,30 @@ def son(nom):
 
 # ---------- voix ----------
 _tts = None
+NARRATEUR = 30
+# Nos personnages : (place du mélange, autre voix, part de la voix française, hauteur, vitesse). Ne plus les changer : on les reconnaît à l'oreille.
+PERSONNAGES = {'prune': (0, 35, 0.55, 1.0, 1.02), 'pave': (1, 36, 0.55, 0.83, 0.94), 'bibi': (2, 42, 0.7, 1.2, 1.0)}
+
+
+def nos_voix(source):
+    """Le fichier des voix, avec celles de nos personnages à la place de trois voix inutilisées."""
+    f = OUTILS + '/voix-parkavoo.bin'; v = np.fromfile(source, dtype='float32').reshape(-1, 510 * 256); n = v.copy()
+    for place, autre, part, *_ in PERSONNAGES.values():
+        n[place] = part * v[NARRATEUR] + (1 - part) * v[autre]
+    n.tofile(f); return f
 
 
 def dire(phrase, vitesse, hauteur=1.0):
     global _tts
     if _tts is None:
         m = OUTILS + '/kokoro-multi-lang-v1_0/'
-        k = so.OfflineTtsKokoroModelConfig(model=m + 'model.onnx', voices=m + 'voices.bin', tokens=m + 'tokens.txt', data_dir=m + 'espeak-ng-data', lang='fr')
+        k = so.OfflineTtsKokoroModelConfig(model=m + 'model.onnx', voices=nos_voix(m + 'voices.bin'), tokens=m + 'tokens.txt', data_dir=m + 'espeak-ng-data', lang='fr')
         _tts = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=k, num_threads=2)))
+    sid = NARRATEUR
+    if isinstance(hauteur, str):
+        sid, _, _, hauteur, vif = PERSONNAGES[hauteur]; vitesse *= vif
     p = phrase.replace('Parkavoo', 'Parkavou').replace('parking', 'parkingue').replace('« ', '').replace(' »', '').replace('…', ',')
-    g = _tts.generate(p, sid=30, speed=vitesse / hauteur)
+    g = _tts.generate(p, sid=sid, speed=vitesse / hauteur)
     x = np.array(g.samples); assert g.sample_rate == SR
     if hauteur != 1.0:  # voix plus aiguë : on relit plus vite ce qui a été dit plus lentement
         x = np.interp(np.arange(0, len(x) - 1, hauteur), np.arange(len(x)), x)
@@ -104,9 +120,9 @@ def oreille():
 
 
 def essai(phrases):
-    comprend = oreille()
+    comprend = oreille(); qui = phrases.pop(0) if phrases[0] in PERSONNAGES else 1.0
     for p in phrases:
-        x = dire(p, 0.94); s, t = comprend(x, SR, p); print(f'{s:.2f} | {len(x) / SR:.2f} s | {p} | {t}', flush=True)
+        x = dire(p, 0.94, qui); s, t = comprend(x, SR, p); print(f'{s:.2f} | {len(x) / SR:.2f} s | {p} | {t}', flush=True)
 
 
 def ecoute(fichiers):
@@ -117,7 +133,7 @@ def ecoute(fichiers):
         x = np.frombuffer(brut, dtype='float32'); L = TEXTES[nom]['dire']
         for i, (t, phrase, *_) in enumerate(L):
             fin = L[i + 1][0] - 0.05 if i + 1 < len(L) else len(x) / 16000
-            s, t2 = comprend(x[int((t - 0.05) * 16000): int(fin * 16000)], 16000, phrase)
+            s, t2 = comprend(x[int(max(0, t - 0.05) * 16000): int(fin * 16000)], 16000, phrase)
             print(f'{nom} {i} | {s:.2f} {"" if s >= 0.9 else "À REVOIR "}| {phrase} | {t2}', flush=True)
 
 
